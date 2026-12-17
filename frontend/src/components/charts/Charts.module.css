@@ -69,3 +69,38 @@
 .tipHead {
   font-weight: 600;
 }
+
+.tableView {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.tableView summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ink2);
+  cursor: pointer;
+}
+
+.tableWrap {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tableWrap td {
+  font-variant-numeric: tabular-nums;
+}

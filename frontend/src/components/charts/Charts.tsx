@@ -1,11 +1,12 @@
 import "./register";
 import type { TooltipModel } from "chart.js";
-import { useState } from "react";
+import type { ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { Bar, Chart, Doughnut } from "react-chartjs-2";
 import type { Tool } from "../../api/types";
 import type { StatusDist, TopItem, Trend } from "../../view/activity";
 import { fmt, pct } from "../../view/format";
-import { useChartPalette } from "./chartTheme";
+import { PrintMode, useChartPalette } from "./chartTheme";
 import { stageColor } from "./palette";
 import styles from "./Charts.module.css";
 
@@ -33,9 +34,68 @@ function LegendList({ items }: { items: { label: string; color: string; value?: 
   );
 }
 
+const TIP_GAP = 14;
+const VIEWPORT_MARGIN = 8;
+
+export function clampTipLeft(caretX: number, width: number, hostLeft: number, viewport: number): number {
+  let x = caretX + TIP_GAP;
+  if (hostLeft + x + width > viewport - VIEWPORT_MARGIN) x = caretX - TIP_GAP - width;
+  if (hostLeft + x < VIEWPORT_MARGIN) x = VIEWPORT_MARGIN - hostLeft;
+  return x;
+}
+
+function TableView({ head, rows }: { head: string[]; rows: { key: string; cells: ReactNode[] }[] }) {
+  const printing = useContext(PrintMode);
+  if (printing) return null;
+  return (
+    <details className={styles.tableView}>
+      <summary>표로 보기</summary>
+      <div className={styles.tableWrap}>
+        <table>
+          <thead>
+            <tr>
+              {head.map((label) => (
+                <th key={label} scope="col">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                {row.cells.map((cell, i) =>
+                  i === 0 ? (
+                    <th key={i} scope="row">
+                      {cell}
+                    </th>
+                  ) : (
+                    <td key={i}>{cell}</td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 export function TopBarsChart({ tool, items, height }: { tool: Tool; items: TopItem[]; height: number }) {
   const palette = useChartPalette();
   const [tip, setTip] = useState<Tip | null>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = tipRef.current;
+    const host = hostRef.current;
+    if (!tip || !element || !host) return;
+    const left = clampTipLeft(tip.x, element.offsetWidth, host.getBoundingClientRect().left, window.innerWidth);
+    element.style.left = `${left}px`;
+  }, [tip]);
+
   if (!items.length) return <Empty />;
 
   function external({ tooltip }: TooltipContext) {
@@ -52,50 +112,64 @@ export function TopBarsChart({ tool, items, height }: { tool: Tool; items: TopIt
   }
 
   return (
-    <div className={styles.host} style={{ height }}>
-      <Bar
-        aria-label={`${TOOL_NAME[tool]} 프로젝트별 활동량`}
-        role="img"
-        data={{
-          labels: items.map((item) => item.label),
-          datasets: [
-            {
-              data: items.map((item) => item.n),
-              backgroundColor: palette[tool],
-              borderRadius: 4,
-              barThickness: 14,
+    <div>
+      <div ref={hostRef} className={styles.host} style={{ height }}>
+        <Bar
+          aria-label={`${TOOL_NAME[tool]} 프로젝트별 활동량`}
+          role="img"
+          data={{
+            labels: items.map((item) => item.label),
+            datasets: [
+              {
+                data: items.map((item) => item.n),
+                backgroundColor: palette[tool],
+                borderRadius: 4,
+                barThickness: 14,
+              },
+            ],
+          }}
+          options={{
+            indexAxis: "y",
+            scales: {
+              x: { grid: { color: palette.line }, ticks: { precision: 0, color: palette.ink2 } },
+              y: { grid: { display: false }, ticks: { autoSkip: false, color: palette.ink2 } },
             },
-          ],
-        }}
-        options={{
-          indexAxis: "y",
-          scales: {
-            x: { grid: { color: palette.line }, ticks: { precision: 0, color: palette.ink2 } },
-            y: { grid: { display: false }, ticks: { autoSkip: false, color: palette.ink2 } },
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              enabled: false,
-              external,
-              callbacks: {
-                title: (context) => items[context[0]?.dataIndex ?? 0]?.name ?? "",
-                label: (context) => items[context.dataIndex]?.tip ?? [],
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false,
+                external,
+                callbacks: {
+                  title: (context) => items[context[0]?.dataIndex ?? 0]?.name ?? "",
+                  label: (context) => items[context.dataIndex]?.tip ?? [],
+                },
               },
             },
-          },
-        }}
+          }}
+        />
+        {tip ? (
+          <div
+            ref={tipRef}
+            role="tooltip"
+            className={styles.tip}
+            style={{ left: tip.x + TIP_GAP, top: Math.max(0, tip.y - 18) }}
+          >
+            <b>{tip.title}</b>
+            {tip.lines.map((line, i) => (
+              <div key={`${i}-${line}`} className={i < 2 ? styles.tipHead : undefined}>
+                {line}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <TableView
+        head={[tool === "jira" ? "스페이스" : "시트", tool === "jira" ? "갱신 작업" : "수정 행", "내역"]}
+        rows={items.map((item) => ({
+          key: item.name,
+          cells: [item.name, fmt(item.n), item.tip.map((line, i) => <div key={`${i}-${line}`}>{line.trim()}</div>)],
+        }))}
       />
-      {tip ? (
-        <div role="tooltip" className={styles.tip} style={{ left: tip.x + 14, top: Math.max(0, tip.y - 18) }}>
-          <b>{tip.title}</b>
-          {tip.lines.map((line, i) => (
-            <div key={`${i}-${line}`} className={i < 2 ? styles.tipHead : undefined}>
-              {line}
-            </div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -107,8 +181,20 @@ export function TrendChart({ tool, trend, height }: { tool: Tool; trend: Trend; 
   const datasets =
     tool === "jira"
       ? [
-          { type: "bar" as const, label: first.label, data: first.data, backgroundColor: palette.jira, borderRadius: 2 },
-          { type: "bar" as const, label: second.label, data: second.data, backgroundColor: palette.aux, borderRadius: 2 },
+          {
+            type: "bar" as const,
+            label: first.label,
+            data: first.data,
+            backgroundColor: palette.jira,
+            borderRadius: 2,
+          },
+          {
+            type: "bar" as const,
+            label: second.label,
+            data: second.data,
+            backgroundColor: palette.aux,
+            borderRadius: 2,
+          },
         ]
       : [
           {
@@ -154,6 +240,13 @@ export function TrendChart({ tool, trend, height }: { tool: Tool; trend: Trend; 
           { label: second.label, color: datasets[1].backgroundColor },
         ]}
       />
+      <TableView
+        head={["날짜", first.label, second.label]}
+        rows={trend.labels.map((label, i) => ({
+          key: label,
+          cells: [label, fmt(first.data[i]), fmt(second.data[i])],
+        }))}
+      />
     </div>
   );
 }
@@ -178,7 +271,8 @@ export function StatusDonut({ tool, dist, height }: { tool: Tool; dist: StatusDi
               legend: { display: false },
               tooltip: {
                 callbacks: {
-                  label: (context) => `${context.label}: ${fmt(Number(context.raw))}건 (${pct(Number(context.raw), dist.total)}%)`,
+                  label: (context) =>
+                    `${context.label}: ${fmt(Number(context.raw))}건 (${pct(Number(context.raw), dist.total)}%)`,
                 },
               },
             },

@@ -1,6 +1,8 @@
 import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { R } from "../api/types";
+import { clampTipLeft } from "../components/charts/Charts";
 import { LIGHT, DARK } from "../components/charts/palette";
 import { expectedView, golden, renderApp, serveDashboard } from "../test/charts";
 import { captured, chart } from "../test/chartMock";
@@ -14,6 +16,12 @@ const degraded: R = expectedView.degraded;
 const STATE_COLORS = ["#0ca30c", "#fab219", "#d03b3b"];
 
 beforeEach(() => captured.clear());
+
+async function tabTo(target: HTMLElement) {
+  document.body.focus();
+  for (let i = 0; i < 200 && document.activeElement !== target; i += 1) await userEvent.tab();
+  expect(target).toHaveFocus();
+}
 
 async function openActivity(r: R, overrides = {}) {
   serveDashboard(r, overrides);
@@ -174,5 +182,53 @@ describe("activity page", () => {
     await openActivity(widened);
     expect(colorsOf("Jira 프로젝트별 활동량")).toEqual([DARK.jira]);
     expect(colorsOf("Smartsheet 활동 추이")).toEqual([DARK.smartsheet, DARK.aux, DARK.aux]);
+  });
+
+  it("opens the top projects table with the keyboard and shows what the tooltip shows", async () => {
+    await openActivity(widened);
+    const block = within(screen.getByRole("region", { name: "프로젝트별 활동량" })).getByTestId("jira");
+    const summary = within(block).getByText("표로 보기");
+    await tabTo(summary);
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(summary.parentElement?.firstElementChild).toBe(summary);
+    const details = summary.closest("details");
+    expect(details).not.toHaveAttribute("open");
+    await userEvent.click(summary);
+    expect(details).toHaveAttribute("open");
+    const table = within(details as HTMLElement).getByRole("table");
+    expect(within(table).getAllByRole("row")).toHaveLength(widenedOut.jira.top.length + 1);
+    expect(table).toHaveTextContent("외 1명");
+    expect(table).toHaveTextContent(/미배정 \d+건/);
+    expect(within(table).getByRole("rowheader", { name: widenedOut.jira.top[1].name })).toBeInTheDocument();
+  });
+
+  it("offers the daily trend as a table too", async () => {
+    await openActivity(widened);
+    const block = within(screen.getByRole("region", { name: "활동 추이" })).getByTestId("smartsheet");
+    const summary = within(block).getByText("표로 보기");
+    await tabTo(summary);
+    await userEvent.click(summary);
+    expect(summary.closest("details")).toHaveAttribute("open");
+    const table = within(summary.closest("details") as HTMLElement).getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["날짜", "수정 행", "수정자 수"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(31);
+    const last = widenedOut.smartsheet.trend;
+    expect(within(table).getAllByRole("row")[30]).toHaveTextContent(
+      `${last.labels[29]}${last.series[0].data[29]}${last.series[1].data[29]}`,
+    );
+  });
+});
+
+describe("tooltip position", () => {
+  it("stays right of the caret when it fits", () => {
+    expect(clampTipLeft(100, 200, 50, 1000)).toBe(114);
+  });
+
+  it("flips left of the caret near the right edge", () => {
+    expect(clampTipLeft(700, 200, 100, 1000)).toBe(486);
+  });
+
+  it("never goes past the left edge", () => {
+    expect(clampTipLeft(50, 300, 20, 360)).toBe(-12);
   });
 });

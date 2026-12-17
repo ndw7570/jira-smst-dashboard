@@ -140,6 +140,7 @@ describe("pdf menu", () => {
       timeout: PDF_CLOSE_MS + 1000,
     });
     expect(Date.now() - savedAt).toBeGreaterThanOrEqual(PDF_CLOSE_MS - 100);
+    expect(screen.getByRole("button", { name: "PDF 저장" })).toHaveFocus();
   });
 
   it("leaves names and emails out of the summary and gives the same summary from any route", async () => {

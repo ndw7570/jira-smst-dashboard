@@ -89,9 +89,7 @@ export function PdfMenu() {
       await nextFrame();
       doc.save(pdfFileName(data.R.now, scope));
       show("저장했습니다");
-      closeTimer.current = setTimeout(() => {
-        if (!busyRef.current) setOpen(false);
-      }, PDF_CLOSE_MS);
+      closeTimer.current = setTimeout(close, PDF_CLOSE_MS);
     } catch (error) {
       show(`저장하지 못했습니다. ${reasonOf(error)}`);
     } finally {

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { referenceTime, type DashboardData } from "../api/dashboard";
 import { ActivitySections } from "../components/ActivitySections";
-import { ForcedTheme } from "../components/charts/chartTheme";
+import { ForcedTheme, PrintMode } from "../components/charts/chartTheme";
 import { Criteria } from "../components/Criteria";
 import { ErrorBox } from "../components/ErrorBox";
 import { Legend } from "../components/Legend";
@@ -63,51 +63,53 @@ export function PrintView({ data, scope, people, onReady }: PrintViewProps) {
 
   return createPortal(
     <ForcedTheme.Provider value="light">
-      <div ref={ref} className={styles.print} data-theme="light" data-print-view={scope} aria-hidden="true">
-        <header className={styles.header}>
-          <div>
-            <div className={styles.brand}>INTERX</div>
-            <h1>Jira · Smartsheet 사용률 현황</h1>
-          </div>
-          <div className={styles.meta}>
-            <div>기준 시각 {at === null ? "-" : formatStamp(at)}</div>
+      <PrintMode.Provider value>
+        <div ref={ref} className={styles.print} data-theme="light" data-print-view={scope} aria-hidden="true">
+          <header className={styles.header}>
             <div>
-              조회 기간 {dk(R.T30)} ~ {dk(R.now)} (최근 30일) · 활성 판단 {dk(R.T7)} ~ {dk(R.now)} (최근 7일)
+              <div className={styles.brand}>INTERX</div>
+              <h1>Jira · Smartsheet 사용률 현황</h1>
             </div>
-            <Legend />
+            <div className={styles.meta}>
+              <div>기준 시각 {at === null ? "-" : formatStamp(at)}</div>
+              <div>
+                조회 기간 {dk(R.T30)} ~ {dk(R.now)} (최근 30일) · 활성 판단 {dk(R.T7)} ~ {dk(R.now)} (최근 7일)
+              </div>
+              <Legend />
+            </div>
+          </header>
+          <Section no={1} title="도구별 사용률" hint="대상 인원 대비 · 활동 기준" />
+          <div className={styles.pair}>
+            <ToolCard
+              tool="jira"
+              title="Jira"
+              subtitle={data.site.jira}
+              stats={cardStats(R, "jira")}
+              error={data.J.error}
+              loaded
+            />
+            <ToolCard
+              tool="smartsheet"
+              title="Smartsheet"
+              subtitle={data.site.smartsheet}
+              stats={cardStats(R, "smartsheet")}
+              error={data.S.error}
+              loaded
+            />
           </div>
-        </header>
-        <Section no={1} title="도구별 사용률" hint="대상 인원 대비 · 활동 기준" />
-        <div className={styles.pair}>
-          <ToolCard
-            tool="jira"
-            title="Jira"
-            subtitle={data.site.jira}
-            stats={cardStats(R, "jira")}
-            error={data.J.error}
-            loaded
-          />
-          <ToolCard
-            tool="smartsheet"
-            title="Smartsheet"
-            subtitle={data.site.smartsheet}
-            stats={cardStats(R, "smartsheet")}
-            error={data.S.error}
-            loaded
-          />
+          {scope === "all" ? (
+            <>
+              <Section no={2} title="사람별 현황" hint="미사용 · 주의 우선" />
+              <People data={data} people={people} />
+            </>
+          ) : null}
+          <Section no={3} title="활용 현황" />
+          <ActivitySections data={data} />
+          <div className={styles.criteria}>
+            <Criteria />
+          </div>
         </div>
-        {scope === "all" ? (
-          <>
-            <Section no={2} title="사람별 현황" hint="미사용 · 주의 우선" />
-            <People data={data} people={people} />
-          </>
-        ) : null}
-        <Section no={3} title="활용 현황" />
-        <ActivitySections data={data} />
-        <div className={styles.criteria}>
-          <Criteria />
-        </div>
-      </div>
+      </PrintMode.Provider>
     </ForcedTheme.Provider>,
     document.body,
   );
