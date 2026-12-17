@@ -1,4 +1,6 @@
-from usage.models import CollectRun, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet, SsUser
+from usage.models import (
+    AccountDay, Activity, CollectRun, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet, SsUser, SsWorkspace,
+)
 
 
 def make_jira_user(account_id, name, email=None, account_type="atlassian", active=True, assignable=True):
@@ -42,11 +44,27 @@ def make_issue(issue_id, project, updated_at, assignee=None, reporter=None, crea
     )
 
 
-def make_ss_user(email, name, seat_type="MEMBER", status="ACTIVE"):
+def make_ss_user(email, name, seat_type="MEMBER", status="ACTIVE", seat_changed_at=None):
     user, _ = SsUser.objects.update_or_create(
-        email=email, defaults={"name": name, "seat_type": seat_type, "status": status},
+        email=email,
+        defaults={"name": name, "seat_type": seat_type, "status": status, "seat_changed_at": seat_changed_at},
     )
     return user
+
+
+def make_workspace(workspace_id, name):
+    workspace, _ = SsWorkspace.objects.update_or_create(id=workspace_id, defaults={"name": name})
+    return workspace
+
+
+def make_activity(tool, user_key, day, item_id, unit_id=1):
+    return Activity.objects.create(tool=tool, user_key=user_key, day=day, item_id=item_id, unit_id=unit_id)
+
+
+def make_account_days(tool, days, keys):
+    AccountDay.objects.bulk_create(
+        [AccountDay(tool=tool, day=day, user_key=key) for day in days for key in keys]
+    )
 
 
 def make_sheet(name):
