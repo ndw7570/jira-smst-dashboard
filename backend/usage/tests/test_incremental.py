@@ -226,14 +226,36 @@ class IncrementalCycleTests(PostgresTestCase):
         self.assertEqual(SsSheet.objects.get(id=5555).name, "세 번째 시트")
         self.assertEqual(SsUser.objects.get(email="kim@example.com").name, "김철수")
 
-    def test_missing_report_column_fails_tool_with_column_name(self):
-        with FakeRemote() as remote:
-            columns = remote.reports["301"]["columns"]
-            remote.reports["301"]["columns"] = [c for c in columns if c.get("systemColumnType") != "MODIFIED_BY"]
-            runs = runner.run_once(NOW)
+    def assert_missing_column_fails(self, report_id, virtual_id, expected_error):
+        with FakeRemote():
+            runner.run_once(NOW)
+        before = ss_rows()
+        with FakeRemote() as remote, capture() as queries:
+            columns = remote.reports[report_id]["columns"]
+            remote.reports[report_id]["columns"] = [c for c in columns if c["virtualId"] != virtual_id]
+            runs = runner.run_once(NOW + timedelta(seconds=20))
         smartsheet = next(run for run in runs if run.tool == "smartsheet")
         self.assertEqual(smartsheet.status, "failed")
-        self.assertIn("modified_by", smartsheet.error)
+        self.assertEqual(smartsheet.error, expected_error)
+        self.assertEqual(writes_to(["ss_row", "ss_sheet", "ss_user"], queries.captured_queries), [])
+        self.assertEqual(ss_rows(), before)
+        self.assertEqual(next(run for run in runs if run.tool == "jira").status, "ok")
+
+    def test_report30_missing_columns_fail_without_writes(self):
+        for virtual_id, name in ((9101, "sheet_name"), (9102, "modified_by"), (9103, "created_by"), (9104, "status")):
+            with self.subTest(name):
+                self.assert_missing_column_fails("301", virtual_id, f"SMARTSHEET_REPORT_30D 칸 없음: {name}")
+
+    def test_risk_report_missing_columns_fail_without_writes(self):
+        cases = ((9201, "sheet_name"), (9202, "primary"), (9203, "ro_status"), (9204, "ro_desc"), (9205, "assigned"))
+        for virtual_id, name in cases:
+            with self.subTest(name):
+                self.assert_missing_column_fails("302", virtual_id, f"SMARTSHEET_REPORT_RISK 칸 없음: {name}")
+
+    def test_assignee_report_missing_columns_fail_without_writes(self):
+        for virtual_id, name in ((9301, "sheet_name"), (9302, "assigned")):
+            with self.subTest(name):
+                self.assert_missing_column_fails("303", virtual_id, f"SMARTSHEET_REPORT_90D 칸 없음: {name}")
 
 
 class ColumnMapTests(PostgresTestCase):
