@@ -3,12 +3,12 @@ from unittest import mock
 
 from django.test import override_settings
 
-from usage.models import SsRow, SsSheet, SsUser
+from usage.models import AccountDay, AccountEvent, SsRow, SsSheet, SsUser, SsWorkspace
 from usage.services import full_smartsheet, runner
 from usage.services.http import Http
 from usage.services.smartsheet_api import SmartsheetApi
 from usage.tests.base import PostgresTestCase
-from usage.tests.factories import make_row, make_sheet, make_ss_user
+from usage.tests.factories import make_account_days, make_row, make_sheet, make_ss_user, make_workspace
 from usage.tests.fake_remote import NOW, SS_BASE, FakeRemote, capture, collect_settings, reply, writes_to
 
 FALLBACK_TEXT = "users 권한 없음, 대체 사용"
@@ -40,7 +40,7 @@ def share(email, name, kind="USER"):
 @collect_settings
 class PlanUserTests(PostgresTestCase):
     def test_plan_users_upserted_over_pages(self):
-        make_ss_user("hong@example.com", "예전 이름", seat_type="VIEWER", status="INACTIVE")
+        make_ss_user("hong@example.com", "예전 이름", seat_type="VIEWER", status="DEACTIVATED")
         SsUser.objects.filter(email="hong@example.com").update(is_deleted=True)
         remote = FakeRemote()
         remote.plan_user_pages[0]["data"][0]["email"] = "HONG@Example.com"
@@ -86,6 +86,8 @@ class ShareNameTests(PostgresTestCase):
     def test_share_names_overwrite_and_add_missing_people(self):
         make_ss_user("hong@example.com", "길동 홍")
         remote = FakeRemote()
+        remote.workspace_names = {11: "첫째", 12: "둘째"}
+        remote.children = {"/workspaces/11/children": children(), "/workspaces/12/children": children()}
         remote.shares = {
             11: {
                 None: share_page(share("hong@example.com", "홍길동(공유)"), last_key="KEY2"),
@@ -154,3 +156,115 @@ class FirstDeployTests(PostgresTestCase):
         self.assertEqual(old_row.modified_at, datetime(2026, 12, 1, tzinfo=timezone.utc))
         self.assertTrue(SsRow.objects.get(id=8003).is_risk)
         self.assertEqual(SsRow.objects.get(id=8004).assignees, [{"email": "", "name": "외부인"}])
+
+
+def sheet_item(sheet_id, name="시트"):
+    return {"id": sheet_id, "name": name, "resourceType": "sheet"}
+
+
+def folder_item(folder_id):
+    return {"id": folder_id, "name": "폴더", "resourceType": "folder"}
+
+
+def children(*items):
+    return {None: {"lastKey": "", "data": list(items)}}
+
+
+def workspace_remote(**tree):
+    remote = FakeRemote()
+    remote.workspace_names = {11: "첫째", 12: "둘째"}
+    remote.shares = {11: {None: share_page()}, 12: {None: share_page()}}
+    remote.children = {path.replace("_", "/"): value for path, value in tree.items()}
+    return remote
+
+
+@override_settings(SMARTSHEET_WORKSPACES="11")
+@collect_settings
+class WorkspaceTests(PostgresTestCase):
+    def test_folder_sheet_gets_workspace(self):
+        remote = workspace_remote(**{
+            "_workspaces_11_children": children(folder_item(1)),
+            "_folders_1_children": children(folder_item(2)),
+            "_folders_2_children": children(sheet_item(500, "깊은 시트")),
+        })
+        run_full(remote)
+        sheet = SsSheet.objects.get(id=500)
+        self.assertEqual((sheet.workspace_id, sheet.name), (11, "깊은 시트"))
+        self.assertEqual(SsWorkspace.objects.get(id=11).name, "첫째")
+
+    def test_sheet_nowhere_null(self):
+        sheet = make_sheet("떠돌이")
+        SsSheet.objects.filter(id=sheet.id).update(workspace=make_workspace(11, "첫째"))
+        run_full(workspace_remote(_workspaces_11_children=children()))
+        self.assertIsNone(SsSheet.objects.get(id=sheet.id).workspace_id)
+
+    def test_removed_workspace_deleted(self):
+        make_workspace(12, "빠진 곳")
+        run_full(workspace_remote(_workspaces_11_children=children()))
+        self.assertTrue(SsWorkspace.objects.get(id=12).is_deleted)
+        self.assertFalse(SsWorkspace.objects.get(id=11).is_deleted)
+
+    def test_workspace_404_deleted(self):
+        make_workspace(11, "첫째")
+        remote = workspace_remote()
+        remote.queue("/workspaces/11/metadata", reply(404))
+        run_full(remote)
+        self.assertTrue(SsWorkspace.objects.get(id=11).is_deleted)
+
+    @override_settings(SMARTSHEET_WORKSPACES="11,12")
+    def test_workspace_failure_changes_nothing(self):
+        make_workspace(11, "첫째")
+        sheet = make_sheet("옛 시트")
+        SsSheet.objects.filter(id=sheet.id).update(workspace_id=11)
+        remote = workspace_remote(_workspaces_11_children=children(sheet_item(500)))
+        remote.queue("/workspaces/12/metadata", reply(500))
+        smartsheet = run_cycle(remote)
+        self.assertEqual(smartsheet.status, "failed")
+        self.assertEqual(set(SsSheet.objects.values_list("id", "workspace_id")), {(sheet.id, 11)})
+
+    def test_folder_visited_once(self):
+        remote = workspace_remote(
+            _workspaces_11_children=children(folder_item(1), folder_item(1)),
+            _folders_1_children=children(sheet_item(500)),
+        )
+        run_full(remote)
+        folder_calls = [url for _, url, _, _ in remote.requests if url.endswith("/folders/1/children")]
+        self.assertEqual(len(folder_calls), 1)
+
+
+@collect_settings
+class AccountDayTests(PostgresTestCase):
+    def test_unlisted_user_cleared(self):
+        modifier = make_ss_user("x@example.com", "엑스")
+        make_row(9100, make_sheet("시트"), NOW - timedelta(days=10), modifier=modifier)
+        make_account_days("smartsheet", [NOW.date() - timedelta(days=1)], ["x@example.com"])
+        run_full(FakeRemote())
+        user = SsUser.objects.get(email="x@example.com")
+        self.assertEqual((user.seat_type, user.status, user.is_deleted), (None, None, False))
+        self.assertFalse(AccountDay.objects.filter(tool="smartsheet", day=NOW.date(), user_key="x@example.com").exists())
+        event = AccountEvent.objects.get(tool="smartsheet", user_key="x@example.com")
+        self.assertEqual((event.kind, event.reason), ("removed", "deleted"))
+
+    def test_seat_change_event(self):
+        make_account_days("smartsheet", [NOW.date() - timedelta(days=1)], ["hong@example.com"])
+        remote = FakeRemote()
+        remote.plan_user_pages[0]["data"][0]["seatType"] = "GUEST"
+        remote.plan_user_pages[0]["data"][0]["seatTypeLastChangedAt"] = "2026-12-10T05:00:00Z"
+        run_full(remote)
+        event = AccountEvent.objects.get(tool="smartsheet", user_key="hong@example.com")
+        self.assertEqual((event.kind, event.reason), ("removed", "seat_changed"))
+        self.assertEqual(event.changed_at, datetime(2026, 12, 10, 5, 0, tzinfo=timezone.utc))
+
+    def test_plan_403_no_account_day(self):
+        make_ss_user("hong@example.com", "홍길동", seat_type="MEMBER")
+        remote = FakeRemote()
+        remote.queue("/2.0/users", reply(403))
+        self.assertEqual(run_full(remote), FALLBACK_TEXT)
+        self.assertEqual(SsUser.objects.get(email="hong@example.com").seat_type, "MEMBER")
+        self.assertFalse(AccountDay.objects.filter(tool="smartsheet", day=NOW.date()).exists())
+        self.assertFalse(AccountEvent.objects.filter(tool="smartsheet", day=NOW.date()).exists())
+
+    def test_account_day_written_after_plan_success(self):
+        run_full(FakeRemote())
+        keys = set(AccountDay.objects.filter(tool="smartsheet", day=NOW.date()).values_list("user_key", flat=True))
+        self.assertEqual(keys, {"hong@example.com", "kim@example.com", "lee@example.com"})

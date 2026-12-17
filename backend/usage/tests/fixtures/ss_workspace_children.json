@@ -1,0 +1,4 @@
+{"lastKey": "", "data": [
+  {"id": 333344455, "name": "샘플 시트", "accessLevel": "VIEWER", "resourceType": "sheet"},
+  {"id": 555566677, "name": "하위 폴더", "accessLevel": "VIEWER", "resourceType": "folder"}
+]}

@@ -1,13 +1,12 @@
 from datetime import timedelta
 
-from usage.models import SsRow, SsUser
-from usage.services import incremental
-from usage.services.api_time import parse_optional_time
+from usage.models import SsRow, SsSheet, SsUser, SsWorkspace
+from usage.services import accounts, incremental
+from usage.services.accounts import USERS_FALLBACK
+from usage.services.api_time import kst_day, parse_optional_time
 from usage.services.http import ApiCallError
 from usage.services.settings_view import collect_config
 from usage.services.upsert_smartsheet import ensure_ss_user
-
-USERS_FALLBACK = "users 권한 없음, 대체 사용"
 
 
 def sync_plan_users(api, plan_id):
@@ -27,10 +26,12 @@ def sync_plan_users(api, plan_id):
                 "seat_type": raw.get("seatType"),
                 "status": raw.get("status"),
                 "last_login_at": parse_optional_time(raw.get("lastLogin")),
+                "seat_changed_at": parse_optional_time(raw.get("seatTypeLastChangedAt")),
                 "is_deleted": False,
             },
         )
         emails.add(email)
+    SsUser.objects.exclude(email__in=emails).update(seat_type=None, status=None)
     return emails
 
 
@@ -44,6 +45,49 @@ def sync_share_names(api, workspace_ids):
                 SsUser.objects.update_or_create(email=email, defaults={"name": item["name"]})
             else:
                 ensure_ss_user(email, None)
+
+
+def read_workspace(api, workspace_id, visited):
+    try:
+        name = api.workspace_metadata(workspace_id)["name"]
+    except ApiCallError as error:
+        if error.status == 404:
+            return None
+        raise
+    sheets = {}
+    pending = list(api.workspace_children(workspace_id))
+    while pending:
+        item = pending.pop()
+        if item.get("resourceType") == "sheet":
+            sheets[item["id"]] = item.get("name") or ""
+        elif item.get("resourceType") == "folder" and item["id"] not in visited:
+            visited.add(item["id"])
+            pending.extend(api.folder_children(item["id"]))
+    return name, sheets
+
+
+def sync_workspaces(api, workspace_ids):
+    wanted = list(workspace_ids or ())
+    visited = set()
+    read = {workspace_id: read_workspace(api, workspace_id, visited) for workspace_id in wanted}
+    owner = {}
+    for workspace_id, found in read.items():
+        if found is None:
+            continue
+        for sheet_id, name in found[1].items():
+            owner[sheet_id] = (workspace_id, name)
+    for workspace_id, found in read.items():
+        if found is not None:
+            SsWorkspace.objects.update_or_create(id=workspace_id, defaults={"name": found[0], "is_deleted": False})
+    SsWorkspace.objects.exclude(id__in=[wid for wid, found in read.items() if found is not None]).update(is_deleted=True)
+    SsSheet.objects.exclude(id__in=owner).update(workspace=None)
+    for sheet_id, (workspace_id, name) in owner.items():
+        values = {"workspace_id": workspace_id}
+        if name:
+            values["name"] = name
+        sheet, created = SsSheet.objects.get_or_create(id=sheet_id, defaults={"name": name, **values})
+        if not created:
+            SsSheet.objects.filter(id=sheet_id).update(**values)
 
 
 def recent_people(now):
@@ -66,8 +110,10 @@ def run(api, now):
     config = collect_config()
     listed = sync_plan_users(api, config.ss_plan_id)
     sync_share_names(api, config.ss_workspaces)
+    sync_workspaces(api, config.ss_workspaces)
     incremental.apply_reports(api, config, None, now)
     if listed is None:
         return USERS_FALLBACK
     mark_gone_people(listed, now)
+    accounts.write_day("smartsheet", kst_day(now), ss_plan_known=True)
     return None

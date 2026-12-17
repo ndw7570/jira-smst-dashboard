@@ -6,8 +6,8 @@ from django.db.models import Min
 
 from usage.models import AccountDay, AccountEvent, CollectRun, JiraUser, SsUser
 from usage.services.api_time import kst_day
-from usage.services.full_smartsheet import USERS_FALLBACK
 
+USERS_FALLBACK = "users 권한 없음, 대체 사용"
 SS_SEATS = ("MEMBER", "PROVISIONAL_MEMBER")
 SS_STATUSES = ("ACTIVE", "PENDING")
 REASON = AccountEvent.Reason

@@ -271,6 +271,25 @@ class SmartsheetApiTests(SimpleTestCase):
         )
         self.assertEqual(http.requests[1][2]["lastKey"], "KEY2")
 
+    def test_workspace_metadata(self):
+        http = FakeHttp(fixture("ss_workspace_meta"))
+        self.assertEqual(SmartsheetApi(http).workspace_metadata(11)["name"], "샘플 워크스페이스")
+        self.assertEqual(http.requests[0], ("GET", "/workspaces/11/metadata", {}))
+
+    def test_workspace_children_follow_last_key(self):
+        first = {**fixture("ss_workspace_children"), "lastKey": "K2"}
+        http = FakeHttp(first, fixture("ss_folder_children"))
+        items = list(SmartsheetApi(http).workspace_children(11))
+        self.assertEqual(len(items), 3)
+        expected = {"childrenResourceTypes": "sheets,folders", "maxItems": 100}
+        self.assertEqual(http.requests[0], ("GET", "/workspaces/11/children", expected))
+        self.assertEqual(http.requests[1][2], {**expected, "lastKey": "K2"})
+
+    def test_folder_children_path(self):
+        http = FakeHttp(fixture("ss_folder_children"))
+        self.assertEqual([i["id"] for i in SmartsheetApi(http).folder_children(55)], [333344456])
+        self.assertEqual(http.requests[0][1], "/folders/55/children")
+
     def test_me(self):
         http = FakeHttp(fixture("ss_me"))
         self.assertEqual(SmartsheetApi(http).me()["email"], "bot@example.com")

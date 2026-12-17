@@ -12,7 +12,8 @@
       "admin": false,
       "planId": 0,
       "seatType": "MEMBER",
-      "lastLogin": "2026-12-16T23:10:00Z"
+      "lastLogin": "2026-12-16T23:10:00Z",
+      "seatTypeLastChangedAt": "2026-11-01T00:00:00Z"
     },
     {
       "id": 2,
@@ -22,7 +23,8 @@
       "admin": false,
       "planId": 0,
       "seatType": "MEMBER",
-      "lastLogin": "2026-12-16T23:10:00Z"
+      "lastLogin": "2026-12-16T23:10:00Z",
+      "seatTypeLastChangedAt": "2026-11-01T00:00:00Z"
     }
   ]
 }

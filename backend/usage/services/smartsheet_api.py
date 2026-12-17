@@ -4,6 +4,7 @@ SMARTSHEET_BASE_URL = "https://api.smartsheet.com/2.0"
 REPORT_PAGE_SIZE = 10000
 USERS_PAGE_SIZE = 100
 SHARES_PAGE_SIZE = 100
+CHILDREN_PAGE_SIZE = 100
 
 
 def smartsheet_http(config):
@@ -62,6 +63,25 @@ class SmartsheetApi:
         while True:
             page = self.http.get("/shares", params)
             yield from page.get("items", [])
+            last_key = page.get("lastKey")
+            if not last_key:
+                return
+            params = {**params, "lastKey": last_key}
+
+    def workspace_metadata(self, workspace_id):
+        return self.http.get(f"/workspaces/{workspace_id}/metadata", {})
+
+    def workspace_children(self, workspace_id):
+        yield from self.children(f"/workspaces/{workspace_id}/children")
+
+    def folder_children(self, folder_id):
+        yield from self.children(f"/folders/{folder_id}/children")
+
+    def children(self, path):
+        params = {"childrenResourceTypes": "sheets,folders", "maxItems": CHILDREN_PAGE_SIZE}
+        while True:
+            page = self.http.get(path, params)
+            yield from page.get("data", [])
             last_key = page.get("lastKey")
             if not last_key:
                 return

@@ -57,6 +57,8 @@ class FakeRemote:
         }
         self.plan_user_pages = [fixture("ss_users_page1"), fixture("ss_users_page2")]
         self.shares = {}
+        self.workspace_names = {}
+        self.children = {}
         self.queued = {}
         self.requests = []
         self.patcher = mock.patch.object(http_module.requests, "request", side_effect=self.handle)
@@ -89,6 +91,12 @@ class FakeRemote:
             return reply(200, copy.deepcopy(self.plan_user_pages[params["page"] - 1]))
         if url == f"{SS_BASE}/shares":
             return reply(200, copy.deepcopy(self.shares[params["assetId"]][params.get("lastKey")]))
+        if url.startswith(f"{SS_BASE}/workspaces/") and url.endswith("/metadata"):
+            workspace_id = int(url.split("/")[-2])
+            return reply(200, {**fixture("ss_workspace_meta"), "id": workspace_id, "name": self.workspace_names[workspace_id]})
+        if url.startswith(SS_BASE) and url.endswith("/children"):
+            path = url[len(SS_BASE):]
+            return reply(200, copy.deepcopy(self.children[path][(params or {}).get("lastKey")]))
         raise AssertionError(f"예상 밖 요청 {method} {url}")
 
     def jql_requests(self):
