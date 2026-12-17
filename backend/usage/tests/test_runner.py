@@ -100,13 +100,13 @@ class ConfigTests(PostgresTestCase):
 @collect_settings
 class FullRunTests(PostgresTestCase):
     def test_first_run_attempts_full_and_records_failure(self):
-        with FakeRemote() as remote:
+        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run"):
             runs = runner.run_once(NOW)
         self.assertEqual(remote.requests, [])
         self.assertEqual(
             sorted((run.tool, run.kind, run.status, run.error) for run in runs),
             [
-                ("jira", "full", "failed", "전체 수집은 Task 9/10"),
+                ("jira", "full", "ok", None),
                 ("smartsheet", "full", "failed", "전체 수집은 Task 9/10"),
             ],
         )
