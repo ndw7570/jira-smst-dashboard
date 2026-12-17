@@ -5,6 +5,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, override_settings
 
+from usage.services import http as http_module
 from usage.services.http import ApiCallError
 
 SECRET = "tok-SECRET-123"
@@ -109,13 +110,13 @@ class CheckConnectionsTests(SimpleTestCase):
     def test_report_403_fails_that_line_and_exits_nonzero(self):
         text, failed = run(build_jira(), build_smartsheet(failing_report="222"))
         self.assertTrue(failed)
-        self.assertIn("[실패] 보고서 RISK: HTTP 403 GET /reports/222", text)
+        self.assertIn("[실패] 보고서 RISK: HTTP 403 GET /reports/{id}", text)
         self.assertIn("[통과] 보고서 30D", text)
         self.assertIn("[통과] 보고서 90D", text)
 
     def test_output_has_no_secrets_or_identity(self):
         text, _ = run(build_jira(), build_smartsheet(failing_report="222"))
-        for leaked in (SECRET, "who@example.test", "a@example.test", "u@example.test", "777", "AAA", "55"):
+        for leaked in (SECRET, "who@example.test", "a@example.test", "u@example.test", "777", "AAA", "55", "222", "111"):
             self.assertNotIn(leaked, text)
 
     def test_missing_report_column_fails_with_collector_wording(self):
@@ -164,3 +165,22 @@ class CheckConnectionsTests(SimpleTestCase):
         text, failed = run(build_jira(), smartsheet)
         self.assertTrue(failed)
         self.assertIn("[실패] 워크스페이스 공유 조회 #1: HTTP 403 GET /shares", text)
+
+
+    def test_real_http_403_keeps_report_id_out_of_error_and_output(self):
+        reply = mock.Mock(status_code=403, headers={})
+        reply.json.return_value = {}
+        out = StringIO()
+        with override_settings(**FULL_SETTINGS),                 mock.patch(f"{COMMAND}.JiraApi", return_value=build_jira()),                 mock.patch(f"{COMMAND}.jira_http"),                 mock.patch.object(http_module.requests, "request", return_value=reply) as request:
+            with self.assertRaises(CommandError):
+                call_command("check_connections", stdout=out)
+        asked = [call.args[1] for call in request.call_args_list]
+        self.assertTrue(any("/reports/111" in url for url in asked))
+        self.assertIn("HTTP 403 GET /reports/{id}", out.getvalue())
+        for leaked in ("111", "222", "333", "777"):
+            self.assertNotIn(leaked, out.getvalue())
+
+    def test_api_call_error_templates_numeric_path_segments(self):
+        error = ApiCallError(503, "GET", "/reports/302")
+        self.assertEqual(str(error), "HTTP 503 GET /reports/{id}")
+        self.assertEqual(error.endpoint, "/reports/{id}")

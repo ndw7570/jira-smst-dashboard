@@ -219,7 +219,7 @@ class SmartsheetApiTests(SimpleTestCase):
         http = FakeHttp(page)
         with self.assertRaises(ApiCallError) as caught:
             list(SmartsheetApi(http).report("123"))
-        self.assertEqual(str(caught.exception), "BAD_RESPONSE GET /reports/123")
+        self.assertEqual(str(caught.exception), "BAD_RESPONSE GET /reports/{id}")
 
     def test_report_pages_keep_columns(self):
         http = FakeHttp(fixture("ss_report_page1"), fixture("ss_report_page2"))

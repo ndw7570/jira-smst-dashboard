@@ -1,3 +1,4 @@
+import re
 import time
 
 import requests
@@ -6,10 +7,12 @@ TIMEOUT_SEC = 30
 MAX_RATE_RETRIES = 3
 DEFAULT_RETRY_AFTER_SEC = 2
 MAX_RETRY_AFTER_SEC = 60
+NUMERIC_SEGMENT = re.compile(r"(?<!/api)/\d+")
 
 
 class ApiCallError(Exception):
     def __init__(self, status, method, endpoint, kind=None):
+        endpoint = NUMERIC_SEGMENT.sub("/{id}", endpoint)
         self.status = status
         self.method = method
         self.endpoint = endpoint

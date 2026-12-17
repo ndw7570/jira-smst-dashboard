@@ -120,7 +120,7 @@ class IncrementalCycleTests(PostgresTestCase):
             runs = runner.run_once(NOW)
         smartsheet = next(run for run in runs if run.tool == "smartsheet")
         self.assertEqual(smartsheet.status, "failed")
-        self.assertEqual(smartsheet.error, "HTTP 503 GET /reports/302")
+        self.assertEqual(smartsheet.error, "HTTP 503 GET /reports/{id}")
         self.assertNotIn(SS_TOKEN, smartsheet.error)
         self.assertEqual(SsRow.objects.count(), 0)
 
