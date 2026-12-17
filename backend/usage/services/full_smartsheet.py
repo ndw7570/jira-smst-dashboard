@@ -66,7 +66,7 @@ def run(api, now):
     config = collect_config()
     listed = sync_plan_users(api, config.ss_plan_id)
     sync_share_names(api, config.ss_workspaces)
-    incremental.apply_reports(api, config, None)
+    incremental.apply_reports(api, config, None, now)
     if listed is None:
         return USERS_FALLBACK
     mark_gone_people(listed, now)

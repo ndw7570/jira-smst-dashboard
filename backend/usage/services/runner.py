@@ -102,7 +102,7 @@ def collect(tool, kind, http, config, now):
     api = SmartsheetApi(http)
     if kind == CollectRun.Kind.FULL:
         return full_smartsheet.run(api, now)
-    incremental.run_smartsheet(api, config, base_time(tool))
+    incremental.run_smartsheet(api, config, base_time(tool), now)
     return None
 
 
