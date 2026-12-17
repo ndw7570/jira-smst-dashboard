@@ -70,7 +70,7 @@ PRIVATE_IP = re.compile(
     r"\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b"
 )
 AWS_ACCOUNT_ID = re.compile(r"(?<!\d)\d{12}(?!\d)")
-LONG_NUMERIC_ID = re.compile(r"\d{15,17}")
+LONG_NUMERIC_ID = re.compile(r"(?<!\d)\d{15,17}(?!\d)")
 UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 SCANNED_SUFFIXES = {".py", ".example", ".txt", ".toml", ".cfg", ".ini", ".yml", ".yaml", ".json", ".md", ""}
 

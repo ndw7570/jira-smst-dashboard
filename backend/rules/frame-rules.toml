@@ -12,7 +12,7 @@ check = "python rules/check.py"
 [apps]
 frame = ["core", "users"]
 config = "config"
-domain = ["sample"]
+domain = ["sample", "usage"]
 
 [dependencies]
 why = "바닥은 위를 모른다. 도메인 앱은 core · users 만 쓰고, 도메인끼리는 서로 모른다"
@@ -48,5 +48,5 @@ error_table = "core/errors.py"
 
 [code]
 why = "주석은 쓰지 않는다. 뜻은 이름과 구조로 드러낸다(base.coding R2)"
-no_comments_in = ["config", "core", "users", "sample", "rules"]
+no_comments_in = ["config", "core", "users", "sample", "usage", "rules"]
 comment_skip_dirs = ["migrations"]

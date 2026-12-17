@@ -32,12 +32,27 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'drf_spectacular_sidecar',
     "core",
+    "usage",
 ]
 
 if DEBUG:
     INSTALLED_APPS.append("sample")
 
 ROLES: dict[str, str] = {}
+
+JIRA_BASE_URL = env("JIRA_BASE_URL", default="")
+JIRA_EMAIL = env("JIRA_EMAIL", default="")
+JIRA_API_TOKEN = env("JIRA_API_TOKEN", default="")
+JIRA_SITE_LABEL = env("JIRA_SITE_LABEL", default="")
+SMARTSHEET_TOKEN = env("SMARTSHEET_TOKEN", default="")
+SMARTSHEET_PLAN_ID = env("SMARTSHEET_PLAN_ID", default="")
+SMARTSHEET_PLAN_LABEL = env("SMARTSHEET_PLAN_LABEL", default="")
+SMARTSHEET_REPORT_30D = env("SMARTSHEET_REPORT_30D", default="")
+SMARTSHEET_REPORT_RISK = env("SMARTSHEET_REPORT_RISK", default="")
+SMARTSHEET_REPORT_90D = env("SMARTSHEET_REPORT_90D", default="")
+SMARTSHEET_WORKSPACES = env("SMARTSHEET_WORKSPACES", default="")
+COLLECT_INTERVAL_SEC = env.int("COLLECT_INTERVAL_SEC", default=20)
+COLLECT_DAILY_AT = env("COLLECT_DAILY_AT", default="03:00")
 
 NO_PAGE_MAX_ROWS = env.int("NO_PAGE_MAX_ROWS", default=1000)
 

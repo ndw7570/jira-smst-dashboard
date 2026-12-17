@@ -21,6 +21,8 @@ urlpatterns = [
     path("users/auth/logout/", LogoutView.as_view(), name="logout"),
     path("users/auth/verify/", EnvelopedTokenVerifyView.as_view(), name="token_verify"),
 
+    path("api/usage/", include("usage.urls")),
+
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
