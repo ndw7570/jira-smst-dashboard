@@ -125,6 +125,16 @@ class SpaceTests(PostgresTestCase):
         asked = [params["project"] for _, url, params, _ in remote.requests if url.endswith("/assignable/search")]
         self.assertEqual(asked, ["P01", "P02"])
 
+    def test_key_moved_and_reused_same_day(self):
+        make_project("P01", project_id=10001)
+        make_project("P02", project_id=10002)
+        remote = FullRemote()
+        remote.spaces = [space(10005, "P01"), space(10001, "P09"), space(10002, "P02")]
+        run_full(remote)
+        run_full(remote)
+        alive = dict(JiraProject.objects.filter(is_deleted=False).values_list("id", "key"))
+        self.assertEqual(alive, {10005: "P01", 10001: "P09", 10002: "P02"})
+
 
 @collect_settings
 class AssignableTests(PostgresTestCase):
@@ -263,3 +273,9 @@ class PeopleTests(PostgresTestCase):
         self.assertFalse(deleted["acc-active"])
         self.assertFalse(deleted["acc-quit"])
         self.assertFalse(deleted["acc-hong"])
+
+    def test_deleted_person_back_in_union_is_revived(self):
+        JiraUser.objects.filter(pk=make_jira_user("acc-lee", "이", active=False).pk).update(is_deleted=True)
+        run_full(FullRemote())
+        person = JiraUser.objects.get(account_id="acc-lee")
+        self.assertEqual((person.is_deleted, person.active, person.assignable), (False, True, True))

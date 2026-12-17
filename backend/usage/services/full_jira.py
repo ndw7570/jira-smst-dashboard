@@ -20,7 +20,7 @@ def updated_by_jql(account_id, days):
 
 def sync_spaces(api):
     spaces = list(api.projects())
-    JiraProject.objects.exclude(id__in=[int(space["id"]) for space in spaces]).update(is_deleted=True)
+    JiraProject.objects.exclude(is_deleted=True).update(is_deleted=True)
     alive_keys = []
     for space in spaces:
         insight = space.get("insight") or {}

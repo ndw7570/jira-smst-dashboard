@@ -15,6 +15,7 @@ def save_person(raw_user):
         "email": lower_or_none(raw_user.get("emailAddress")),
         "account_type": raw_user["accountType"],
         "active": raw_user["active"],
+        "is_deleted": False,
     }
     current = JiraUser.objects.filter(account_id=account_id).values(*values).first()
     if current is None:
@@ -25,8 +26,11 @@ def save_person(raw_user):
 
 def ensure_project(raw_project):
     project_id = int(raw_project["id"])
-    if not JiraProject.objects.filter(id=project_id).exists():
+    is_deleted = JiraProject.objects.filter(id=project_id).values_list("is_deleted", flat=True).first()
+    if is_deleted is None:
         JiraProject.objects.create(id=project_id, key=raw_project["key"], name=raw_project["name"])
+    elif is_deleted:
+        JiraProject.objects.filter(id=project_id).update(is_deleted=False)
 
 
 def person_id(raw_user):

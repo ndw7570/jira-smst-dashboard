@@ -149,6 +149,18 @@ class IncrementalCycleTests(PostgresTestCase):
         self.assertEqual(person.display_name, "홍길동")
         self.assertEqual(person.email, "hong@example.com")
 
+    def test_deleted_person_seen_as_assignee_is_revived(self):
+        JiraUser.objects.filter(pk=make_jira_user("acc-hong", "홍길동").pk).update(is_deleted=True)
+        with FakeRemote():
+            runner.run_once(NOW)
+        self.assertFalse(JiraUser.objects.get(account_id="acc-hong").is_deleted)
+
+    def test_deleted_project_seen_again_is_revived(self):
+        JiraProject.objects.create(id=10001, key="ABC", name="샘플 스페이스", is_deleted=True)
+        with FakeRemote():
+            runner.run_once(NOW)
+        self.assertFalse(JiraProject.objects.get(id=10001).is_deleted)
+
     def test_person_without_email_is_null(self):
         with FakeRemote() as remote:
             for page in remote.jira_pages:
