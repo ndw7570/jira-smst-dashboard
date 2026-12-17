@@ -1,0 +1,6 @@
+SOFT_DELETE_MODE_PARAM = 'soft_delete_mode'
+
+MODE_ALL = 'all'
+MODE_DELETED = 'deleted'
+
+MODES_INCLUDING_DELETED = (MODE_ALL, MODE_DELETED)

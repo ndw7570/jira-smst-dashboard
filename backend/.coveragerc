@@ -1,0 +1,16 @@
+[run]
+source = core,users,sample
+omit =
+    */migrations/*
+    */tests/*
+    */__pycache__/*
+    config/settings.py
+    config/wsgi.py
+    config/asgi.py
+    config/settings_test.py
+    manage.py
+
+[report]
+show_missing = True
+skip_covered = False
+fail_under = 80

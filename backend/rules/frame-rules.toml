@@ -1,0 +1,52 @@
+version = 1
+
+[start]
+read_first = [
+  "docs/frame-intent.md",
+  "rules/frame-rules.toml",
+  "sample/",
+]
+new_domain_app = "sample 폴더를 복사해 이름을 바꾸고, settings.ROLES 에 역할을 등록하고, config/urls.py 에 붙인다"
+check = "python rules/check.py"
+
+[apps]
+frame = ["core", "users"]
+config = "config"
+domain = ["sample"]
+
+[dependencies]
+why = "바닥은 위를 모른다. 도메인 앱은 core · users 만 쓰고, 도메인끼리는 서로 모른다"
+frame_must_not_import = ["domain", "config"]
+domain_may_import = ["core", "users"]
+core_to_users_doors = [
+  "core/audit.py",
+  "core/permissions.py",
+  "core/middleware/system_admin.py",
+]
+
+[layout]
+why = "이 대상의 시리얼라이저는 어디? 에 답이 하나여야 한다"
+domain_app_packages = ["models", "serializers", "views", "services", "tests"]
+domain_app_files = ["apps.py", "roles.py", "urls.py"]
+frame_module_split_lines = 500
+lowercase_names = true
+lowercase_exceptions = ["Dockerfile", "CLAUDE.md", "AGENTS.md", "SKILL.md", "STATUS.md", "TOC.md"]
+skip_dirs = [".venv", ".git", "floorplan", "__pycache__", ".idea", "node_modules", "staticfiles", "media"]
+
+[viewsets]
+why = "선언형. 뷰셋은 값을 적고, 흐름을 덮어쓰지 않는다"
+base = "BaseCommonViewSet"
+must_declare = ["allowed_roles"]
+one_filter_style = ["FILTER_FIELDS", "filterset_class"]
+must_not_override = ["get_queryset", "get_serializer_class", "list", "retrieve"]
+api_views_must_declare_one_of = ["allowed_roles", "permission_classes"]
+
+[responses]
+why = "성공 · 실패 모두 같은 봉투. 응답은 success_response 나 틀의 뷰셋이 만든다"
+domain_must_not_call = ["Response", "JsonResponse"]
+error_table = "core/errors.py"
+
+[code]
+why = "주석은 쓰지 않는다. 뜻은 이름과 구조로 드러낸다(base.coding R2)"
+no_comments_in = ["config", "core", "users", "sample", "rules"]
+comment_skip_dirs = ["migrations"]
