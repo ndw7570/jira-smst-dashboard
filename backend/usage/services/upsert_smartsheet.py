@@ -103,8 +103,11 @@ def contacts(cell):
 
 
 def ensure_sheet(sheet_id, name):
-    if not SsSheet.objects.filter(id=sheet_id).exists():
+    current = SsSheet.objects.filter(id=sheet_id).values_list("name", flat=True).first()
+    if current is None:
         SsSheet.objects.create(id=sheet_id, name=name or "")
+    elif name and name != current:
+        SsSheet.objects.filter(id=sheet_id).update(name=name)
 
 
 def base_values(row, cols):

@@ -11,6 +11,10 @@ import { routes } from "../router";
 import { fail, ok, operator, server } from "../test/server";
 import { setViewport } from "../test/viewport";
 
+function user() {
+  return userEvent.setup({ delay: null });
+}
+
 function renderAt(path: string) {
   setViewport(1440);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
@@ -23,9 +27,9 @@ function renderAt(path: string) {
 }
 
 async function submitLogin(username = "kim", password = "pw-123456789!") {
-  await userEvent.type(screen.getByLabelText("아이디"), username);
-  await userEvent.type(screen.getByLabelText("비밀번호"), password);
-  await userEvent.click(screen.getByRole("button", { name: "로그인" }));
+  await user().type(screen.getByLabelText("아이디"), username);
+  await user().type(screen.getByLabelText("비밀번호"), password);
+  await user().click(screen.getByRole("button", { name: "로그인" }));
 }
 
 function storedValues() {
@@ -80,7 +84,7 @@ describe("login page", () => {
 
     await submitLogin("kim", "pw-123456789!");
 
-    expect(await screen.findByRole("heading", { name: "개요" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "개요" })).toBeInTheDocument());
     expect(router.state.location.pathname).toBe("/");
     expect(body).toEqual({ username: "kim", password: "pw-123456789!" });
     expect(sessionStorage.getItem(refreshKey)).toBe("ref-login");
@@ -99,7 +103,7 @@ describe("login page", () => {
     await submitLogin();
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/people"));
-    expect(await screen.findByRole("heading", { name: "사람별 현황" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "사람별 현황" })).toBeInTheDocument());
     expect(router.state.location.search).toBe("?f=none");
   });
 
@@ -144,7 +148,7 @@ describe("login page", () => {
 describe("route guard", () => {
   it("sends a visitor without a session to /login", async () => {
     const router = renderAt("/");
-    expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "로그인" })).toBeInTheDocument());
     expect(router.state.location.pathname).toBe("/login");
   });
 
@@ -163,16 +167,16 @@ describe("route guard", () => {
     const router = renderAt("/login");
 
     await submitLogin("kim", "Temp-pass-1!");
-    expect(await screen.findByRole("heading", { name: "비밀번호 바꾸기" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "비밀번호 바꾸기" })).toBeInTheDocument());
     expect(router.state.location.pathname).toBe("/password");
     expect(screen.getByText("12자 이상, 영문 · 숫자 · 기호 섞기")).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText("현재 비밀번호"), "Temp-pass-1!");
-    await userEvent.type(screen.getByLabelText("새 비밀번호"), "Brand-new-pass-2!");
-    await userEvent.type(screen.getByLabelText("새 비밀번호 확인"), "Brand-new-pass-2!");
-    await userEvent.click(screen.getByRole("button", { name: "바꾸기" }));
+    await user().type(screen.getByLabelText("현재 비밀번호"), "Temp-pass-1!");
+    await user().type(screen.getByLabelText("새 비밀번호"), "Brand-new-pass-2!");
+    await user().type(screen.getByLabelText("새 비밀번호 확인"), "Brand-new-pass-2!");
+    await user().click(screen.getByRole("button", { name: "바꾸기" }));
 
-    expect(await screen.findByRole("heading", { name: "개요" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "개요" })).toBeInTheDocument());
     expect(router.state.location.pathname).toBe("/");
     expect(passwordBody).toEqual({ current_password: "Temp-pass-1!", new_password: "Brand-new-pass-2!" });
     expect(sessionStorage.getItem(refreshKey)).toBe("new-ref");
@@ -183,7 +187,7 @@ describe("route guard", () => {
     server.use(http.get("*/users/me/", () => ok({ ...operator, must_change_password: true })));
     const router = renderAt("/");
 
-    expect(await screen.findByRole("heading", { name: "비밀번호 바꾸기" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "비밀번호 바꾸기" })).toBeInTheDocument());
     expect(router.state.location.pathname).toBe("/password");
   });
 
@@ -198,10 +202,10 @@ describe("route guard", () => {
     );
     renderAt("/password");
 
-    await userEvent.type(await screen.findByLabelText("현재 비밀번호"), "Temp-pass-1!");
-    await userEvent.type(screen.getByLabelText("새 비밀번호"), "Brand-new-pass-2!");
-    await userEvent.type(screen.getByLabelText("새 비밀번호 확인"), "Brand-new-pass-3!");
-    await userEvent.click(screen.getByRole("button", { name: "바꾸기" }));
+    await user().type(await screen.findByLabelText("현재 비밀번호"), "Temp-pass-1!");
+    await user().type(screen.getByLabelText("새 비밀번호"), "Brand-new-pass-2!");
+    await user().type(screen.getByLabelText("새 비밀번호 확인"), "Brand-new-pass-3!");
+    await user().click(screen.getByRole("button", { name: "바꾸기" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("새 비밀번호가 서로 다릅니다");
     expect(calls).toBe(0);
@@ -218,10 +222,10 @@ describe("route guard", () => {
     );
     renderAt("/password");
 
-    await userEvent.type(await screen.findByLabelText("현재 비밀번호"), "Temp-pass-1!");
-    await userEvent.type(screen.getByLabelText("새 비밀번호"), "short");
-    await userEvent.type(screen.getByLabelText("새 비밀번호 확인"), "short");
-    await userEvent.click(screen.getByRole("button", { name: "바꾸기" }));
+    await user().type(await screen.findByLabelText("현재 비밀번호"), "Temp-pass-1!");
+    await user().type(screen.getByLabelText("새 비밀번호"), "short");
+    await user().type(screen.getByLabelText("새 비밀번호 확인"), "short");
+    await user().click(screen.getByRole("button", { name: "바꾸기" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("비밀번호가 너무 짧습니다.");
   });
@@ -244,7 +248,7 @@ describe("route guard", () => {
     const pushes: string[] = [];
     router.subscribe((state) => pushes.push(state.location.pathname));
 
-    expect(await screen.findByRole("heading", { name: "로그인" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "로그인" })).toBeInTheDocument());
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(router.state.location.pathname).toBe("/login");
@@ -266,11 +270,11 @@ describe("route guard", () => {
     );
     const router = renderAt("/");
 
-    expect(await screen.findByRole("heading", { name: "볼 권한이 없습니다" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "볼 권한이 없습니다" })).toBeInTheDocument());
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다른 계정으로 로그인" })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    await user().click(screen.getByRole("button", { name: "로그아웃" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(logoutBody).toEqual({ refresh: "r" });
@@ -287,9 +291,9 @@ describe("route guard", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류입니다. 잠시 뒤 다시 시도해 주세요.");
     up = true;
-    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    await user().click(screen.getByRole("button", { name: "다시 시도" }));
 
-    expect(await screen.findByRole("heading", { name: "개요" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "개요" })).toBeInTheDocument());
   });
 
   it("offers 로그아웃 on the me failure screen", async () => {
@@ -301,7 +305,7 @@ describe("route guard", () => {
     const router = renderAt("/");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요");
-    await userEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    await user().click(screen.getByRole("button", { name: "로그아웃" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(sessionStorage.getItem(refreshKey)).toBeNull();
@@ -324,7 +328,7 @@ describe("route guard", () => {
     server.use(http.post("*/users/auth/logout/", () => ok(null)));
     const router = renderAt("/password");
 
-    await userEvent.click(await screen.findByRole("button", { name: "로그아웃" }));
+    await user().click(await screen.findByRole("button", { name: "로그아웃" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
     expect(sessionStorage.getItem(refreshKey)).toBeNull();
@@ -337,10 +341,10 @@ describe("user menu", () => {
     server.use(http.post("*/users/auth/logout/", () => ok(null)));
     const router = renderAt("/");
 
-    await userEvent.click(await screen.findByRole("button", { name: "kim" }));
+    await user().click(await screen.findByRole("button", { name: "kim" }));
     expect(screen.getByRole("link", { name: "비밀번호 바꾸기" })).toHaveAttribute("href", "/password");
 
-    await userEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+    await user().click(screen.getByRole("button", { name: "로그아웃" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
   });
 });

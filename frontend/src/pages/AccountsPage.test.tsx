@@ -195,7 +195,7 @@ describe("AccountsPage create", () => {
 
   it("posts login_id with role viewer and shows the temp password once", async () => {
     serve(admin, people);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     const sent = await create(user);
     const dialog = await screen.findByRole("dialog", { name: "임시 비밀번호" });
@@ -207,7 +207,7 @@ describe("AccountsPage create", () => {
 
   it("copies the password and leaves no trace in the DOM or storage after closing", async () => {
     serve(admin, people);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const write = vi.spyOn(navigator.clipboard, "writeText");
     await open();
     await create(user);
@@ -223,7 +223,7 @@ describe("AccountsPage create", () => {
 
   it("does not close on Escape so the password is not lost by accident", async () => {
     serve(admin, people);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await create(user);
     await screen.findByRole("dialog", { name: "임시 비밀번호" });
@@ -240,7 +240,7 @@ describe("AccountsPage create", () => {
         fail(400, "VALIDATION_FAILED", "이미 있는 로그인 ID 입니다."),
       ),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await screen.findByRole("heading", { name: "계정 관리" });
     await user.type(
@@ -269,7 +269,7 @@ describe("AccountsPage actions", () => {
         });
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await user.click(
       await screen.findByRole("button", {
@@ -292,7 +292,7 @@ describe("AccountsPage actions", () => {
         return ok(row(2, "a@example.com", "operator"));
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     const select = await screen.findByLabelText("a@example.com 등급");
     expect([...select.querySelectorAll("option")].map((o) => o.value)).toEqual([
@@ -313,7 +313,7 @@ describe("AccountsPage actions", () => {
         fail(409, "STATE_CONFLICT", "이미 그 권한입니다."),
       ),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await user.click(
       await screen.findByRole("button", { name: "a@example.com 등급 변경" }),
@@ -332,7 +332,7 @@ describe("AccountsPage actions", () => {
         return ok(row(2, "a@example.com", "user", false));
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await user.click(
       await screen.findByRole("button", { name: "a@example.com 잠금" }),
@@ -361,7 +361,7 @@ describe("AccountsPage actions", () => {
         return ok(row(2, "a@example.com", "user", true));
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await user.click(
       await screen.findByRole("button", { name: "a@example.com 열기" }),
@@ -390,7 +390,7 @@ describe("AccountsPage actions", () => {
         ),
       ),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await open();
     await user.click(
       await screen.findByRole("button", { name: "a@example.com 잠금" }),

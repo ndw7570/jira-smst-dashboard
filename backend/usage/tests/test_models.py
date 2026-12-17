@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from usage.models import CollectRun, DailyUsage, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet, SsUser
 from usage.roles import IsOperatorOrAbove
-from usage.services.settings_view import collect_config, missing_keys
+from usage.services.settings_view import bad_format_keys, collect_config, missing_keys
 from usage.tests.base import PostgresTestCase
 from users import tier as tier_svc
 from users.models import UserProfile
@@ -116,6 +116,15 @@ class SettingsViewTests(PostgresTestCase):
     @override_settings(JIRA_BASE_URL="https://acme.atlassian.net", JIRA_SITE_LABEL="")
     def test_site_label_defaults_to_host_first_part(self):
         self.assertEqual(collect_config().jira_site_label, "acme")
+
+    @override_settings(SMARTSHEET_WORKSPACES="1,x", COLLECT_DAILY_AT="3:00", COLLECT_INTERVAL_SEC="0")
+    def test_bad_formats_become_none_and_are_listed_by_tool(self):
+        config = collect_config()
+        self.assertEqual((config.ss_workspaces, config.daily_at, config.interval_sec), (None, None, None))
+        self.assertEqual(bad_format_keys("jira"), ["COLLECT_INTERVAL_SEC", "COLLECT_DAILY_AT"])
+        self.assertEqual(
+            bad_format_keys("smartsheet"), ["COLLECT_INTERVAL_SEC", "COLLECT_DAILY_AT", "SMARTSHEET_WORKSPACES"],
+        )
 
     @override_settings(SMARTSHEET_WORKSPACES="1, 2,3", COLLECT_DAILY_AT="04:30", COLLECT_INTERVAL_SEC=20)
     def test_workspaces_and_daily_at_parsed(self):

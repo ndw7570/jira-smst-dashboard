@@ -1,6 +1,6 @@
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import connection, transaction
@@ -10,7 +10,7 @@ from usage.models import CollectRun
 from usage.services import daily_usage, full_jira, full_smartsheet, incremental
 from usage.services.http import ApiCallError
 from usage.services.jira_api import JiraApi, jira_http
-from usage.services.settings_view import collect_config, missing_keys
+from usage.services.settings_view import CONFIG_ERROR_PREFIXES, collect_config, config_error
 from usage.services.smartsheet_api import SmartsheetApi, smartsheet_http
 from usage.services.upsert_smartsheet import ReportShapeError
 
@@ -18,6 +18,7 @@ LOCK_KEY = 2112
 KST = ZoneInfo("Asia/Seoul")
 TOOLS = (CollectRun.Tool.JIRA, CollectRun.Tool.SMARTSHEET)
 RECORDED_ERRORS = (ApiCallError, ReportShapeError)
+FULL_RETRY_AFTER = timedelta(minutes=30)
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,28 @@ def full_done_today(tool, now):
 def full_due(tool, now):
     if base_time(tool) is None:
         return True
-    return not full_done_today(tool, now) and now.astimezone(KST).time() >= collect_config().daily_at
+    daily_at = collect_config().daily_at
+    return daily_at is not None and not full_done_today(tool, now) and now.astimezone(KST).time() >= daily_at
+
+
+def full_backing_off(tool, now):
+    recent_failures = CollectRun.objects.filter(
+        tool=tool, kind=CollectRun.Kind.FULL, status=CollectRun.Status.FAILED,
+        started_at__gt=now - FULL_RETRY_AFTER,
+    )
+    for prefix in CONFIG_ERROR_PREFIXES:
+        recent_failures = recent_failures.exclude(error__startswith=prefix)
+    return recent_failures.exists()
+
+
+def next_kind(tool, now):
+    if not full_due(tool, now):
+        return CollectRun.Kind.INCREMENTAL
+    if not full_backing_off(tool, now):
+        return CollectRun.Kind.FULL
+    if base_time(tool) is None:
+        return None
+    return CollectRun.Kind.INCREMENTAL
 
 
 def try_lock():
@@ -84,12 +106,25 @@ def collect(tool, kind, http, config, now):
     return None
 
 
-def run_tool(tool, now, config):
+def record_config_failure(tool, now, error):
+    last = CollectRun.objects.filter(tool=tool).order_by("-started_at", "-id").first()
+    if last is not None and last.status == CollectRun.Status.FAILED and last.error == error:
+        last.finished_at = timezone.now()
+        last.save(update_fields=["finished_at"])
+        return last
     kind = CollectRun.Kind.FULL if full_due(tool, now) else CollectRun.Kind.INCREMENTAL
     run = CollectRun.objects.create(kind=kind, tool=tool, started_at=now, status=CollectRun.Status.RUNNING)
-    missing = missing_keys(tool)
-    if missing:
-        return finish(run, CollectRun.Status.FAILED, error="설정 없음: " + ", ".join(missing))
+    return finish(run, CollectRun.Status.FAILED, error=error)
+
+
+def run_tool(tool, now, config):
+    error = config_error(tool)
+    if error:
+        return record_config_failure(tool, now, error)
+    kind = next_kind(tool, now)
+    if kind is None:
+        return None
+    run = CollectRun.objects.create(kind=kind, tool=tool, started_at=now, status=CollectRun.Status.RUNNING)
     http = jira_http(config) if tool == CollectRun.Tool.JIRA else smartsheet_http(config)
     try:
         with transaction.atomic():
@@ -103,19 +138,23 @@ def run_tool(tool, now, config):
 
 
 def finish_day(runs, now):
-    ran_full = any(run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK for run in runs)
-    if all(full_done_today(tool, now) for tool in TOOLS) and (ran_full or not daily_usage.recorded_today(now)):
-        daily_usage.record(now)
+    ran_full = {run.tool for run in runs if run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK}
+    to_record = [
+        tool for tool in TOOLS
+        if full_done_today(tool, now) and (tool in ran_full or not daily_usage.recorded_today(now, tool))
+    ]
+    if to_record:
+        daily_usage.record(now, to_record)
     if ran_full:
         daily_usage.cleanup(now)
 
 
 def run_once(now):
     if not try_lock():
-        return []
+        return None
     try:
         config = collect_config()
-        runs = [run_tool(tool, now, config) for tool in TOOLS]
+        runs = [run for run in (run_tool(tool, now, config) for tool in TOOLS) if run is not None]
         finish_day(runs, now)
         return runs
     finally:
@@ -126,7 +165,7 @@ def loop(interval_sec, sleep=time.sleep):
     while True:
         started = time.monotonic()
         try:
-            if not run_once(timezone.now()):
+            if run_once(timezone.now()) is None:
                 logger.info("다른 회차가 lock 을 쥐고 있어 이번 주기를 건너뜁니다")
         except Exception:
             logger.exception("수집 주기 오류, 다음 주기에 다시 시도합니다")

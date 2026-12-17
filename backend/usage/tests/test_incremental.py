@@ -245,6 +245,27 @@ class IncrementalCycleTests(PostgresTestCase):
         self.assertEqual(SsSheet.objects.get(id=5555).name, "세 번째 시트")
         self.assertEqual(SsUser.objects.get(email="kim@example.com").name, "김철수")
 
+    def test_long_free_text_cells_are_stored(self):
+        long_text = "가" * 5000
+        with FakeRemote() as remote:
+            for report_id in ("301", "302"):
+                for cell in remote.reports[report_id]["rows"][0]["cells"]:
+                    if cell["virtualColumnId"] not in (9101, 9201, 9102, 9103):
+                        cell["value"] = cell["displayValue"] = long_text
+            runs = runner.run_once(NOW)
+        self.assertEqual(next(run for run in runs if run.tool == "smartsheet").status, "ok")
+        row = SsRow.objects.get(id=8001)
+        self.assertEqual(row.status, long_text)
+        self.assertEqual(
+            (row.risk_title, row.risk_status, row.risk_note, row.risk_assignee), (long_text,) * 4,
+        )
+
+    def test_renamed_sheet_name_is_updated(self):
+        SsSheet.objects.create(id=3333, name="옛 이름")
+        with FakeRemote():
+            runner.run_once(NOW)
+        self.assertEqual(SsSheet.objects.get(id=3333).name, "샘플 시트")
+
     def assert_missing_column_fails(self, report_id, virtual_id, expected_error):
         with FakeRemote():
             runner.run_once(NOW)

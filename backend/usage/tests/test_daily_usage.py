@@ -94,18 +94,31 @@ class RunnerRecordTests(PostgresTestCase):
         )
         self.assertFalse(CollectRun.objects.filter(id=old.id).exists())
 
-    def test_one_full_run_failed_records_nothing_until_it_succeeds(self):
+    def test_each_tool_records_once_its_own_full_run_is_ok(self):
         make_jira_user("acc-hong", "홍길동", "hong@example.com")
         with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run"):
             remote.queue("/2.0/users", reply(500))
             runner.run_once(NOW)
-        self.assertEqual(DailyUsage.objects.count(), 0)
+        self.assertEqual(
+            set(DailyUsage.objects.filter(day=TODAY_KST).values_list("tool", "user_key")), {("jira", "acc-hong")},
+        )
+        jira_rows = list(DailyUsage.objects.filter(tool="jira").values_list("id", flat=True))
+        later = NOW + runner.FULL_RETRY_AFTER
         with FakeRemote(), mock.patch.object(runner.full_jira, "run"):
-            runs = runner.run_once(NOW + timedelta(seconds=20))
+            runs = runner.run_once(later)
         self.assertEqual(sorted((run.tool, run.kind, run.status) for run in runs),
                          [("jira", "incremental", "ok"), ("smartsheet", "full", "ok")])
         self.assertEqual(DailyUsage.objects.filter(day=TODAY_KST, tool="smartsheet").count(), 3)
-        self.assertTrue(DailyUsage.objects.filter(day=TODAY_KST, tool="jira", user_key="acc-hong").exists())
+        self.assertEqual(list(DailyUsage.objects.filter(tool="jira").values_list("id", flat=True)), jira_rows)
+
+    def test_record_for_one_tool_keeps_other_tool_rows(self):
+        make_jira_user("acc-hong", "홍길동", "hong@example.com")
+        make_ss_user("hong@example.com", "홍길동")
+        seed_runs()
+        daily_usage.record(NOW)
+        JiraUser.objects.filter(account_id="acc-hong").update(assignable=False)
+        self.assertEqual(daily_usage.record(NOW, ["jira"]), 0)
+        self.assertEqual(set(DailyUsage.objects.values_list("tool", flat=True)), {"smartsheet"})
 
     def test_failed_record_is_retried_on_next_incremental_cycle(self):
         make_jira_user("acc-hong", "홍길동", "hong@example.com")
@@ -120,6 +133,7 @@ class RunnerRecordTests(PostgresTestCase):
 
     def test_recorded_day_not_rewritten_by_incremental_cycle(self):
         make_jira_user("acc-hong", "홍길동", "hong@example.com")
+        make_ss_user("hong@example.com", "홍길동")
         seed_runs()
         daily_usage.record(NOW)
         with FakeRemote(), mock.patch.object(runner.daily_usage, "record") as record:

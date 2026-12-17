@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from usage.models import CollectRun
-from usage.services.settings_view import collect_config
+from usage.services.settings_view import site_labels as configured_site_labels
 from usage.services.snapshot import to_ms
 
 KST = timezone(timedelta(hours=9))
@@ -52,5 +52,4 @@ def tool_state(tool: str, now: datetime) -> dict:
 
 
 def site_labels():
-    config = collect_config()
-    return {"jira": config.jira_site_label, "smartsheet": config.ss_plan_label}
+    return configured_site_labels()

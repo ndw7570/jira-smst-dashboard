@@ -91,6 +91,15 @@ class DashboardShapeTest(ApiCase):
         self.assertEqual(results["J"]["at"], NOW_MS)
         self.assertEqual(results["site"], {"jira": "acme", "smartsheet": "INTERX 플랜"})
 
+    def test_bad_collect_format_does_not_break_dashboard(self):
+        succeed(JIRA, SMARTSHEET)
+        with self.settings(
+            JIRA_BASE_URL="https://acme.atlassian.net", JIRA_SITE_LABEL="", SMARTSHEET_PLAN_LABEL="INTERX 플랜",
+            COLLECT_DAILY_AT="3:00", SMARTSHEET_WORKSPACES="12a", COLLECT_INTERVAL_SEC="x",
+        ):
+            results = self.results(DASHBOARD)
+        self.assertEqual(results["site"], {"jira": "acme", "smartsheet": "INTERX 플랜"})
+
     def test_tool_with_success_has_data_block_and_other_is_null(self):
         succeed(JIRA)
         results = self.results(DASHBOARD)

@@ -142,6 +142,15 @@ class CheckConnectionsTests(SimpleTestCase):
         smartsheet.me.assert_not_called()
         self.assertIn("[통과] Jira 인증", text)
 
+    def test_bad_workspaces_format_fails_smartsheet_without_value(self):
+        smartsheet = build_smartsheet()
+        text, failed = run(build_jira(), smartsheet, SMARTSHEET_WORKSPACES="9x9")
+        self.assertTrue(failed)
+        self.assertIn("[실패] Smartsheet 설정 형식 오류: SMARTSHEET_WORKSPACES", text)
+        self.assertNotIn("9x9", text)
+        smartsheet.me.assert_not_called()
+        self.assertIn("[통과] Jira 인증", text)
+
     def test_jira_auth_failure_reports_status(self):
         jira = build_jira()
         jira.myself.side_effect = ApiCallError(401, "GET", "/rest/api/3/myself")

@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand, CommandError
 from usage.services.http import ApiCallError
 from usage.services.incremental import REPORT30_REQUIRED, REPORT90_REQUIRED, RISK_REQUIRED
 from usage.services.jira_api import JiraApi, jira_http
-from usage.services.settings_view import collect_config, missing_keys
+from usage.services.settings_view import collect_config, config_error
 from usage.services.smartsheet_api import SmartsheetApi, smartsheet_http
 from usage.services.upsert_smartsheet import ReportShapeError, columns_of
 
@@ -47,10 +47,10 @@ class Command(BaseCommand):
         return f"{status} {error.method} {error.endpoint}"
 
     def missing(self, tool_label, tool):
-        keys = missing_keys(tool)
-        if keys:
-            self.say(FAIL, f"{tool_label} 설정 없음: {', '.join(keys)}")
-        return bool(keys)
+        error = config_error(tool)
+        if error:
+            self.say(FAIL, f"{tool_label} {error}")
+        return bool(error)
 
     def check_jira(self, config):
         if self.missing("Jira", "jira"):

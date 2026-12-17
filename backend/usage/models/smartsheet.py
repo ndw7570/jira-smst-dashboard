@@ -42,13 +42,13 @@ class SsRow(models.Model):
     )
     modified_at = models.DateTimeField()
     created_at = models.DateTimeField(null=True, blank=True)
-    status = models.CharField(max_length=50, null=True, blank=True)
+    status = models.TextField(null=True, blank=True)
     is_risk = models.BooleanField(default=False)
-    risk_title = models.CharField(max_length=500, null=True, blank=True)
-    risk_status = models.CharField(max_length=50, null=True, blank=True)
+    risk_title = models.TextField(null=True, blank=True)
+    risk_status = models.TextField(null=True, blank=True)
     risk_note = models.TextField(null=True, blank=True)
     assignees = models.JSONField(default=list)
-    risk_assignee = models.CharField(max_length=500, null=True, blank=True)
+    risk_assignee = models.TextField(null=True, blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

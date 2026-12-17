@@ -9,6 +9,7 @@ from usage.services.snapshot import load_inputs, to_ms
 
 KST = ZoneInfo("Asia/Seoul")
 KEEP_INCREMENTAL_DAYS = 7
+ACCOUNTS_BY_TOOL = {DailyUsage.Tool.JIRA: "jira_accounts", DailyUsage.Tool.SMARTSHEET: "ss_accounts"}
 STATUS_BY_JUDGEMENT = {
     "act": DailyUsage.Status.ACTIVE,
     "low": DailyUsage.Status.CAUTION,
@@ -36,18 +37,17 @@ def today_kst(now):
     return now.astimezone(KST).date()
 
 
-def recorded_today(now):
-    return DailyUsage.objects.filter(day=today_kst(now)).exists()
+def recorded_today(now, tool):
+    return DailyUsage.objects.filter(day=today_kst(now), tool=tool).exists()
 
 
-def record(now):
+def record(now, tools=tuple(ACCOUNTS_BY_TOOL)):
     now_ms = to_ms(now)
     judged = judge(*load_inputs(now_ms), now_ms)
     day = today_kst(now)
-    rows = usage_rows(day, DailyUsage.Tool.JIRA, judged.jira_accounts)
-    rows += usage_rows(day, DailyUsage.Tool.SMARTSHEET, judged.ss_accounts)
+    rows = [row for tool in tools for row in usage_rows(day, tool, getattr(judged, ACCOUNTS_BY_TOOL[tool]))]
     with transaction.atomic():
-        DailyUsage.objects.filter(day=day).delete()
+        DailyUsage.objects.filter(day=day, tool__in=tools).delete()
         DailyUsage.objects.bulk_create(rows)
     return len(rows)
 
