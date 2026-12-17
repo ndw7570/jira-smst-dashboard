@@ -1,4 +1,4 @@
-from usage.services.http import Http
+from usage.services.http import ApiCallError, Http
 
 SMARTSHEET_BASE_URL = "https://api.smartsheet.com/2.0"
 REPORT_PAGE_SIZE = 10000
@@ -19,14 +19,18 @@ class SmartsheetApi:
         self.http = http
 
     def report(self, report_id):
+        for page in self.report_pages(report_id):
+            yield from page.get("rows", [])
+
+    def report_pages(self, report_id):
+        path = f"/reports/{report_id}"
         page_number = 1
         while True:
-            page = self.http.get(
-                f"/reports/{report_id}",
-                {"pageSize": REPORT_PAGE_SIZE, "page": page_number, "include": "objectValue"},
-            )
-            yield from page.get("rows", [])
-            if page.get("totalRowCount", 0) <= page_number * REPORT_PAGE_SIZE:
+            page = self.http.get(path, {"pageSize": REPORT_PAGE_SIZE, "page": page_number, "include": "objectValue"})
+            if "totalRowCount" not in page:
+                raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
+            yield page
+            if page["totalRowCount"] <= page_number * REPORT_PAGE_SIZE:
                 return
             page_number += 1
 

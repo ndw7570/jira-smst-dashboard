@@ -50,6 +50,11 @@ class HttpTests(SimpleTestCase):
         self.assertEqual(client.calls, 3)
         self.assertEqual([c.args[0] for c in sleeps.call_args_list], [5, 2])
 
+    def test_retry_after_capped_at_sixty_seconds(self):
+        client, _, sleeps = make_http(response(429, headers={"Retry-After": "600"}), response(200, {}))
+        client.get("/x", {})
+        self.assertEqual(sleeps.call_args.args[0], 60)
+
     def test_gives_up_after_three_retries(self):
         client, _, _ = make_http(*[response(429)] * 4)
         with self.assertRaises(ApiCallError) as caught:
@@ -167,6 +172,14 @@ class JiraApiTests(SimpleTestCase):
         )
         self.assertEqual(http.requests[1][2]["startAt"], 50)
 
+    def test_projects_page_without_is_last_is_error(self):
+        page = fixture("jira_projects_page1")
+        del page["isLast"]
+        http = FakeHttp(page)
+        with self.assertRaises(ApiCallError) as caught:
+            list(JiraApi(http).projects())
+        self.assertEqual(str(caught.exception), "BAD_RESPONSE GET /rest/api/3/project/search")
+
     def test_assignable(self):
         http = FakeHttp(fixture("jira_assignable"))
         users = JiraApi(http).assignable("ABC")
@@ -199,6 +212,20 @@ class SmartsheetApiTests(SimpleTestCase):
         http = FakeHttp(body)
         self.assertEqual(len(list(SmartsheetApi(http).report("123"))), 2)
         self.assertEqual(len(http.requests), 1)
+
+    def test_report_without_total_row_count_is_error(self):
+        page = fixture("ss_report_page1")
+        del page["totalRowCount"]
+        http = FakeHttp(page)
+        with self.assertRaises(ApiCallError) as caught:
+            list(SmartsheetApi(http).report("123"))
+        self.assertEqual(str(caught.exception), "BAD_RESPONSE GET /reports/123")
+
+    def test_report_pages_keep_columns(self):
+        http = FakeHttp(fixture("ss_report_page1"), fixture("ss_report_page2"))
+        pages = list(SmartsheetApi(http).report_pages("123"))
+        self.assertEqual(len(pages), 2)
+        self.assertEqual(pages[0]["columns"][0]["title"], "Sheet Name")
 
     def test_report_columns(self):
         http = FakeHttp(fixture("ss_report_page1"))

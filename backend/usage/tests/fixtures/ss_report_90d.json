@@ -1,0 +1,33 @@
+{
+  "id": 12345678903,
+  "name": "[현황] 90일 담당",
+  "totalRowCount": 2,
+  "columns": [
+    {"virtualId": 9301, "index": 0, "title": "Sheet Name", "type": "TEXT_NUMBER", "systemColumnType": "", "sheetNameColumn": true, "primary": false},
+    {"virtualId": 9302, "index": 1, "title": "Assigned", "type": "MULTI_CONTACT_LIST", "systemColumnType": "", "sheetNameColumn": false, "primary": false}
+  ],
+  "rows": [
+    {
+      "id": 8001,
+      "sheetId": 3333,
+      "rowNumber": 1,
+      "createdAt": "2026-12-02T01:00:00Z",
+      "modifiedAt": "2026-12-17T01:29:00Z",
+      "cells": [
+        {"columnId": 1, "virtualColumnId": 9301, "value": "샘플 시트", "displayValue": "샘플 시트"},
+        {"columnId": 2, "virtualColumnId": 9302, "value": "", "displayValue": "홍길동, 김철수", "objectValue": {"objectType": "MULTI_CONTACT", "values": [{"objectType": "CONTACT", "email": "hong@example.com", "name": "홍길동"}, {"objectType": "CONTACT", "email": "Kim@Example.com", "name": "김철수"}]}}
+      ]
+    },
+    {
+      "id": 8004,
+      "sheetId": 5555,
+      "rowNumber": 1,
+      "createdAt": "2026-09-20T01:00:00Z",
+      "modifiedAt": "2026-10-20T01:00:00Z",
+      "cells": [
+        {"columnId": 1, "virtualColumnId": 9301, "value": "세 번째 시트", "displayValue": "세 번째 시트"},
+        {"columnId": 2, "virtualColumnId": 9302, "value": "", "displayValue": "외부인", "objectValue": {"objectType": "MULTI_CONTACT", "values": [{"objectType": "CONTACT", "name": "외부인"}]}}
+      ]
+    }
+  ]
+}

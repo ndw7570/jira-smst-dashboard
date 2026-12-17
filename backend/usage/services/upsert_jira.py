@@ -1,0 +1,61 @@
+from usage.models import JiraIssue, JiraProject, JiraUser
+from usage.services.api_time import parse_optional_time, parse_time
+
+
+def lower_or_none(email):
+    if not email:
+        return None
+    return email.lower()
+
+
+def save_person(raw_user):
+    account_id = raw_user["accountId"]
+    values = {
+        "display_name": raw_user["displayName"],
+        "email": lower_or_none(raw_user.get("emailAddress")),
+        "account_type": raw_user["accountType"],
+        "active": raw_user["active"],
+    }
+    current = JiraUser.objects.filter(account_id=account_id).values(*values).first()
+    if current is None:
+        JiraUser.objects.create(account_id=account_id, **values)
+    elif current != values:
+        JiraUser.objects.filter(account_id=account_id).update(**values)
+
+
+def ensure_project(raw_project):
+    project_id = int(raw_project["id"])
+    if not JiraProject.objects.filter(id=project_id).exists():
+        JiraProject.objects.create(id=project_id, key=raw_project["key"], name=raw_project["name"])
+
+
+def person_id(raw_user):
+    if not raw_user:
+        return None
+    save_person(raw_user)
+    return raw_user["accountId"]
+
+
+def save_issue(raw):
+    fields = raw["fields"]
+    ensure_project(fields["project"])
+    values = {
+        "project_id": int(fields["project"]["id"]),
+        "assignee_id": person_id(fields.get("assignee")),
+        "reporter_id": person_id(fields.get("reporter")),
+        "updated_at": parse_time(fields["updated"]),
+        "created_at": parse_time(fields["created"]),
+        "status_category": fields["status"]["statusCategory"]["key"],
+        "status_changed_at": parse_optional_time(fields.get("statuscategorychangedate")),
+        "is_deleted": False,
+    }
+    issue_id = int(raw["id"])
+    current = JiraIssue.objects.filter(id=issue_id).values(*values).first()
+    if current is None:
+        JiraIssue.objects.create(id=issue_id, **values)
+        return True
+    changed = {key: value for key, value in values.items() if current[key] != value}
+    if not changed:
+        return False
+    JiraIssue.objects.filter(id=issue_id).update(**changed)
+    return True

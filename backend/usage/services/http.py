@@ -5,6 +5,7 @@ import requests
 TIMEOUT_SEC = 30
 MAX_RATE_RETRIES = 3
 DEFAULT_RETRY_AFTER_SEC = 2
+MAX_RETRY_AFTER_SEC = 60
 
 
 class ApiCallError(Exception):
@@ -22,7 +23,7 @@ def retry_after_seconds(reply):
         seconds = int(raw)
     except (TypeError, ValueError):
         return DEFAULT_RETRY_AFTER_SEC
-    return max(seconds, 0)
+    return min(max(seconds, 0), MAX_RETRY_AFTER_SEC)
 
 
 class Http:

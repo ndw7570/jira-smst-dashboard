@@ -1,6 +1,6 @@
 import base64
 
-from usage.services.http import Http
+from usage.services.http import ApiCallError, Http
 
 SEARCH_FIELDS = [
     "assignee",
@@ -43,15 +43,15 @@ class JiraApi:
         return self.http.post("/rest/api/3/search/approximate-count", {"jql": jql})["count"]
 
     def projects(self):
+        path = "/rest/api/3/project/search"
         start = 0
         while True:
-            page = self.http.get(
-                "/rest/api/3/project/search",
-                {"expand": "insight", "startAt": start, "maxResults": PROJECT_PAGE_SIZE},
-            )
+            page = self.http.get(path, {"expand": "insight", "startAt": start, "maxResults": PROJECT_PAGE_SIZE})
+            if "isLast" not in page:
+                raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
             values = page.get("values", [])
             yield from values
-            if page.get("isLast", True) or not values:
+            if page["isLast"] or not values:
                 return
             start += PROJECT_PAGE_SIZE
 

@@ -1,0 +1,45 @@
+{
+  "id": 12345678902,
+  "name": "[현황] 리스크",
+  "totalRowCount": 2,
+  "columns": [
+    {"virtualId": 9201, "index": 0, "title": "Sheet Name", "type": "TEXT_NUMBER", "systemColumnType": "", "sheetNameColumn": true, "primary": false},
+    {"virtualId": 9202, "index": 1, "title": "Task Name", "type": "TEXT_NUMBER", "systemColumnType": "", "sheetNameColumn": false, "primary": true},
+    {"virtualId": 9203, "index": 2, "title": "R/O Status", "type": "PICKLIST", "systemColumnType": "", "sheetNameColumn": false, "primary": false},
+    {"virtualId": 9204, "index": 3, "title": "R/O Discription", "type": "TEXT_NUMBER", "systemColumnType": "", "sheetNameColumn": false, "primary": false},
+    {"virtualId": 9205, "index": 4, "title": "Assigned To", "type": "MULTI_CONTACT_LIST", "systemColumnType": "", "sheetNameColumn": false, "primary": false},
+    {"virtualId": 9206, "index": 5, "title": "status", "type": "PICKLIST", "systemColumnType": "", "sheetNameColumn": false, "primary": false}
+  ],
+  "rows": [
+    {
+      "id": 8001,
+      "sheetId": 3333,
+      "rowNumber": 1,
+      "createdAt": "2026-12-02T01:00:00Z",
+      "modifiedAt": "2026-12-17T01:29:00Z",
+      "cells": [
+        {"columnId": 1, "virtualColumnId": 9201, "value": "샘플 시트", "displayValue": "샘플 시트"},
+        {"columnId": 2, "virtualColumnId": 9202, "value": "작업 하나", "displayValue": "작업 하나"},
+        {"columnId": 3, "virtualColumnId": 9203, "value": "Open", "displayValue": "Open"},
+        {"columnId": 4, "virtualColumnId": 9204, "value": "일정 지연 우려", "displayValue": "일정 지연 우려"},
+        {"columnId": 5, "virtualColumnId": 9205, "value": "", "displayValue": "홍길동", "objectValue": {"objectType": "MULTI_CONTACT", "values": [{"objectType": "CONTACT", "email": "hong@example.com", "name": "홍길동"}]}},
+        {"columnId": 6, "virtualColumnId": 9206, "value": "In Progress", "displayValue": "In Progress"}
+      ]
+    },
+    {
+      "id": 8003,
+      "sheetId": 4444,
+      "rowNumber": 1,
+      "createdAt": "2026-10-02T01:00:00Z",
+      "modifiedAt": "2026-10-05T01:00:00Z",
+      "cells": [
+        {"columnId": 1, "virtualColumnId": 9201, "value": "다른 시트", "displayValue": "다른 시트"},
+        {"columnId": 2, "virtualColumnId": 9202, "value": "리스크 행", "displayValue": "리스크 행"},
+        {"columnId": 3, "virtualColumnId": 9203, "value": "Closed", "displayValue": "Closed"},
+        {"columnId": 4, "virtualColumnId": 9204, "value": "해소", "displayValue": "해소"},
+        {"columnId": 5, "virtualColumnId": 9205, "value": "", "displayValue": "김철수", "objectValue": {"objectType": "MULTI_CONTACT", "values": [{"objectType": "CONTACT", "email": "kim@example.com", "name": "김철수"}]}},
+        {"columnId": 6, "virtualColumnId": 9206, "value": "Done", "displayValue": "Done"}
+      ]
+    }
+  ]
+}

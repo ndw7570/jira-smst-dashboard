@@ -1,0 +1,112 @@
+import copy
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+from django.db import connection
+from django.test.utils import CaptureQueriesContext, override_settings
+
+from usage.models import CollectRun
+from usage.services import http as http_module
+
+FIXTURES = Path(__file__).parent / "fixtures"
+JIRA_TOKEN = "jira-SECRET-token-123"
+SS_TOKEN = "ss-SECRET-token-456"
+JIRA_BASE = "https://site.example.test"
+SS_BASE = "https://api.smartsheet.com/2.0"
+REPORT_IDS = {"30d": "301", "risk": "302", "90d": "303"}
+BASE_TIME = datetime(2026, 12, 17, 1, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 17, 1, 30, tzinfo=timezone.utc)
+
+collect_settings = override_settings(
+    JIRA_BASE_URL=JIRA_BASE,
+    JIRA_EMAIL="bot@example.com",
+    JIRA_API_TOKEN=JIRA_TOKEN,
+    SMARTSHEET_TOKEN=SS_TOKEN,
+    SMARTSHEET_PLAN_ID="77",
+    SMARTSHEET_REPORT_30D=REPORT_IDS["30d"],
+    SMARTSHEET_REPORT_RISK=REPORT_IDS["risk"],
+    SMARTSHEET_REPORT_90D=REPORT_IDS["90d"],
+    SMARTSHEET_WORKSPACES="",
+    COLLECT_INTERVAL_SEC=20,
+    COLLECT_DAILY_AT="03:00",
+)
+
+
+def fixture(name):
+    return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def reply(status=200, body=None, headers=None):
+    answer = mock.Mock()
+    answer.status_code = status
+    answer.headers = headers or {}
+    answer.json.return_value = body if body is not None else {}
+    answer.text = "BODY-SECRET"
+    return answer
+
+
+class FakeRemote:
+    def __init__(self):
+        self.jira_pages = [fixture("jira_search_page1"), fixture("jira_search_page2")]
+        self.reports = {
+            REPORT_IDS["30d"]: fixture("ss_report_30d"),
+            REPORT_IDS["risk"]: fixture("ss_report_risk"),
+            REPORT_IDS["90d"]: fixture("ss_report_90d"),
+        }
+        self.queued = {}
+        self.requests = []
+        self.patcher = mock.patch.object(http_module.requests, "request", side_effect=self.handle)
+
+    def __enter__(self):
+        self.patcher.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.patcher.stop()
+
+    def queue(self, url_part, *replies):
+        self.queued.setdefault(url_part, []).extend(replies)
+
+    def jira_issues(self):
+        return [issue for page in self.jira_pages for issue in page["issues"]]
+
+    def handle(self, method, url, headers=None, params=None, json=None, timeout=None):
+        self.requests.append((method, url, copy.deepcopy(params), copy.deepcopy(json)))
+        for url_part, replies in self.queued.items():
+            if url_part in url and replies:
+                return replies.pop(0)
+        if url == f"{JIRA_BASE}/rest/api/3/search/jql":
+            index = 1 if json.get("nextPageToken") else 0
+            return reply(200, copy.deepcopy(self.jira_pages[index]))
+        for report_id, body in self.reports.items():
+            if url == f"{SS_BASE}/reports/{report_id}":
+                return reply(200, copy.deepcopy(body))
+        raise AssertionError(f"예상 밖 요청 {method} {url}")
+
+    def jql_requests(self):
+        return [body for method, url, _, body in self.requests if url.endswith("/search/jql")]
+
+
+def seed_runs(started_at=BASE_TIME):
+    for tool in (CollectRun.Tool.JIRA, CollectRun.Tool.SMARTSHEET):
+        CollectRun.objects.create(
+            tool=tool, kind=CollectRun.Kind.FULL, status=CollectRun.Status.OK,
+            started_at=started_at, finished_at=started_at,
+        )
+
+
+def writes_to(tables, queries):
+    found = []
+    for query in queries:
+        sql = query["sql"].upper()
+        if not sql.startswith(("INSERT", "UPDATE", "DELETE")):
+            continue
+        if any(f'"{table.upper()}"' in sql for table in tables):
+            found.append(query["sql"])
+    return found
+
+
+def capture():
+    return CaptureQueriesContext(connection)
