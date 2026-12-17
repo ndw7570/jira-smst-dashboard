@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 UNUSED = {
     "django-extensions", "django-debug-toolbar", "streamlit", "pandas", "numpy", "plotly",
     "matplotlib", "openpyxl", "pyyaml", "black", "isort", "pytest",
-    "gspread", "oauth2client", "google-auth", "coverage",
+    "gspread", "oauth2client", "coverage",
 }
 
 

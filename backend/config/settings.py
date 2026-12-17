@@ -51,6 +51,8 @@ SMARTSHEET_REPORT_30D = env("SMARTSHEET_REPORT_30D", default="")
 SMARTSHEET_REPORT_RISK = env("SMARTSHEET_REPORT_RISK", default="")
 SMARTSHEET_REPORT_90D = env("SMARTSHEET_REPORT_90D", default="")
 SMARTSHEET_WORKSPACES = env("SMARTSHEET_WORKSPACES", default="")
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+GOOGLE_ALLOWED_DOMAIN = env("GOOGLE_ALLOWED_DOMAIN", default="")
 COLLECT_INTERVAL_SEC = env.int("COLLECT_INTERVAL_SEC", default=20)
 COLLECT_DAILY_AT = env("COLLECT_DAILY_AT", default="03:00")
 
@@ -161,6 +163,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
         "OPTIONS": {"min_length": 12},
+    },
+    {
+        "NAME": "users.password_rules.MixedCharacterValidator",
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",

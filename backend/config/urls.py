@@ -9,6 +9,7 @@ from drf_spectacular.views import (
 from users.views import (
     EnvelopedTokenRefreshView,
     EnvelopedTokenVerifyView,
+    GoogleLoginView,
     LogoutView,
     ThrottledTokenObtainPairView,
 )
@@ -17,6 +18,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("users/", include("users.urls")),
     path("users/auth/login/", ThrottledTokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("users/auth/google/", GoogleLoginView.as_view(), name="google_login"),
     path("users/auth/refresh/", EnvelopedTokenRefreshView.as_view(), name="token_refresh"),
     path("users/auth/logout/", LogoutView.as_view(), name="logout"),
     path("users/auth/verify/", EnvelopedTokenVerifyView.as_view(), name="token_verify"),

@@ -14,13 +14,19 @@ from users.models import UserProfile
 
 User = get_user_model()
 
-CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+CODE_DIGITS = "23456789"
+CODE_SYMBOLS = "-_.!@#"
+CODE_ALPHABET = CODE_LETTERS + CODE_DIGITS
 TEMP_PASSWORD_LENGTH = 12
 TEMP_PASSWORD_DAYS = 7
 
 
 def make_temp_password() -> str:
-    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(TEMP_PASSWORD_LENGTH))
+    chars = [secrets.choice(CODE_LETTERS), secrets.choice(CODE_DIGITS), secrets.choice(CODE_SYMBOLS)]
+    chars += [secrets.choice(CODE_ALPHABET) for _ in range(TEMP_PASSWORD_LENGTH - len(chars))]
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
 
 
 def _guard_login_id(login_id: str) -> str:

@@ -4,7 +4,7 @@ from django.db.models import QuerySet
 from rest_framework import status
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 from rest_framework.generics import get_object_or_404
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,7 +18,7 @@ from core.views.response import EnvelopeMixin, success_response
 from core import audit
 from core.models.audit import AuditEntry
 
-from . import account_delete
+from . import account_delete, google_login
 from .auth import issue_tokens, owns
 from . import tier as tier_svc
 
@@ -30,6 +30,7 @@ from .serializers import (
     TierAssignSerializer,
     AccountCreateSerializer,
     AccountSerializer,
+    GoogleLoginSerializer,
     LoginSerializer,
     LogoutSerializer,
     MeSerializer,
@@ -52,6 +53,22 @@ class EnvelopedTokenVerifyView(EnvelopeMixin, TokenVerifyView):
 class ThrottledTokenObtainPairView(EnvelopeMixin, TokenObtainPairView):
     throttle_classes = [LoginRateThrottle]
     serializer_class = LoginSerializer
+
+
+class GoogleLoginView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [LoginRateThrottle]
+    serializer_class = GoogleLoginSerializer
+
+    def post(self, request: Request) -> Response:
+        if not google_login.enabled():
+            raise google_login.GoogleLoginError(google_login.DISABLED)
+        body = GoogleLoginSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        email = google_login.verify(body.validated_data["credential"])
+        user = google_login.find_or_create(email)
+        return success_response(issue_tokens(user))
 
 
 class MeView(APIView):

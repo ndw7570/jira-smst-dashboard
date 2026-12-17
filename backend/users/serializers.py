@@ -85,6 +85,10 @@ class PasswordChangeSerializer(serializers.Serializer):
     new_password = serializers.CharField()
 
 
+class GoogleLoginSerializer(serializers.Serializer):
+    credential = serializers.CharField()
+
+
 class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField()
 
