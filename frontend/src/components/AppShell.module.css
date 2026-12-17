@@ -1,0 +1,26 @@
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.app[data-layout="desktop"] {
+  grid-template-columns: 200px 1fr;
+}
+
+.app[data-layout="icons"] {
+  grid-template-columns: 64px 1fr;
+}
+
+.app[data-layout="mobile"] {
+  grid-template-columns: 1fr;
+}
+
+.main {
+  min-width: 0;
+  padding: 20px 24px 40px;
+}
+
+.app[data-layout="mobile"] .main {
+  padding: 16px 16px 80px;
+}
