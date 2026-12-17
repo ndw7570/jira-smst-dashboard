@@ -1,5 +1,6 @@
 import logging
 import time
+from contextlib import nullcontext
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -117,6 +118,12 @@ def record_config_failure(tool, now, error):
     return finish(run, CollectRun.Status.FAILED, error=error)
 
 
+def run_guard(tool, kind):
+    if tool == CollectRun.Tool.JIRA and kind == CollectRun.Kind.FULL:
+        return nullcontext()
+    return transaction.atomic()
+
+
 def run_tool(tool, now, config):
     error = config_error(tool)
     if error:
@@ -127,7 +134,7 @@ def run_tool(tool, now, config):
     run = CollectRun.objects.create(kind=kind, tool=tool, started_at=now, status=CollectRun.Status.RUNNING)
     http = jira_http(config) if tool == CollectRun.Tool.JIRA else smartsheet_http(config)
     try:
-        with transaction.atomic():
+        with run_guard(tool, kind):
             notice = collect(tool, kind, http, config, now)
     except RECORDED_ERRORS as error:
         return finish(run, CollectRun.Status.FAILED, http.calls, str(error))
