@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
-import { criteriaNav, mainNav, type NavItem } from "../navItems";
+import { useIsAdmin } from "../auth/useMe";
+import { accountsNav, criteriaNav, mainNav, type NavItem } from "../navItems";
 import styles from "./SideNav.module.css";
 
 interface SideNavProps {
@@ -13,7 +14,9 @@ function Item({ item, compact }: { item: NavItem; compact: boolean }) {
       end
       aria-label={compact ? item.label : undefined}
       title={compact ? item.label : undefined}
-      className={({ isActive }) => (isActive ? `${styles.link} ${styles.on}` : styles.link)}
+      className={({ isActive }) =>
+        isActive ? `${styles.link} ${styles.on}` : styles.link
+      }
     >
       <span aria-hidden="true">{item.icon}</span>
       {compact ? null : <span>{item.label}</span>}
@@ -22,6 +25,7 @@ function Item({ item, compact }: { item: NavItem; compact: boolean }) {
 }
 
 export function SideNav({ compact }: SideNavProps) {
+  const isAdmin = useIsAdmin();
   return (
     <nav
       aria-label="화면"
@@ -33,6 +37,7 @@ export function SideNav({ compact }: SideNavProps) {
       ))}
       <span className={styles.gap} />
       <Item item={criteriaNav} compact={compact} />
+      {isAdmin ? <Item item={accountsNav} compact={compact} /> : null}
     </nav>
   );
 }

@@ -56,7 +56,7 @@ class ProductionSettingsAreDomainFreeTest(SimpleTestCase):
     def test_production_tables_start_empty(self):
         namespace, _ = load_settings(DJANGO_DEBUG="False", **PRODUCTION)
 
-        self.assertEqual(namespace["ROLES"], {})
+        self.assertEqual(namespace["ROLES"], {"viewer": "열람자"})
 
     def test_urls_skip_sample_when_not_installed(self):
         with mock.patch("django.apps.apps.is_installed", return_value=False):

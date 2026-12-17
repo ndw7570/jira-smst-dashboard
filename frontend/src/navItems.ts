@@ -12,3 +12,5 @@ export const mainNav: NavItem[] = [
 ];
 
 export const criteriaNav: NavItem = { to: "/criteria", label: "판단 기준", tabLabel: "기준", icon: "ⓘ" };
+
+export const accountsNav: NavItem = { to: "/accounts", label: "계정 관리", tabLabel: "계정", icon: "⚙" };

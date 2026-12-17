@@ -14,6 +14,8 @@ export interface Me {
 
 export const meKey = ["me"] as const;
 
+export const adminTiers: ReadonlyArray<Me["tier"]> = ["admin", "master"];
+
 export const viewerTiers: ReadonlyArray<Me["tier"]> = ["operator", "admin", "master"];
 
 export function useMe() {
@@ -24,4 +26,9 @@ export function useMe() {
     retry: false,
     staleTime: Infinity,
   });
+}
+
+export function useIsAdmin() {
+  const me = useMe();
+  return me.data !== undefined && adminTiers.includes(me.data.tier);
 }

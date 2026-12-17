@@ -215,3 +215,41 @@ describe("api client", () => {
     expect(hasSession()).toBe(false);
   });
 });
+
+describe("api client patch", () => {
+  it("sends PATCH with a JSON body and unwraps results", async () => {
+    let seen: { method: string; body: unknown; auth: string | null } | null = null;
+    server.use(
+      http.patch("*/api/thing/", async ({ request }) => {
+        seen = { method: request.method, body: await request.json(), auth: request.headers.get("Authorization") };
+        return ok({ done: true });
+      }),
+    );
+    setTokens({ access: "a1", refresh: "r1" });
+
+    await expect(api.patch<{ done: boolean }>("/api/thing/", { tier: "operator" })).resolves.toEqual({ done: true });
+    expect(seen).toEqual({ method: "PATCH", body: { tier: "operator" }, auth: "Bearer a1" });
+  });
+
+  it("refreshes once on 401 and retries the PATCH", async () => {
+    let calls = 0;
+    server.use(
+      http.patch("*/api/thing/", ({ request }) => {
+        calls += 1;
+        return request.headers.get("Authorization") === "Bearer a2" ? ok({ done: true }) : fail(401, "AUTH_REQUIRED", "만료");
+      }),
+      http.post("*/users/auth/refresh/", () => ok({ access: "a2", refresh: "r2" })),
+    );
+    setTokens({ access: "a1", refresh: "r1" });
+
+    await expect(api.patch("/api/thing/", { x: 1 })).resolves.toEqual({ done: true });
+    expect(calls).toBe(2);
+  });
+
+  it("turns a failure envelope into ApiError", async () => {
+    server.use(http.patch("*/api/thing/", () => fail(409, "STATE_CONFLICT", "이미 그 상태입니다.")));
+    setTokens({ access: "a1", refresh: "r1" });
+
+    await expect(api.patch("/api/thing/", { x: 1 })).rejects.toMatchObject({ status: 409, code: "STATE_CONFLICT" });
+  });
+});

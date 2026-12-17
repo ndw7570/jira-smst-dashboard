@@ -38,7 +38,7 @@ INSTALLED_APPS = [
 if DEBUG:
     INSTALLED_APPS.append("sample")
 
-ROLES: dict[str, str] = {}
+ROLES: dict[str, str] = {"viewer": "열람자"}
 
 JIRA_BASE_URL = env("JIRA_BASE_URL", default="")
 JIRA_EMAIL = env("JIRA_EMAIL", default="")

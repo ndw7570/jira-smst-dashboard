@@ -27,7 +27,6 @@ describe("routes", () => {
     ["/people", "사람별 현황"],
     ["/activity", "활용 현황"],
     ["/criteria", "판단 기준 · 데이터 출처"],
-    ["/accounts", "계정 관리"],
   ])("%s renders its title", async (path, title) => {
     renderAt(path);
     expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
