@@ -1,0 +1,21 @@
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema
+from rest_framework.views import APIView
+
+from core.views.response import success_response
+from usage.models import CollectRun
+from usage.roles import IsOperatorOrAbove
+from usage.serializers.dashboard import StatusResponse
+from usage.services import status
+
+
+class StatusView(APIView):
+    permission_classes = [IsOperatorOrAbove]
+
+    @extend_schema(responses=StatusResponse)
+    def get(self, request):
+        now = timezone.now()
+        return success_response({
+            "J": status.tool_state(CollectRun.Tool.JIRA, now),
+            "S": status.tool_state(CollectRun.Tool.SMARTSHEET, now),
+        })
