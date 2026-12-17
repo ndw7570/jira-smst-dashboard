@@ -6,6 +6,9 @@ from usage.services.upsert_jira import save_issue
 from usage.services.upsert_smartsheet import apply_assignees, apply_risk, columns_of, save_report30_row
 
 OVERLAP_MINUTES = 2
+REPORT30_REQUIRED = ("sheet_name", "modified_by", "created_by", "status")
+RISK_REQUIRED = ("sheet_name", "primary", "ro_status", "ro_desc", "assigned")
+REPORT90_REQUIRED = ("sheet_name", "assigned")
 
 
 def jira_jql(base_time, now):
@@ -31,13 +34,13 @@ def run_smartsheet(api, config, base_time):
 
 def apply_reports(api, config, since):
     rows30, cols30 = read_report(
-        api, config.ss_report_30d, "SMARTSHEET_REPORT_30D", "sheet_name", "modified_by", "created_by", "status",
+        api, config.ss_report_30d, "SMARTSHEET_REPORT_30D", *REPORT30_REQUIRED,
     )
     risk_rows, risk_cols = read_report(
         api, config.ss_report_risk, "SMARTSHEET_REPORT_RISK",
-        "sheet_name", "primary", "ro_status", "ro_desc", "assigned",
+        *RISK_REQUIRED,
     )
-    rows90, cols90 = read_report(api, config.ss_report_90d, "SMARTSHEET_REPORT_90D", "sheet_name", "assigned")
+    rows90, cols90 = read_report(api, config.ss_report_90d, "SMARTSHEET_REPORT_90D", *REPORT90_REQUIRED)
     for row in rows30:
         if since is None or parse_time(row["modifiedAt"]) >= since:
             save_report30_row(row, cols30)

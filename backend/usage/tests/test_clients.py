@@ -234,6 +234,17 @@ class SmartsheetApiTests(SimpleTestCase):
         self.assertEqual(http.requests[0][1], "/reports/123")
         self.assertEqual(http.requests[0][2]["pageSize"], 1)
 
+    def test_report_head_reads_one_small_page(self):
+        http = FakeHttp(fixture("ss_report_page1"))
+        page = SmartsheetApi(http).report_head("123")
+        self.assertIn("totalRowCount", page)
+        self.assertEqual(len(http.requests), 1)
+        self.assertEqual(http.requests[0][2]["pageSize"], 1)
+
+    def test_report_head_without_total_is_bad_response(self):
+        with self.assertRaises(ApiCallError):
+            SmartsheetApi(FakeHttp({"columns": []})).report_head("123")
+
     def test_plan_users_page_through(self):
         http = FakeHttp(fixture("ss_users_page1"), fixture("ss_users_page2"))
         users = list(SmartsheetApi(http).plan_users("77"))

@@ -38,6 +38,13 @@ class SmartsheetApi:
         page = self.http.get(f"/reports/{report_id}", {"pageSize": 1, "page": 1})
         return page.get("columns", [])
 
+    def report_head(self, report_id):
+        path = f"/reports/{report_id}"
+        page = self.http.get(path, {"pageSize": 1, "page": 1})
+        if "totalRowCount" not in page:
+            raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
+        return page
+
     def plan_users(self, plan_id):
         page_number = 1
         while True:
