@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from usage.models import AccountEvent, SsSheet
 from usage.services.api_time import KST
@@ -12,6 +12,7 @@ ALPHA = 101
 BETA = 102
 T1 = 1
 T2 = 2
+SS_SEAT_CHANGED_AT = datetime(2026, 12, 14, 2, 30, tzinfo=UTC)
 
 
 def days_between(first, last):
@@ -49,6 +50,7 @@ def make_ss_table():
     make_run("smartsheet", "full", "ok", datetime(2026, 12, 1, 9, tzinfo=KST))
     for key in ("a", "b", "c"):
         make_ss_user(f"{key}@x.test", f"user {key}")
+    make_ss_user("d@x.test", "user d", seat_type="VIEWER", seat_changed_at=SS_SEAT_CHANGED_AT)
     dev = make_workspace(1, "개발")
     ops = make_workspace(2, "운영")
     s1 = SsSheet.objects.create(id=11, workspace=dev, name="S1")
@@ -65,3 +67,17 @@ def make_ss_table():
     make_activity("smartsheet", "b@x.test", date(2026, 12, 16), 111, 11)
     make_activity("smartsheet", "x@x.test", TODAY, 121, 12)
     make_activity("smartsheet", "a@x.test", TODAY, 131, 13)
+    make_activity("smartsheet", "a@x.test", date(2026, 12, 8), 111, 11)
+    make_activity("smartsheet", "d@x.test", date(2026, 12, 3), 131, 13)
+    make_account_days("smartsheet", days_between(date(2026, 12, 1), date(2026, 12, 13)),
+                      ["a@x.test", "b@x.test", "d@x.test"])
+    make_account_days("smartsheet", [date(2026, 12, 14), date(2026, 12, 15)], ["a@x.test", "b@x.test"])
+    make_account_days("smartsheet", days_between(date(2026, 12, 16), TODAY), ["a@x.test", "b@x.test", "c@x.test"])
+    AccountEvent.objects.create(
+        day=date(2026, 12, 14), tool="smartsheet", user_key="d@x.test", kind="removed",
+        prev_day=date(2026, 12, 13), reason="seat_changed", changed_at=SS_SEAT_CHANGED_AT,
+    )
+    AccountEvent.objects.create(
+        day=date(2026, 12, 16), tool="smartsheet", user_key="c@x.test", kind="added",
+        prev_day=date(2026, 12, 15),
+    )
