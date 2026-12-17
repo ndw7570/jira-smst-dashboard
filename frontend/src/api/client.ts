@@ -1,0 +1,96 @@
+import { ApiError, networkFailureMessage, unwrap } from "./envelope";
+
+export interface Tokens {
+  access: string;
+  refresh: string;
+}
+
+export interface AuthHandlers {
+  onSessionLost: () => void;
+  onPasswordRequired: () => void;
+}
+
+export const refreshKey = "ix-refresh";
+
+let accessToken: string | null = null;
+let pendingRefresh: Promise<void> | null = null;
+let handlers: AuthHandlers | null = null;
+
+export function setTokens(tokens: Tokens) {
+  accessToken = tokens.access;
+  sessionStorage.setItem(refreshKey, tokens.refresh);
+}
+
+export function clearTokens() {
+  accessToken = null;
+  sessionStorage.removeItem(refreshKey);
+}
+
+export function storedRefresh() {
+  return sessionStorage.getItem(refreshKey);
+}
+
+export function hasSession() {
+  return storedRefresh() !== null;
+}
+
+export function setAuthHandlers(next: AuthHandlers | null) {
+  handlers = next;
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  try {
+    return await fetch(new URL(path, window.location.origin), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", networkFailureMessage);
+  }
+}
+
+async function renewTokens() {
+  const refresh = storedRefresh();
+  try {
+    if (refresh === null) throw new ApiError(401, "AUTH_REQUIRED", "로그인이 필요합니다.");
+    setTokens(await unwrap<Tokens>(await send("POST", "/users/auth/refresh/", { refresh })));
+  } catch (error) {
+    clearTokens();
+    handlers?.onSessionLost();
+    throw error;
+  }
+}
+
+function refreshOnce() {
+  pendingRefresh ??= renewTokens().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+function mayRefresh(path: string, response: Response) {
+  return response.status === 401 && !path.startsWith("/users/auth/") && hasSession();
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response = await send(method, path, body);
+  if (mayRefresh(path, response)) {
+    await refreshOnce();
+    response = await send(method, path, body);
+  }
+  try {
+    return await unwrap<T>(response);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "PASSWORD_CHANGE_REQUIRED") handlers?.onPasswordRequired();
+    throw error;
+  }
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>("GET", path),
+  post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
+};

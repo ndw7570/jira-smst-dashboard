@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth/AuthProvider";
+import { useMe } from "../auth/useMe";
 import { chooseTheme, currentTheme } from "../theme";
 import styles from "./TopBar.module.css";
 
@@ -26,8 +29,39 @@ function Actions() {
   );
 }
 
+function AccountItems() {
+  const { signOut } = useAuth();
+  return (
+    <>
+      <Link className={styles.btn} to="/password">
+        비밀번호 바꾸기
+      </Link>
+      <button type="button" className={styles.btn} onClick={() => void signOut()}>
+        로그아웃
+      </button>
+    </>
+  );
+}
+
+function UserMenu({ username }: { username: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.tools}>
+      <button type="button" className={styles.btn} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        {username}
+      </button>
+      {open ? (
+        <div className={styles.menu}>
+          <AccountItems />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function TopBar({ mobile }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const username = useMe().data?.username ?? "";
 
   return (
     <header className={styles.top}>
@@ -51,12 +85,15 @@ export function TopBar({ mobile }: TopBarProps) {
           {menuOpen ? (
             <div className={styles.menu}>
               <Actions />
+              <span className={styles.user}>{username}</span>
+              <AccountItems />
             </div>
           ) : null}
         </div>
       ) : (
         <div className={styles.tools}>
           <Actions />
+          <UserMenu username={username} />
         </div>
       )}
     </header>
