@@ -108,7 +108,6 @@ class DeployCheckIsCleanTest(SimpleTestCase):
             "DJANGO_DEBUG": "False",
             "DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
             "DATABASE_URL": "sqlite:///:memory:",
-            "AWS_S3_BUCKET": "synthetic-bucket",
             "DJANGO_NUM_PROXIES": "1",
             "DJANGO_ALLOWED_HOSTS": "api.example.com",
         }

@@ -12,14 +12,13 @@ class TestSettingsSplitTest(SimpleTestCase):
     def test_tests_run_on_their_own_settings_module(self):
         self.assertEqual(settings.SETTINGS_MODULE, "config.settings_test")
 
-    def test_tests_never_touch_shared_db_or_redis(self):
+    def test_tests_never_touch_shared_db_or_cache(self):
         db = settings.DATABASES["default"]
         self.assertTrue(
             db["ENGINE"] == "django.db.backends.sqlite3" or db.get("HOST") in ("127.0.0.1", "localhost"),
             db.get("HOST"),
         )
         self.assertEqual(settings.CACHES["default"]["BACKEND"], "django.core.cache.backends.locmem.LocMemCache")
-        self.assertEqual(settings.AWS_STORAGE_BUCKET_NAME, "")
 
     def test_runtime_settings_do_not_sniff_argv(self):
         self.assertNotIn("sys.argv", (CONFIG / "settings.py").read_text(encoding="utf-8"))

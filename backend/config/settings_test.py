@@ -4,7 +4,6 @@ os.environ["DJANGO_READ_DOT_ENV"] = "False"
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only-not-a-secret-0123456789abcdef0123456789")
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("DJANGO_DEBUG", "True")
-os.environ["AWS_S3_BUCKET"] = ""
 os.environ.setdefault("DJANGO_NUM_PROXIES", "1")
 
 from config.settings import *

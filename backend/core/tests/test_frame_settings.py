@@ -13,7 +13,6 @@ SETTINGS = ROOT / "config" / "settings.py"
 SYNTHETIC = {
     "DJANGO_SECRET_KEY": "synthetic-" + "x" * 50,
     "DATABASE_URL": "sqlite:///:memory:",
-    "AWS_S3_BUCKET": "synthetic-bucket",
     "DJANGO_READ_DOT_ENV": "False",
 }
 
@@ -71,6 +70,8 @@ PRIVATE_IP = re.compile(
     r"\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b"
 )
 AWS_ACCOUNT_ID = re.compile(r"(?<!\d)\d{12}(?!\d)")
+LONG_NUMERIC_ID = re.compile(r"\d{15,17}")
+UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 SCANNED_SUFFIXES = {".py", ".example", ".txt", ".toml", ".cfg", ".ini", ".yml", ".yaml", ".json", ".md", ""}
 
 
@@ -90,7 +91,23 @@ class NoInternalValuesInRepoTest(SimpleTestCase):
         found = []
         for path in tracked_files():
             text = path.read_text(encoding="utf-8", errors="ignore")
-            for pattern in (PRIVATE_IP, AWS_ACCOUNT_ID):
+            for pattern in (PRIVATE_IP, AWS_ACCOUNT_ID, LONG_NUMERIC_ID, UUID):
                 if pattern.search(text):
                     found.append(f"{path.relative_to(ROOT)}: {pattern.pattern[:20]}")
         self.assertEqual(found, [])
+
+
+class NoRedisOrS3Test(SimpleTestCase):
+    def test_no_redis_or_s3(self):
+        for path in ROOT.glob("requirements*.txt"):
+            text = path.read_text(encoding="utf-8").lower()
+            for package in ("redis", "boto3", "django-storages"):
+                self.assertNotIn(package, text, f"{path.name}: {package}")
+        source = SETTINGS.read_text(encoding="utf-8")
+        self.assertNotIn("REDIS", source)
+        self.assertNotIn("AWS_", source)
+        self.assertIn("django.core.cache.backends.db.DatabaseCache", source)
+        namespace, _ = load_settings(DJANGO_DEBUG="True")
+        self.assertEqual(namespace["CACHES"]["default"]["BACKEND"], "django.core.cache.backends.db.DatabaseCache")
+        self.assertEqual(namespace["CACHES"]["default"]["LOCATION"], "django_cache")
+        self.assertEqual(namespace["STORAGES"]["default"]["BACKEND"], "django.core.files.storage.FileSystemStorage")

@@ -1,7 +1,6 @@
 from pathlib import Path
 import environ
 from datetime import timedelta
-from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -134,8 +133,8 @@ DATABASES = {
 
 CACHES = {
     "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("REDIS_URL", default="redis://127.0.0.1:6379/1"),
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
     }
 }
 
@@ -167,30 +166,8 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = []
 
-AWS_STORAGE_BUCKET_NAME = env("AWS_S3_BUCKET", default="")
-AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="ap-northeast-2")
-AWS_LOCATION = env("AWS_S3_KEY_PREFIX", default="").strip("/")
-
-AWS_S3_ADDRESSING_STYLE = "virtual"
-AWS_S3_SIGNATURE_VERSION = "s3v4"
-
-AWS_DEFAULT_ACL = None
-AWS_QUERYSTRING_AUTH = True
-AWS_QUERYSTRING_EXPIRE = env.int("AWS_S3_URL_EXPIRE", default=300)
-AWS_S3_FILE_OVERWRITE = False
-AWS_S3_OBJECT_PARAMETERS = {"ServerSideEncryption": "AES256"}
-
-if AWS_STORAGE_BUCKET_NAME:
-    _DEFAULT_STORAGE = {"BACKEND": "storages.backends.s3.S3Storage"}
-elif DEBUG:
-    _DEFAULT_STORAGE = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
-    MEDIA_ROOT = BASE_DIR / "media"
-    MEDIA_URL = "/media/"
-else:
-    raise ImproperlyConfigured("AWS_S3_BUCKET 이 비어 있다.")
-
 STORAGES = {
-    "default": _DEFAULT_STORAGE,
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
