@@ -72,11 +72,12 @@ class JiraTableTests(TestCase):
         self.assertEqual(result["quiet"], [{"name": "Beta", "last_day": None}])
 
     def test_case_2_past_period(self):
-        result, _ = summarize_tool("jira", Period(date(2026, 12, 4), date(2026, 12, 10), TODAY))
+        result, facts = summarize_tool("jira", Period(date(2026, 12, 4), date(2026, 12, 10), TODAY))
         self.assertEqual(counts(result), {
             "accounts": 3, "accounts_note": None, "used": 1, "unused": 2, "outsiders": 0, "items": 1,
             "per_person": 1,
         })
+        self.assertEqual(facts.accounts, frozenset({"A", "B", "C"}))
 
     def test_case_3_before_saved_lists(self):
         result, facts = summarize_tool("jira", Period(date(2026, 11, 20), date(2026, 11, 26), TODAY))
@@ -90,9 +91,9 @@ class JiraTableTests(TestCase):
 
     def test_note_when_list_of_end_day_missing(self):
         AccountDay.objects.filter(tool="jira", day=date(2026, 12, 10)).delete()
-        result, _ = summarize_tool("jira", Period(date(2026, 12, 4), date(2026, 12, 10), TODAY))
+        result, facts = summarize_tool("jira", Period(date(2026, 12, 4), date(2026, 12, 10), TODAY))
         self.assertEqual(result["accounts_note"], "12-09 목록 기준")
-        self.assertEqual(result["accounts"], 3)
+        self.assertEqual(facts.accounts, frozenset({"A", "B", "C"}))
 
     def test_activity_on_start_day_is_used(self):
         make_activity("jira", "C", date(2026, 12, 11), 3, ALPHA)
@@ -122,6 +123,14 @@ class JiraTableTests(TestCase):
         self.assertEqual(facts.units_by_key["A"], {ALPHA: 1, BETA: 1})
         self.assertEqual(result["levels"][0], {"key": "space", "total": 2, "active": 2})
         self.assertEqual(result["quiet"], [])
+
+    def test_unit_with_period_rows_is_not_quiet(self):
+        make_activity("jira", "C", date(2026, 12, 12), 3, BETA)
+        make_activity("jira", "A", date(2026, 12, 15), 3, ALPHA)
+        result, _ = summarize_tool("jira", LAST_7)
+        self.assertEqual(result["quiet"], [])
+        self.assertEqual(result["top"], [{"name": "Alpha", "value": 3}])
+        self.assertEqual(result["levels"][0], {"key": "space", "total": 2, "active": 1})
 
     def test_deleted_unit(self):
         JiraProject.objects.create(id=103, key="GONE", name="Gone", is_deleted=True)

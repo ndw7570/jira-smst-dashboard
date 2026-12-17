@@ -173,6 +173,7 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
     tree = grow_tree(paths, item_last, p.end)
 
     unit_values = Counter(item_unit.values())
+    period_units = {unit_id for _, unit_id, _, _ in rows}
     top = sorted(({"name": units[u].name, "value": v} for u, v in unit_values.items()),
                  key=lambda t: (-t["value"], t["name"]))[:TOP_SIZE]
     active_units = [units[u] for u in unit_values if units[u].alive]
@@ -180,7 +181,7 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         (
             {"name": unit.name, "last_day": unit_last[u].isoformat() if u in unit_last else None}
             for u, unit in units.items()
-            if unit.alive and u not in unit_values
+            if unit.alive and u not in period_units
         ),
         key=lambda q: (q["last_day"] is not None, q["last_day"] or "", q["name"]),
     )
