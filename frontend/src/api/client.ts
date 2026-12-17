@@ -6,7 +6,7 @@ export interface Tokens {
 }
 
 export interface AuthHandlers {
-  onSessionLost: () => void;
+  onSessionLost: (reason?: ApiError) => void;
   onPasswordRequired: () => void;
 }
 
@@ -53,14 +53,26 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   }
 }
 
+function endSession(reason?: ApiError) {
+  clearTokens();
+  handlers?.onSessionLost(reason);
+}
+
+function endsSession(error: unknown) {
+  return error instanceof ApiError && (error.status === 400 || error.status === 401);
+}
+
 async function renewTokens() {
   const refresh = storedRefresh();
+  if (refresh === null) {
+    const missing = new ApiError(401, "AUTH_REQUIRED", "로그인이 필요합니다.");
+    endSession();
+    throw missing;
+  }
   try {
-    if (refresh === null) throw new ApiError(401, "AUTH_REQUIRED", "로그인이 필요합니다.");
     setTokens(await unwrap<Tokens>(await send("POST", "/users/auth/refresh/", { refresh })));
   } catch (error) {
-    clearTokens();
-    handlers?.onSessionLost();
+    if (endsSession(error)) endSession();
     throw error;
   }
 }
@@ -72,15 +84,25 @@ function refreshOnce() {
   return pendingRefresh;
 }
 
-function mayRefresh(path: string, response: Response) {
-  return response.status === 401 && !path.startsWith("/users/auth/") && hasSession();
+const tokenEndpoints = ["/users/auth/login/", "/users/auth/google/", "/users/auth/refresh/"];
+
+async function failureOf(response: Response) {
+  return unwrap(response.clone()).then(
+    () => null,
+    (error: unknown) => error,
+  );
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let response = await send(method, path, body);
-  if (mayRefresh(path, response)) {
+async function request<T>(method: string, path: string, body: () => unknown = () => undefined): Promise<T> {
+  let response = await send(method, path, body());
+  if (response.status === 401 && !tokenEndpoints.includes(path) && hasSession()) {
+    const failure = await failureOf(response);
+    if (failure instanceof ApiError && failure.code === "TEMP_PASSWORD_EXPIRED") {
+      endSession(failure);
+      throw failure;
+    }
     await refreshOnce();
-    response = await send(method, path, body);
+    response = await send(method, path, body());
   }
   try {
     return await unwrap<T>(response);
@@ -92,5 +114,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const api = {
   get: <T>(path: string) => request<T>("GET", path),
-  post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
+  post: <T>(path: string, body?: unknown) => request<T>("POST", path, () => body),
 };
+
+export async function logout() {
+  try {
+    if (hasSession()) await request("POST", "/users/auth/logout/", () => ({ refresh: storedRefresh() }));
+  } finally {
+    clearTokens();
+  }
+}

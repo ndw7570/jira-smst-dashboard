@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { fail, ok, server } from "../test/server";
-import { api, hasSession, refreshKey, setAuthHandlers, setTokens } from "./client";
+import { api, hasSession, logout, refreshKey, setAuthHandlers, setTokens } from "./client";
 import { ApiError } from "./envelope";
 
 function storedValues() {
@@ -148,5 +148,70 @@ describe("api client", () => {
     expect(stored).not.toContain("access-two");
     expect(stored).not.toContain("R-data");
     expect(sessionStorage.getItem(refreshKey)).toBe("refresh-two");
+  });
+
+  it("logs out after the access token expired by refreshing first and sending the rotated refresh", async () => {
+    const logoutBodies: unknown[] = [];
+    server.use(
+      http.post("*/users/auth/logout/", async ({ request }) => {
+        if (request.headers.get("Authorization") !== "Bearer a2") return fail(401, "TOKEN_INVALID");
+        logoutBodies.push(await request.json());
+        return ok(null);
+      }),
+      http.post("*/users/auth/refresh/", () => ok({ access: "a2", refresh: "r2" })),
+    );
+    setTokens({ access: "expired", refresh: "r1" });
+
+    await logout();
+
+    expect(logoutBodies).toEqual([{ refresh: "r2" }]);
+    expect(hasSession()).toBe(false);
+  });
+
+  it("ends the session without refreshing when the temporary password expired", async () => {
+    let refreshCalls = 0;
+    server.use(
+      http.get("*/users/me/", () => fail(401, "TEMP_PASSWORD_EXPIRED", "임시 비밀번호가 만료되었습니다.")),
+      http.post("*/users/auth/refresh/", () => {
+        refreshCalls += 1;
+        return ok({ access: "a2", refresh: "r2" });
+      }),
+    );
+    const onSessionLost = vi.fn();
+    setAuthHandlers({ onSessionLost, onPasswordRequired: vi.fn() });
+    setTokens({ access: "a1", refresh: "r1" });
+
+    await expect(api.get("/users/me/")).rejects.toMatchObject({ code: "TEMP_PASSWORD_EXPIRED" });
+    expect(refreshCalls).toBe(0);
+    expect(hasSession()).toBe(false);
+    expect(onSessionLost).toHaveBeenCalledWith(expect.objectContaining({ code: "TEMP_PASSWORD_EXPIRED" }));
+  });
+
+  it.each([
+    ["a 503", () => fail(503, "SERVER_ERROR", "서버 오류")],
+    ["a network failure", () => HttpResponse.error()],
+  ])("keeps the session when the refresh fails with %s", async (_label, refreshReply) => {
+    server.use(
+      http.get("*/api/thing/", () => fail(401, "TOKEN_INVALID")),
+      http.post("*/users/auth/refresh/", refreshReply),
+    );
+    const onSessionLost = vi.fn();
+    setAuthHandlers({ onSessionLost, onPasswordRequired: vi.fn() });
+    setTokens({ access: "a1", refresh: "r1" });
+
+    await expect(api.get("/api/thing/")).rejects.toBeInstanceOf(ApiError);
+    expect(onSessionLost).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(refreshKey)).toBe("r1");
+  });
+
+  it("ends the session when the refresh is rejected with 400", async () => {
+    server.use(
+      http.get("*/api/thing/", () => fail(401, "TOKEN_INVALID")),
+      http.post("*/users/auth/refresh/", () => fail(400, "VALIDATION_FAILED")),
+    );
+    setTokens({ access: "a1", refresh: "r1" });
+
+    await expect(api.get("/api/thing/")).rejects.toMatchObject({ status: 400 });
+    expect(hasSession()).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { apiErrorLines } from "../auth/messages";
 import styles from "./AuthPage.module.css";
 
 export function PasswordPage() {
-  const { signIn } = useAuth();
+  const { signIn, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [current, setCurrent] = useState("");
@@ -75,6 +75,9 @@ export function PasswordPage() {
             바꾸기
           </button>
         </form>
+        <button type="button" className={styles.secondary} onClick={() => void signOut()}>
+          로그아웃
+        </button>
         {errors.length > 0 ? (
           <div role="alert" className={styles.error}>
             <ul>

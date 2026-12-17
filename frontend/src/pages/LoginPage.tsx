@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, type Tokens } from "../api/client";
-import { returnPath, useAuth } from "../auth/AuthProvider";
+import { returnPath, useAuth, type FromState } from "../auth/AuthProvider";
 import { GoogleButton } from "../auth/GoogleButton";
 import { googleErrorMessage, loginErrorMessage } from "../auth/messages";
 import styles from "./AuthPage.module.css";
@@ -13,7 +13,7 @@ export function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>((location.state as FromState | null)?.notice ?? null);
 
   async function enter(path: string, body: unknown, toMessage: (error: unknown) => string) {
     setBusy(true);

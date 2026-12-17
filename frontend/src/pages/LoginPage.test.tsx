@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { HttpResponse, http } from "msw";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { refreshKey } from "../api/client";
@@ -55,6 +55,13 @@ describe("login page", () => {
     const button = screen.getByRole("button", { name: /Google 계정으로 로그인/ });
     expect(button).toBeDisabled();
     expect(button).toHaveTextContent("준비 중");
+    expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
+  });
+
+  it("treats a whitespace-only Google client id as empty", () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "   ");
+    renderAt("/login");
+    expect(screen.getByRole("button", { name: /Google 계정으로 로그인/ })).toBeDisabled();
     expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
   });
 
@@ -265,12 +272,57 @@ describe("route guard", () => {
     expect(sessionStorage.getItem(refreshKey)).toBeNull();
   });
 
-  it("shows a message instead of a blank screen when /users/me/ cannot be reached", async () => {
+  it("shows the me failure with 다시 시도 that recovers", async () => {
     sessionStorage.setItem(refreshKey, "r");
-    server.use(http.get("*/users/me/", () => fail(500, "SERVER_ERROR", "서버 오류입니다. 잠시 뒤 다시 시도해 주세요.")));
+    let up = false;
+    server.use(
+      http.get("*/users/me/", () => (up ? ok(operator) : fail(500, "SERVER_ERROR", "서버 오류입니다. 잠시 뒤 다시 시도해 주세요."))),
+    );
     renderAt("/");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류입니다. 잠시 뒤 다시 시도해 주세요.");
+    up = true;
+    await userEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+
+    expect(await screen.findByRole("heading", { name: "개요" })).toBeInTheDocument();
+  });
+
+  it("offers 로그아웃 on the me failure screen", async () => {
+    sessionStorage.setItem(refreshKey, "r");
+    server.use(
+      http.get("*/users/me/", () => HttpResponse.error()),
+      http.post("*/users/auth/logout/", () => HttpResponse.error()),
+    );
+    const router = renderAt("/");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요");
+    await userEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(sessionStorage.getItem(refreshKey)).toBeNull();
+  });
+
+  it("sends an expired temporary-password session to /login with the expiry message", async () => {
+    sessionStorage.setItem(refreshKey, "r");
+    server.use(http.get("*/users/me/", () => fail(401, "TEMP_PASSWORD_EXPIRED", "임시 비밀번호가 만료되었습니다.")));
+    const router = renderAt("/");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "임시 비밀번호가 만료되었습니다. 관리자에게 재발급을 요청해 주세요",
+    );
+    expect(router.state.location.pathname).toBe("/login");
+    expect(sessionStorage.getItem(refreshKey)).toBeNull();
+  });
+
+  it("offers 로그아웃 on the password page", async () => {
+    sessionStorage.setItem(refreshKey, "r");
+    server.use(http.post("*/users/auth/logout/", () => ok(null)));
+    const router = renderAt("/password");
+
+    await userEvent.click(await screen.findByRole("button", { name: "로그아웃" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(sessionStorage.getItem(refreshKey)).toBeNull();
   });
 });
 

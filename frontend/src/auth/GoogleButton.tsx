@@ -69,7 +69,7 @@ function GisButton({ clientId, onCredential, onLoadError }: GoogleButtonProps & 
 }
 
 export function GoogleButton(props: GoogleButtonProps) {
-  const clientId: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "";
+  const clientId: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim();
   if (clientId === "") {
     return (
       <button type="button" className={styles.secondary} disabled>

@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useLocation, useNavigate, type Location } from "react-router-dom";
-import { api, clearTokens, setAuthHandlers, setTokens, storedRefresh, type Tokens } from "../api/client";
+import { logout, setAuthHandlers, setTokens, type Tokens } from "../api/client";
+import { loginErrorMessage } from "./messages";
 
 export interface FromState {
   from?: Location;
+  notice?: string;
 }
 
 interface AuthActions {
@@ -26,9 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setAuthHandlers({
-      onSessionLost: () => {
+      onSessionLost: (reason) => {
         queryClient.clear();
-        navigate("/login", { replace: true, state: { from: here.current } satisfies FromState });
+        const notice = reason ? loginErrorMessage(reason) : undefined;
+        navigate("/login", { replace: true, state: { from: here.current, notice } satisfies FromState });
       },
       onPasswordRequired: () => {
         navigate("/password", { state: { from: here.current } satisfies FromState });
@@ -46,13 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    const refresh = storedRefresh();
-    if (refresh !== null) {
-      await api.post("/users/auth/logout/", { refresh }).catch((error: unknown) => {
-        console.error("로그아웃 요청이 실패해 이 브라우저의 토큰만 지웁니다", error);
-      });
-    }
-    clearTokens();
+    await logout().catch((error: unknown) => {
+      console.error("로그아웃 요청이 실패해 이 브라우저의 토큰만 지웁니다", error);
+    });
     queryClient.clear();
     navigate("/login", { replace: true });
   }, [navigate, queryClient]);
