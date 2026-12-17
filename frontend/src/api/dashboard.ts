@@ -23,8 +23,8 @@ export interface ToolStatus extends ToolState {
 
 export interface DashboardData {
   R: R;
-  J: ToolState;
-  S: ToolState;
+  J: ToolStatus;
+  S: ToolStatus;
   site: { jira: string; smartsheet: string };
 }
 
@@ -76,12 +76,16 @@ export function useStatusPoll() {
   }, [client]);
 }
 
+export function useStatus() {
+  return useQuery(statusOptions);
+}
+
 export function useToolStates(): { J: ToolStatus; S: ToolStatus } | null {
-  const status = useQuery(statusOptions).data;
+  const status = useStatus().data;
   const dashboard = useDashboard().data;
   if (status) return status;
   if (!dashboard) return null;
-  return { J: { ...dashboard.J, last_run: null }, S: { ...dashboard.S, last_run: null } };
+  return { J: dashboard.J, S: dashboard.S };
 }
 
 export type DotState = "idle" | "ok" | "stale" | "error";

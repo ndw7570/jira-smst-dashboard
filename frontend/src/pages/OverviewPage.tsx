@@ -1,4 +1,4 @@
-import { useDashboard, useToolStates } from "../api/dashboard";
+import { useDashboard, useStatus, useToolStates } from "../api/dashboard";
 import { CollectPanel } from "../components/CollectPanel";
 import { ErrorBox } from "../components/ErrorBox";
 import { Legend } from "../components/Legend";
@@ -13,10 +13,11 @@ function reasonOf(error: unknown) {
 
 export function OverviewPage() {
   const dashboard = useDashboard();
+  const status = useStatus();
   const states = useToolStates();
   const data = dashboard.data;
   const firstLoadFailed = data === undefined && dashboard.isError;
-  const staleNotices = data ? [data.J.stale, data.S.stale].filter((text): text is string => Boolean(text)) : [];
+  const refetchError = dashboard.isError ? dashboard.error : status.isError ? status.error : null;
 
   return (
     <div className={styles.page}>
@@ -39,16 +40,11 @@ export function OverviewPage() {
       ) : null}
       <Legend />
       {firstLoadFailed ? <ErrorBox reason={reasonOf(dashboard.error)} /> : null}
-      {data && dashboard.isError ? (
+      {data && refetchError !== null ? (
         <div className={styles.notice} role="alert">
-          데이터를 불러오지 못했습니다. {reasonOf(dashboard.error)} 기존 화면을 유지합니다.
+          데이터를 불러오지 못했습니다. {reasonOf(refetchError)} 기존 화면을 유지합니다.
         </div>
       ) : null}
-      {staleNotices.map((text) => (
-        <p key={text} className={styles.stale}>
-          {text}
-        </p>
-      ))}
       {firstLoadFailed ? null : (
         <div className={styles.pair}>
           <ToolCard

@@ -84,8 +84,10 @@ describe("overview data", () => {
     const s = scene({ S: { at: golden.now - 900_000, error: null, stale: notice } });
     serve(() => s);
     renderOverview();
-    expect((await screen.findAllByText(notice, { selector: "p" })).length).toBeGreaterThanOrEqual(1);
+    const panel = await screen.findByRole("region", { name: "수집 상태" });
+    expect(await within(panel).findByText(notice)).toBeInTheDocument();
     expect(await screen.findAllByText("7일 사용률")).toHaveLength(2);
+    expect(screen.getAllByText(notice)).toHaveLength(1);
     expect(screen.queryByText("데이터를 불러오지 못했습니다.", { exact: false })).not.toBeInTheDocument();
   });
 
@@ -257,6 +259,9 @@ describe("polling", () => {
     await vi.waitFor(() => expect(calls.status).toBe(2));
     await tick(20_000);
     await vi.waitFor(() => expect(calls.status).toBe(3));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    });
     expect(calls.dashboard).toBe(1);
   });
 
@@ -266,6 +271,15 @@ describe("polling", () => {
     current = scene({ J: { ...healthy, at: golden.now + 1000 } });
     await tick(20_000);
     await vi.waitFor(() => expect(calls.dashboard).toBe(2));
+  });
+
+  it("keeps the screen and shows an error notice when a status poll fails", async () => {
+    const calls = await startPolling(() => scene());
+    server.use(http.get("*/api/usage/status/", () => fail(500, "INTERNAL", "서버 오류")));
+    await tick(20_000);
+    expect(await screen.findByRole("alert")).toHaveTextContent("데이터를 불러오지 못했습니다.");
+    expect(screen.getByRole("region", { name: "Jira" })).toBeInTheDocument();
+    expect(calls.dashboard).toBe(1);
   });
 
   it("forces a dashboard refetch every 10 minutes even when times are the same", async () => {
