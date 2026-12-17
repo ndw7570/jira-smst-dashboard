@@ -3,17 +3,14 @@ import { Link } from "react-router-dom";
 import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
 import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
-import { chooseTheme, currentTheme } from "../theme";
+import { PdfMenu } from "../pdf/PdfMenu";
 import { formatStamp } from "../view/format";
 import { StatusDot } from "./StatusDot";
+import { ThemeToggle } from "./ThemeToggle";
 import styles from "./TopBar.module.css";
 
 interface TopBarProps {
   mobile: boolean;
-}
-
-function toggleTheme() {
-  chooseTheme(currentTheme() === "dark" ? "light" : "dark");
 }
 
 function Actions() {
@@ -24,12 +21,8 @@ function Actions() {
       <button type="button" className={styles.btn} disabled={!ready} onClick={() => void dashboard.refetch()}>
         새로고침
       </button>
-      <button type="button" className={styles.btn} disabled={!ready}>
-        PDF 저장
-      </button>
-      <button type="button" className={styles.btn} onClick={toggleTheme}>
-        <span aria-hidden="true">◐ </span>테마 바꾸기
-      </button>
+      <PdfMenu />
+      <ThemeToggle />
     </>
   );
 }

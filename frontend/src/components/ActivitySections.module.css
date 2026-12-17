@@ -1,0 +1,140 @@
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.block {
+  min-width: 0;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.block h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.block h3 span {
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.side {
+  position: relative;
+  min-width: 0;
+}
+
+.sub {
+  margin-bottom: 8px;
+  padding-left: 8px;
+  border-left: 3px solid var(--jira);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sub[data-tool="smartsheet"] {
+  border-left-color: var(--smartsheet);
+}
+
+.rates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rate {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: var(--mist);
+  border-radius: 8px;
+}
+
+.label {
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.value small {
+  margin-left: 2px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.mini {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mini th,
+.mini td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.mini th {
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.right,
+.num {
+  text-align: right !important;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.note,
+.none {
+  margin: 8px 0 0;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+@media (max-width: 767px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

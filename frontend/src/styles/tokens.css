@@ -1,4 +1,5 @@
-:root {
+:root,
+[data-theme="light"] {
   --ink: #1b1f24;
   --ink2: #52514e;
   --mist: #eef1f4;

@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDashboard } from "../api/dashboard";
 import { ErrorBox } from "../components/ErrorBox";
 import { Legend } from "../components/Legend";
 import { PeopleTable } from "../components/PeopleTable";
 import { DetailSheet } from "../components/PersonDetail";
+import { FILTER_LABEL, rememberPeopleView } from "../peopleView";
 import { useLayout } from "../useLayout";
 import {
   FILTERS,
@@ -16,8 +17,6 @@ import {
   type SortKey,
 } from "../view/people";
 import styles from "./PeoplePage.module.css";
-
-const FILTER_LABEL: Record<Filter, string> = { all: "전체", none: "미사용", low: "주의", act: "활성" };
 
 function parseFilter(value: string | null): Filter {
   return (FILTERS as readonly string[]).includes(value ?? "") ? (value as Filter) : "all";
@@ -59,6 +58,10 @@ export function PeoplePage() {
   const data = dashboard.data;
 
   if (layout !== "mobile" && sheetKey !== null) setSheetKey(null);
+
+  useEffect(() => {
+    rememberPeopleView({ f, q, sort: sortKey && sortDir ? { k: sortKey, dir: sortDir } : null });
+  }, [f, q, sortKey, sortDir]);
 
   const everyone = useMemo(() => (data ? peopleRows(data.R, { f: "all", q: "", sort: null }) : []), [data]);
   const rows = useMemo(

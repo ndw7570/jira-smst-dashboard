@@ -1,0 +1,68 @@
+.wrap {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  width: 310px;
+  max-width: calc(100vw - 32px);
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  color: var(--ink);
+  text-align: left;
+}
+
+.title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 5px 0;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.option input {
+  margin-top: 3px;
+}
+
+.option small {
+  display: block;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.message {
+  min-height: 1em;
+  margin-top: 8px;
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .panel {
+    right: auto;
+    left: 0;
+  }
+}
