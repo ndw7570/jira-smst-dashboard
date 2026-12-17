@@ -1,0 +1,104 @@
+.wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th,
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.jira {
+  color: var(--jira);
+}
+
+.smartsheet {
+  color: var(--smartsheet);
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--mist);
+}
+
+.name b {
+  display: block;
+}
+
+.email,
+.ago,
+.muted {
+  color: var(--ink2);
+  font-size: 12px;
+}
+
+.email {
+  display: block;
+}
+
+.ago {
+  margin-left: 6px;
+}
+
+.mono,
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge[data-state="act"] {
+  color: var(--act);
+}
+
+.badge[data-state="low"] {
+  color: var(--low);
+}
+
+.badge[data-state="none"] {
+  color: var(--none);
+}
+
+.none,
+.empty {
+  color: var(--ink2);
+  text-align: center;
+}
+
+.detail td {
+  background: var(--mist);
+  white-space: normal;
+}
+
+.table tr:focus-visible,
+.sortButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

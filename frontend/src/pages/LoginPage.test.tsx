@@ -88,12 +88,17 @@ describe("login page", () => {
   });
 
   it("returns to the page the user first asked for", async () => {
-    server.use(http.post("*/users/auth/login/", () => ok({ access: "a", refresh: "r" })));
+    server.use(
+      http.post("*/users/auth/login/", () => ok({ access: "a", refresh: "r" })),
+      http.get("*/api/usage/dashboard/", () => fail(500, "SERVER_ERROR")),
+      http.get("*/api/usage/status/", () => fail(500, "SERVER_ERROR")),
+    );
     const router = renderAt("/people?f=none");
 
     await screen.findByRole("heading", { name: "로그인" });
     await submitLogin();
 
+    await waitFor(() => expect(router.state.location.pathname).toBe("/people"));
     expect(await screen.findByRole("heading", { name: "사람별 현황" })).toBeInTheDocument();
     expect(router.state.location.search).toBe("?f=none");
   });
