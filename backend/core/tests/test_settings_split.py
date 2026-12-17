@@ -33,4 +33,4 @@ class ConfigIsSeparateFromCoreTest(SimpleTestCase):
     def test_entry_points_name_config(self):
         self.assertEqual(settings.ROOT_URLCONF, "config.urls")
         self.assertEqual(settings.WSGI_APPLICATION, "config.wsgi.application")
-        self.assertIn("config.wsgi:application", (ROOT / "Dockerfile").read_text(encoding="utf-8"))
+        self.assertIn("config.wsgi:application", (ROOT / "docker" / "entrypoint.sh").read_text(encoding="utf-8"))

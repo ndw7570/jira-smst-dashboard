@@ -111,3 +111,24 @@ class NoRedisOrS3Test(SimpleTestCase):
         self.assertEqual(namespace["CACHES"]["default"]["BACKEND"], "django.core.cache.backends.db.DatabaseCache")
         self.assertEqual(namespace["CACHES"]["default"]["LOCATION"], "django_cache")
         self.assertEqual(namespace["STORAGES"]["default"]["BACKEND"], "django.core.files.storage.FileSystemStorage")
+
+
+ENV_READ = re.compile(r"""\benv(?:\.\w+)?\(\s*["']([A-Z][A-Z0-9_]*)["']""")
+ENV_EXAMPLE = ROOT.parent / ".env.example"
+ENV_READ_SOURCES = (SETTINGS, ROOT / "usage" / "services" / "settings_view.py")
+NOT_IN_ENV_EXAMPLE = {"DATABASE_URL", "DJANGO_READ_DOT_ENV", "TEST_DATABASE_URL"}
+
+
+class EnvExampleTest(SimpleTestCase):
+    def test_env_example_lists_every_setting(self):
+        read = set()
+        for source in ENV_READ_SOURCES:
+            read |= set(ENV_READ.findall(source.read_text(encoding="utf-8")))
+        listed = {
+            line.split("=", 1)[0]
+            for line in ENV_EXAMPLE.read_text(encoding="utf-8").splitlines()
+            if "=" in line and not line.startswith("#")
+        }
+
+        self.assertTrue(read)
+        self.assertEqual(sorted((read - NOT_IN_ENV_EXAMPLE) - listed), [])

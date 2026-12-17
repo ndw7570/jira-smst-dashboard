@@ -10,9 +10,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . /app/
 
-RUN useradd -m -u 1000 app && chown -R app:app /app
+RUN useradd -m -u 1000 app && chmod +x /app/docker/entrypoint.sh && chown -R app:app /app
 USER app
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 60 --access-logfile - --error-logfile -"]
+ENTRYPOINT ["/app/docker/entrypoint.sh"]
+CMD ["web"]
