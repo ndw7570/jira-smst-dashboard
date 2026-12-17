@@ -180,6 +180,7 @@ class ThirtyDayTests(PostgresTestCase):
         self.assertEqual(remote.jql_requests()[0]["jql"], THIRTY_DAYS_JQL)
         self.assertEqual(len(remote.jql_requests()[0]["fields"]), 7)
         self.assertEqual(JiraIssue.objects.get(id=901).assignee_id, "acc-hong")
+        self.assertEqual(remote.updated_by_calls(), [])
 
     def test_issue_missing_from_thirty_days_is_deleted_and_restored(self):
         project = make_project("P01", project_id=10001)
@@ -192,72 +193,6 @@ class ThirtyDayTests(PostgresTestCase):
         remote.issues_30d = [raw_issue(901, NOW - timedelta(days=3))]
         run_full(remote)
         self.assertFalse(JiraIssue.objects.get(id=901).is_deleted)
-
-
-@collect_settings
-class UpdatedByTests(PostgresTestCase):
-    def test_targets_selected_by_activity(self):
-        remote = FullRemote()
-        remote.assignable_people["P02"] = [
-            person("acc-lee"),
-            person("acc-park"),
-            person("acc-bot", account_type="app"),
-            person("acc-quit", active=False),
-        ]
-        remote.issues_30d = [
-            raw_issue(901, NOW - timedelta(days=1), assignee=person("acc-hong")),
-            raw_issue(902, NOW - timedelta(days=10), reporter=person("acc-kim")),
-        ]
-        remote.updated_by = {
-            ("acc-lee", 30): [raw_issue(903, NOW - timedelta(days=2))],
-            ("acc-park", 30): [raw_issue(904, NOW - timedelta(days=20))],
-        }
-        run_full(remote)
-        self.assertEqual(
-            sorted(remote.updated_by_calls()),
-            [("acc-kim", 7), ("acc-lee", 7), ("acc-lee", 30), ("acc-park", 30)],
-        )
-        self.assertEqual(len(remote.jql_requests()), 5)
-        self.assertTrue(all(len(body["fields"]) == 7 for body in remote.jql_requests()))
-
-    def test_editor_arrays_refilled_each_run(self):
-        project = make_project("P01", project_id=10001)
-        make_issue(950, project, NOW - timedelta(days=3), editors_7d=["acc-ghost"], editors_30d=["acc-ghost"])
-        remote = FullRemote()
-        remote.issues_30d = [raw_issue(950, NOW - timedelta(days=3))]
-        remote.updated_by = {
-            ("acc-lee", 30): [raw_issue(960, NOW - timedelta(days=2)), raw_issue(961, NOW - timedelta(days=20))],
-            ("acc-lee", 7): [raw_issue(960, NOW - timedelta(days=2))],
-            ("acc-kim", 30): [raw_issue(961, NOW - timedelta(days=20))],
-        }
-        run_full(remote)
-        editors = {
-            row["id"]: (row["editor_account_ids_7d"], row["editor_account_ids_30d"])
-            for row in JiraIssue.objects.values("id", "editor_account_ids_7d", "editor_account_ids_30d")
-        }
-        self.assertEqual(editors[950], ([], []))
-        self.assertEqual(editors[960], (["acc-lee"], ["acc-lee"]))
-        self.assertEqual(editors[961], ([], ["acc-kim", "acc-lee"]))
-
-        remote = FullRemote()
-        remote.issues_30d = [raw_issue(950, NOW - timedelta(days=3))]
-        remote.updated_by = {("acc-hong", 30): [raw_issue(950, NOW - timedelta(days=3))]}
-        run_full(remote)
-        editors = {
-            row["id"]: (row["editor_account_ids_7d"], row["editor_account_ids_30d"])
-            for row in JiraIssue.objects.values("id", "editor_account_ids_7d", "editor_account_ids_30d")
-        }
-        self.assertEqual(editors[950], ([], ["acc-hong"]))
-        self.assertEqual(editors[960], ([], []))
-        self.assertEqual(editors[961], ([], []))
-
-    def test_updated_by_result_not_in_db_is_inserted(self):
-        remote = FullRemote()
-        remote.updated_by = {("acc-lee", 30): [raw_issue(970, NOW - timedelta(days=12), project=(10002, "P02"))]}
-        run_full(remote)
-        issue = JiraIssue.objects.get(id=970)
-        self.assertEqual(issue.project_id, 10002)
-        self.assertEqual(issue.editor_account_ids_30d, ["acc-lee"])
 
 
 @collect_settings

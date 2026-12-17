@@ -5,7 +5,10 @@ from django.db import IntegrityError, transaction
 from django.test import RequestFactory, override_settings
 from django.utils import timezone
 
-from usage.models import CollectRun, DailyUsage, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet, SsUser
+from usage.models import (
+    AccountDay, AccountEvent, Activity, CollectRun, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet, SsUser,
+    SsWorkspace,
+)
 from usage.roles import IsOperatorOrAbove
 from usage.services.settings_view import bad_format_keys, collect_config, missing_keys
 from usage.tests.base import PostgresTestCase
@@ -18,10 +21,16 @@ EXPECTED_TABLES = {
     JiraIssue: "jira_issue",
     SsUser: "ss_user",
     SsSheet: "ss_sheet",
+    SsWorkspace: "ss_workspace",
     SsRow: "ss_row",
-    DailyUsage: "daily_usage",
+    Activity: "activity",
+    AccountDay: "account_day",
+    AccountEvent: "account_event",
     CollectRun: "collect_run",
 }
+
+DAY = datetime.date(2026, 12, 17)
+PREV = datetime.date(2026, 12, 16)
 
 
 def make_user(name, tier):
@@ -45,15 +54,75 @@ class ConstraintTests(PostgresTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             JiraProject.objects.create(id=3, key="ABC", name="c")
 
-    def test_daily_usage_unique_day_tool_user(self):
-        day = datetime.date(2026, 12, 17)
-        DailyUsage.objects.create(day=day, tool="jira", user_key="u1", status="active")
+    def test_activity_unique_tool_user_item_day(self):
+        Activity.objects.create(tool="jira", user_key="u1", unit_id=1, item_id=10, day=DAY)
+        Activity.objects.create(tool="jira", user_key="u1", unit_id=1, item_id=10, day=DAY + datetime.timedelta(days=1))
         with self.assertRaises(IntegrityError), transaction.atomic():
-            DailyUsage.objects.create(day=day, tool="jira", user_key="u1", status="unused")
+            Activity.objects.create(tool="jira", user_key="u1", unit_id=2, item_id=10, day=DAY)
 
-    def test_daily_usage_rejects_unknown_status(self):
+    def test_activity_rejects_unknown_tool(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            DailyUsage.objects.create(day=datetime.date(2026, 12, 17), tool="jira", user_key="u1", status="bogus")
+            Activity.objects.create(tool="bogus", user_key="u1", unit_id=1, item_id=10, day=DAY)
+
+    def test_account_day_unique(self):
+        AccountDay.objects.create(day=DAY, tool="jira", user_key="u1")
+        AccountDay.objects.create(day=DAY, tool="smartsheet", user_key="u1")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            AccountDay.objects.create(day=DAY, tool="jira", user_key="u1")
+
+    def test_account_day_rejects_unknown_tool(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            AccountDay.objects.create(day=DAY, tool="bogus", user_key="u1")
+
+    def test_account_event_unique_day_tool_user(self):
+        AccountEvent.objects.create(day=DAY, tool="jira", user_key="u1", kind="removed", prev_day=PREV, reason="deleted")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            AccountEvent.objects.create(day=DAY, tool="jira", user_key="u1", kind="added", prev_day=PREV)
+
+    def test_account_event_rejects_unknown_kind(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            AccountEvent.objects.create(day=DAY, tool="jira", user_key="u1", kind="bogus", prev_day=PREV)
+
+    def test_account_event_rejects_unknown_reason(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            AccountEvent.objects.create(
+                day=DAY, tool="jira", user_key="u1", kind="removed", prev_day=PREV, reason="bogus",
+            )
+
+    def test_account_event_reason_may_be_null(self):
+        event = AccountEvent.objects.create(day=DAY, tool="jira", user_key="u1", kind="added", prev_day=PREV)
+        self.assertIsNone(AccountEvent.objects.get(id=event.id).reason)
+        self.assertIsNone(event.changed_at)
+
+    def test_account_event_choices(self):
+        self.assertEqual(set(AccountEvent.Kind.values), {"removed", "added"})
+        self.assertEqual(
+            set(AccountEvent.Reason.values),
+            {"deleted", "inactive", "unassigned", "declined", "seat_changed", "other"},
+        )
+
+    def test_sheet_workspace_set_null(self):
+        workspace = SsWorkspace.objects.create(id=3, name="w")
+        SsSheet.objects.create(id=5, name="s", workspace=workspace)
+        self.assertFalse(workspace.is_deleted)
+        workspace.delete()
+        self.assertIsNone(SsSheet.objects.get(id=5).workspace_id)
+
+    def test_ss_user_seat_changed_at_nullable(self):
+        SsUser.objects.create(email="a@x.com", name="a")
+        self.assertIsNone(SsUser.objects.get(email="a@x.com").seat_changed_at)
+
+    def test_ss_row_long_text_cells(self):
+        SsSheet.objects.create(id=5, name="s")
+        long_text = "x" * 2000
+        SsRow.objects.create(
+            id=9, sheet_id=5, modified_at=timezone.now(),
+            status=long_text, risk_title=long_text, risk_status=long_text, risk_assignee=long_text,
+        )
+        row = SsRow.objects.get(id=9)
+        self.assertEqual(
+            (row.status, row.risk_title, row.risk_status, row.risk_assignee), (long_text,) * 4,
+        )
 
     def test_collect_run_rejects_unknown_kind(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -63,18 +132,6 @@ class ConstraintTests(PostgresTestCase):
         self.assertEqual(set(CollectRun.Kind.values), {"incremental", "full"})
         self.assertEqual(set(CollectRun.Status.values), {"running", "ok", "failed"})
         self.assertEqual(set(CollectRun.Tool.values), {"jira", "smartsheet"})
-
-    def test_editor_account_ids_round_trip(self):
-        JiraProject.objects.create(id=1, key="ABC", name="a")
-        now = timezone.now()
-        JiraIssue.objects.create(
-            id=10, project_id=1, updated_at=now, created_at=now, status_category="new",
-            editor_account_ids_7d=["a", "b"],
-        )
-        issue = JiraIssue.objects.get(id=10)
-        self.assertEqual(issue.editor_account_ids_7d, ["a", "b"])
-        self.assertEqual(issue.editor_account_ids_30d, [])
-        self.assertFalse(issue.is_deleted)
 
     def test_ss_row_assignees_default_and_json(self):
         SsSheet.objects.create(id=5, name="s")

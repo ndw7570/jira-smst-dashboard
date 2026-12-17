@@ -1,10 +1,26 @@
 from pathlib import Path
 import environ
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env()
+
+
+def positive_int_env(name, default):
+    text = env.str(name, default="").strip()
+    if not text:
+        return default
+    try:
+        value = int(text)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} 은 1 이상의 정수") from None
+    if value < 1:
+        raise ImproperlyConfigured(f"{name} 은 1 이상의 정수")
+    return value
+
+
 if env.bool("DJANGO_READ_DOT_ENV", default=True):
     environ.Env.read_env(str(BASE_DIR / ".env"))
 SECRET_KEY = env("DJANGO_SECRET_KEY")
@@ -55,6 +71,8 @@ GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 GOOGLE_ALLOWED_DOMAIN = env("GOOGLE_ALLOWED_DOMAIN", default="")
 COLLECT_INTERVAL_SEC = env("COLLECT_INTERVAL_SEC", default="20")
 COLLECT_DAILY_AT = env("COLLECT_DAILY_AT", default="03:00")
+ACTIVITY_BACKFILL_DAYS = positive_int_env("ACTIVITY_BACKFILL_DAYS", 30)
+DASHBOARD_MAX_DAYS = positive_int_env("DASHBOARD_MAX_DAYS", 365)
 
 NO_PAGE_MAX_ROWS = env.int("NO_PAGE_MAX_ROWS", default=1000)
 

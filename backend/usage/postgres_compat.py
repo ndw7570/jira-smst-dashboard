@@ -1,14 +1,6 @@
-from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 
 NO_OP_SQL = "SELECT 1"
-
-
-class PortableArrayField(ArrayField):
-    def db_type(self, connection):
-        if connection.vendor != "postgresql":
-            return "text"
-        return super().db_type(connection)
 
 
 class PostgresOnlyGinIndex(GinIndex):

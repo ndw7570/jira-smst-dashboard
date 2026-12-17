@@ -1,30 +1,87 @@
 from django.db import models
 
 
-class DailyUsage(models.Model):
-    class Tool(models.TextChoices):
-        JIRA = "jira", "Jira"
-        SMARTSHEET = "smartsheet", "Smartsheet"
+TOOLS = ["jira", "smartsheet"]
 
-    class Status(models.TextChoices):
-        ACTIVE = "active", "활성"
-        CAUTION = "caution", "주의"
-        UNUSED = "unused", "미사용"
+
+class Tool(models.TextChoices):
+    JIRA = "jira", "Jira"
+    SMARTSHEET = "smartsheet", "Smartsheet"
+
+
+class Activity(models.Model):
+    Tool = Tool
+
+    tool = models.CharField(max_length=10, choices=Tool.choices)
+    user_key = models.CharField(max_length=254)
+    unit_id = models.BigIntegerField()
+    item_id = models.BigIntegerField()
+    day = models.DateField()
+
+    class Meta:
+        db_table = "activity"
+        indexes = [
+            models.Index(fields=["tool", "day"], name="ix_activity_tool_day"),
+            models.Index(fields=["tool", "user_key", "day"], name="ix_activity_tool_user_day"),
+        ]
+        constraints = [
+            models.UniqueConstraint(fields=["tool", "user_key", "item_id", "day"], name="uq_activity_tool_user_item_day"),
+            models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_activity_tool"),
+        ]
+
+
+class AccountDay(models.Model):
+    Tool = Tool
 
     day = models.DateField()
     tool = models.CharField(max_length=10, choices=Tool.choices)
     user_key = models.CharField(max_length=254)
-    status = models.CharField(max_length=10, choices=Status.choices)
-    last_active_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        db_table = "daily_usage"
-        indexes = [models.Index(fields=["day", "tool"], name="ix_daily_usage_day_tool")]
+        db_table = "account_day"
+        indexes = [models.Index(fields=["tool", "day"], name="ix_account_day_tool_day")]
         constraints = [
-            models.UniqueConstraint(fields=["day", "tool", "user_key"], name="uq_daily_usage_day_tool_user"),
-            models.CheckConstraint(condition=models.Q(tool__in=["jira", "smartsheet"]), name="ck_daily_usage_tool"),
+            models.UniqueConstraint(fields=["day", "tool", "user_key"], name="uq_account_day_day_tool_user"),
+            models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_account_day_tool"),
+        ]
+
+
+class AccountEvent(models.Model):
+    Tool = Tool
+
+    class Kind(models.TextChoices):
+        REMOVED = "removed", "빠짐"
+        ADDED = "added", "들어옴"
+
+    class Reason(models.TextChoices):
+        DELETED = "deleted", "삭제"
+        INACTIVE = "inactive", "비활성"
+        UNASSIGNED = "unassigned", "배정 해제"
+        DECLINED = "declined", "초대 거절"
+        SEAT_CHANGED = "seat_changed", "좌석 변경"
+        OTHER = "other", "기타"
+
+    day = models.DateField()
+    tool = models.CharField(max_length=10, choices=Tool.choices)
+    user_key = models.CharField(max_length=254)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    prev_day = models.DateField()
+    reason = models.CharField(max_length=20, choices=Reason.choices, null=True, blank=True)
+    changed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "account_event"
+        indexes = [models.Index(fields=["tool", "kind", "day"], name="ix_account_event_tool_kind_day")]
+        constraints = [
+            models.UniqueConstraint(fields=["day", "tool", "user_key"], name="uq_account_event_day_tool_user"),
+            models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_account_event_tool"),
             models.CheckConstraint(
-                condition=models.Q(status__in=["active", "caution", "unused"]), name="ck_daily_usage_status",
+                condition=models.Q(kind__in=["removed", "added"]), name="ck_account_event_kind",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(reason__isnull=True)
+                | models.Q(reason__in=["deleted", "inactive", "unassigned", "declined", "seat_changed", "other"]),
+                name="ck_account_event_reason",
             ),
         ]
 

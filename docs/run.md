@@ -28,10 +28,11 @@ cp .env.example .env
 | 2) Django | `DJANGO_SECRET_KEY` 는 `python -c "import secrets; print(secrets.token_urlsafe(50))"` 로 만든다. `CSRF_TRUSTED_ORIGINS` 는 브라우저 주소(`http://localhost:<FRONTEND_PORT>`)와 같아야 한다 |
 | 3) 첫 시스템 관리자 | 4절 참고. 비워 두면 만들지 않는다 |
 | 4) Jira | 처음엔 비워 둔다(7절). `api.atlassian.com/ex/jira/<cloudId>` 주소를 쓰면 `JIRA_SITE_LABEL` 에 화면에 보일 사이트 이름을 꼭 적는다 |
-| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`) |
+| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`). 시트 · 워크스페이스 이름 최신화와 트리맵 워크스페이스 단계에 쓴다 |
 | 6) Google 로그인 | 9절. 비우면 Google 버튼이 「준비 중」 으로 보인다 |
-| 7) 수집 | `COLLECT_INTERVAL_SEC` 는 양의 정수(초), `COLLECT_DAILY_AT` 은 `HH:MM` 두 자리(`03:00`, `3:00` 은 안 됨) |
+| 7) 수집 | `COLLECT_INTERVAL_SEC` 는 양의 정수(초), `COLLECT_DAILY_AT` 은 `HH:MM` 두 자리(`03:00`, `3:00` 은 안 됨). `ACTIVITY_BACKFILL_DAYS` 는 첫 전체 수집 때 활동을 거슬러 채우는 일수(1 이상 정수, 비우면 30) |
 | 8) 포트 | 10절 |
+| 9) 화면 | `DASHBOARD_MAX_DAYS` 는 조회 기간 길이의 최댓값(일, 1 이상 정수, 비우면 365) |
 
 설정이 비었거나 형식이 틀리면 수집기는 멈추지 않고 그 도구 회차를 「설정 없음: <키>」 또는 「설정 형식 오류: <키>」 로 남기며, 화면 위쪽에 실패로 보인다(값은 남기지 않는다).
 

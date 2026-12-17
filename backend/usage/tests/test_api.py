@@ -1,19 +1,12 @@
-import json
-import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.db import connection
-from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
-from usage.models import CollectRun, JiraIssue, SsRow
-from usage.services.judge import build
-from usage.services.snapshot import load_inputs
+from usage.models import CollectRun
 from usage.tests import factories
 from usage.tests.base import PostgresTestCase
-from usage.tests.test_snapshot import NOW, NOW_MS, populate, succeed, wipe
 from users import tier as tier_svc
 from users.models import UserProfile
 
@@ -27,6 +20,8 @@ INCREMENTAL = CollectRun.Kind.INCREMENTAL
 DASHBOARD = "/api/usage/dashboard/"
 STATUS = "/api/usage/status/"
 NO_RUN_MESSAGE = "아직 수집 전입니다"
+NOW = datetime(2026, 12, 17, 3, 0, tzinfo=timezone.utc)
+NOW_MS = int(NOW.timestamp() * 1000)
 
 
 def person(name, tier):
@@ -35,6 +30,11 @@ def person(name, tier):
     tier_svc.set_tier(user, tier)
     user.refresh_from_db()
     return user
+
+
+def succeed(*tools):
+    for tool in tools:
+        factories.make_run(tool, CollectRun.Kind.INCREMENTAL, CollectRun.Status.OK, NOW)
 
 
 class ApiCase(PostgresTestCase):
@@ -72,15 +72,12 @@ class PermissionTest(ApiCase):
 
 
 class DashboardShapeTest(ApiCase):
-    def test_r_equals_build_of_load_inputs(self):
-        factories.load_golden()
-        now_ms = factories.golden_input()["now_ms"]
-        results = self.results(DASHBOARD, factories.from_ms(now_ms))
-        J_data, S_data = load_inputs(now_ms)
-        expected = json.loads(json.dumps(build(J_data, S_data, now_ms)))
-        self.assertEqual(results["R"], expected)
-        self.assertEqual(set(results), {"R", "J", "S", "site"})
-        self.assertEqual(set(results["J"]), {"at", "error", "stale", "last_run"})
+    def test_dashboard_has_tool_states_and_site_only(self):
+        succeed(JIRA, SMARTSHEET)
+        results = self.results(DASHBOARD)
+        self.assertEqual(set(results), {"J", "S", "site"})
+        for tool in ("J", "S"):
+            self.assertEqual(set(results[tool]), {"at", "error", "stale", "last_run"})
 
     def test_at_is_latest_ok_start_in_ms_and_site_labels(self):
         succeed(JIRA, SMARTSHEET)
@@ -100,22 +97,14 @@ class DashboardShapeTest(ApiCase):
             results = self.results(DASHBOARD)
         self.assertEqual(results["site"], {"jira": "acme", "smartsheet": "INTERX 플랜"})
 
-    def test_tool_with_success_has_data_block_and_other_is_null(self):
-        succeed(JIRA)
-        results = self.results(DASHBOARD)
-        self.assertIsNotNone(results["R"]["J"])
-        self.assertIsNone(results["R"]["S"])
-
 
 class ErrorAndStaleTest(ApiCase):
-    def test_no_success_run_gives_error_and_no_stale_and_null_r(self):
+    def test_no_success_run_gives_error_and_no_stale(self):
         results = self.results(DASHBOARD)
         for tool in ("J", "S"):
             self.assertEqual(results[tool]["error"], NO_RUN_MESSAGE)
             self.assertIsNone(results[tool]["stale"])
             self.assertIsNone(results[tool]["at"])
-            self.assertIsNone(results["R"][tool])
-        self.assertEqual(results["R"]["persons"], [])
 
     def test_only_failed_runs_still_count_as_never_collected(self):
         factories.make_run(JIRA, INCREMENTAL, FAILED, NOW)
@@ -129,7 +118,6 @@ class ErrorAndStaleTest(ApiCase):
         results = self.results(DASHBOARD, NOW + timedelta(minutes=2))
         self.assertIsNone(results["S"]["error"])
         self.assertEqual(results["S"]["stale"], "Smartsheet 갱신 지연: 마지막 성공 12:00(KST)")
-        self.assertIsNotNone(results["R"]["S"])
 
     def test_old_base_time_gives_stale(self):
         succeed(JIRA)
@@ -147,7 +135,7 @@ class ErrorAndStaleTest(ApiCase):
 
 
 class StatusTest(ApiCase):
-    def test_no_r_and_same_values_as_dashboard(self):
+    def test_same_values_as_dashboard(self):
         succeed(JIRA)
         factories.make_run(SMARTSHEET, INCREMENTAL, FAILED, NOW)
         status = self.results(STATUS)
@@ -157,7 +145,6 @@ class StatusTest(ApiCase):
             self.assertEqual(set(status[tool]), {"at", "error", "stale", "last_run"})
             for key in ("at", "error", "stale", "last_run"):
                 self.assertEqual(status[tool][key], dashboard[tool][key])
-        self.assertNotIn("R", status)
 
     def test_last_run_includes_running_and_empty_tool_is_null(self):
         succeed(JIRA)
@@ -178,7 +165,7 @@ class StatusTest(ApiCase):
 
 class SecretTest(ApiCase):
     def test_responses_carry_no_env_values(self):
-        factories.load_golden()
+        succeed(JIRA, SMARTSHEET)
         secrets = ("tok-secret-1", "mail-secret@example.com", "plan-secret-id")
         with self.settings(JIRA_API_TOKEN=secrets[0], JIRA_EMAIL=secrets[1], SMARTSHEET_TOKEN="sm-secret-2",
                            SMARTSHEET_PLAN_ID=secrets[2]):
@@ -186,53 +173,3 @@ class SecretTest(ApiCase):
                 body = self.get(path).content.decode()
                 for secret in (*secrets, "sm-secret-2"):
                     self.assertNotIn(secret, body)
-
-
-class QueryCountTest(ApiCase):
-    def count(self, path):
-        with CaptureQueriesContext(connection) as seen:
-            self.get(path)
-        return len(seen)
-
-    def test_query_count_same_for_1x_and_10x(self):
-        succeed(JIRA, SMARTSHEET)
-        populate(2)
-        self.count(DASHBOARD)
-        small = {path: self.count(path) for path in (DASHBOARD, STATUS)}
-        wipe()
-        populate(20)
-        large = {path: self.count(path) for path in (DASHBOARD, STATUS)}
-        self.assertEqual(small, large)
-
-
-class VolumeTest(ApiCase):
-    def test_3500_issues_and_3000_rows_answer_within_2_seconds(self):
-        succeed(JIRA, SMARTSHEET)
-        project = factories.make_project("PAY", "결제")
-        users = [factories.make_jira_user(f"acc-{n}", f"사람{n}", f"p{n}@example.com") for n in range(100)]
-        JiraIssue.objects.bulk_create([
-            JiraIssue(
-                id=n + 1, project=project, assignee=users[n % 100], reporter=users[(n + 1) % 100],
-                updated_at=NOW - timedelta(minutes=n), created_at=NOW - timedelta(days=40),
-                status_category="indeterminate", editor_account_ids_7d=[users[n % 100].account_id],
-                editor_account_ids_30d=[users[(n + 1) % 100].account_id],
-            )
-            for n in range(3500)
-        ])
-        sheet = factories.make_sheet("시트")
-        ss_users = [factories.make_ss_user(f"s{n}@example.com", f"시트{n}") for n in range(100)]
-        SsRow.objects.bulk_create([
-            SsRow(
-                id=n + 1, sheet=sheet, modifier=ss_users[n % 100], creator=ss_users[(n + 1) % 100],
-                modified_at=NOW - timedelta(minutes=n), created_at=NOW - timedelta(days=3), status="In Progress",
-                assignees=[{"email": ss_users[n % 100].email, "name": "x"}], is_risk=n % 10 == 0,
-                risk_title="r", risk_status="Open", risk_note="d", risk_assignee="a",
-            )
-            for n in range(3000)
-        ])
-        started = time.perf_counter()
-        results = self.results(DASHBOARD)
-        elapsed = time.perf_counter() - started
-        print(f"dashboard 3500 issues / 3000 rows: {elapsed:.3f}s")
-        self.assertEqual(len(results["R"]["J"]["issues"]), 3500)
-        self.assertLess(elapsed, 2.0)

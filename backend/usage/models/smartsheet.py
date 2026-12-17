@@ -8,6 +8,7 @@ class SsUser(models.Model):
     seat_type = models.CharField(max_length=30, null=True, blank=True)
     status = models.CharField(max_length=20, null=True, blank=True)
     last_login_at = models.DateTimeField(null=True, blank=True)
+    seat_changed_at = models.DateTimeField(null=True, blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
@@ -17,8 +18,24 @@ class SsUser(models.Model):
         return self.email
 
 
+class SsWorkspace(models.Model):
+    id = models.BigIntegerField(primary_key=True)
+    name = models.CharField(max_length=255)
+    is_deleted = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "ss_workspace"
+
+    def __str__(self):
+        return self.name
+
+
 class SsSheet(models.Model):
     id = models.BigIntegerField(primary_key=True)
+    workspace = models.ForeignKey(
+        SsWorkspace, on_delete=models.SET_NULL, null=True, blank=True,
+        db_column="workspace_id", related_name="sheets",
+    )
     name = models.CharField(max_length=255)
     is_deleted = models.BooleanField(default=False)
 

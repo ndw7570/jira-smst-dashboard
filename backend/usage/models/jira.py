@@ -1,5 +1,4 @@
 from django.db import models
-from usage.postgres_compat import PortableArrayField, PostgresOnlyGinIndex
 
 
 class JiraUser(models.Model):
@@ -54,8 +53,6 @@ class JiraIssue(models.Model):
     created_at = models.DateTimeField()
     status_category = models.CharField(max_length=20)
     status_changed_at = models.DateTimeField(null=True, blank=True)
-    editor_account_ids_7d = PortableArrayField(models.CharField(max_length=128), default=list)
-    editor_account_ids_30d = PortableArrayField(models.CharField(max_length=128), default=list)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
@@ -64,5 +61,4 @@ class JiraIssue(models.Model):
             models.Index(fields=["assignee", "updated_at"], name="ix_jira_issue_assignee"),
             models.Index(fields=["reporter", "updated_at"], name="ix_jira_issue_reporter"),
             models.Index(fields=["project", "updated_at"], name="ix_jira_issue_project"),
-            PostgresOnlyGinIndex(fields=["editor_account_ids_30d"], name="gin_jira_issue_editors_30d"),
         ]

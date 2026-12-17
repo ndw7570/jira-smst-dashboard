@@ -1,21 +1,16 @@
 import logging
-from collections import defaultdict
 from datetime import timedelta
 
 from django.db.models import Q
 
 from usage.models import JiraIssue, JiraProject, JiraUser
-from usage.services.api_time import parse_optional_time, parse_time
+from usage.services.api_time import parse_optional_time
 from usage.services.upsert_jira import save_issue, save_person
 
 THIRTY_DAYS_JQL = "updated >= -30d ORDER BY key ASC"
 DISAPPEAR_MARGIN = timedelta(hours=1)
 
 logger = logging.getLogger(__name__)
-
-
-def updated_by_jql(account_id, days):
-    return f'issue in updatedBy("{account_id}", "-{days}d")'
 
 
 def sync_spaces(api):
@@ -63,57 +58,6 @@ def reread_thirty_days(api, now):
     ).exclude(id__in=seen).update(is_deleted=True)
 
 
-def active_people(since):
-    issues = JiraIssue.objects.filter(is_deleted=False, updated_at__gte=since)
-    people = set(issues.values_list("assignee_id", flat=True)) | set(issues.values_list("reporter_id", flat=True))
-    people.discard(None)
-    return people
-
-
-def search_updated_by(api, account_id, days):
-    found = list(api.search_jql(updated_by_jql(account_id, days)))
-    for raw in found:
-        if not JiraIssue.objects.filter(id=int(raw["id"])).exists():
-            save_issue(raw)
-    return found
-
-
-def clear_editors():
-    JiraIssue.objects.exclude(editor_account_ids_7d=[], editor_account_ids_30d=[]).update(
-        editor_account_ids_7d=[], editor_account_ids_30d=[],
-    )
-
-
-def fill_editors(api, now):
-    week_ago = now - timedelta(days=7)
-    active_7d = active_people(week_ago)
-    active_30d = active_people(now - timedelta(days=30))
-    targets = (
-        JiraUser.objects.filter(assignable=True, account_type="atlassian", active=True)
-        .exclude(account_id__in=active_7d)
-        .order_by("account_id")
-        .values_list("account_id", flat=True)
-    )
-    editors_7d = defaultdict(set)
-    editors_30d = defaultdict(set)
-    for account_id in targets:
-        if account_id in active_30d:
-            week = search_updated_by(api, account_id, 7)
-        else:
-            month = search_updated_by(api, account_id, 30)
-            for raw in month:
-                editors_30d[int(raw["id"])].add(account_id)
-            recent = any(parse_time(raw["fields"]["updated"]) >= week_ago for raw in month)
-            week = search_updated_by(api, account_id, 7) if recent else []
-        for raw in week:
-            editors_7d[int(raw["id"])].add(account_id)
-    for issue_id in editors_7d.keys() | editors_30d.keys():
-        JiraIssue.objects.filter(id=issue_id).update(
-            editor_account_ids_7d=sorted(editors_7d[issue_id]),
-            editor_account_ids_30d=sorted(editors_30d[issue_id]),
-        )
-
-
 def mark_gone_people(assignable_ids, now):
     recent = JiraIssue.objects.filter(is_deleted=False, updated_at__gte=now - timedelta(days=30))
     JiraUser.objects.filter(active=False, is_deleted=False).exclude(account_id__in=assignable_ids).exclude(
@@ -123,9 +67,7 @@ def mark_gone_people(assignable_ids, now):
 
 
 def run(api, now):
-    clear_editors()
     alive_keys = sync_spaces(api)
     assignable_ids = sync_assignable(api, alive_keys)
     reread_thirty_days(api, now)
-    fill_editors(api, now)
     mark_gone_people(assignable_ids, now)

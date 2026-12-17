@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from usage.models import CollectRun
 from usage.services.settings_view import site_labels as configured_site_labels
-from usage.services.snapshot import to_ms
+from usage.services.api_time import to_ms
 
 KST = timezone(timedelta(hours=9))
 STALE_AFTER = timedelta(seconds=300)

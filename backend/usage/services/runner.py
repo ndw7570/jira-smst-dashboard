@@ -7,7 +7,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from usage.models import CollectRun
-from usage.services import daily_usage, full_jira, full_smartsheet, incremental
+from usage.services import cleanup, full_jira, full_smartsheet, incremental
 from usage.services.http import ApiCallError
 from usage.services.jira_api import JiraApi, jira_http
 from usage.services.settings_view import CONFIG_ERROR_PREFIXES, collect_config, config_error
@@ -137,16 +137,8 @@ def run_tool(tool, now, config):
     return finish(run, CollectRun.Status.OK, http.calls, notice)
 
 
-def finish_day(runs, now):
-    ran_full = {run.tool for run in runs if run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK}
-    to_record = [
-        tool for tool in TOOLS
-        if full_done_today(tool, now) and (tool in ran_full or not daily_usage.recorded_today(now, tool))
-    ]
-    if to_record:
-        daily_usage.record(now, to_record)
-    if ran_full:
-        daily_usage.cleanup(now)
+def ran_full_ok(runs):
+    return any(run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK for run in runs)
 
 
 def run_once(now):
@@ -155,7 +147,8 @@ def run_once(now):
     try:
         config = collect_config()
         runs = [run for run in (run_tool(tool, now, config) for tool in TOOLS) if run is not None]
-        finish_day(runs, now)
+        if ran_full_ok(runs):
+            cleanup.cleanup(now)
         return runs
     finally:
         unlock()

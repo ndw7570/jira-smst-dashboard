@@ -9,6 +9,7 @@ from django.test import SimpleTestCase, override_settings
 
 from usage.models import CollectRun
 from usage.services import runner
+from usage.services.http import ApiCallError
 from usage.tests.base import PostgresTestCase
 from usage.tests.factories import make_run
 from usage.tests.fake_remote import NOW, FakeRemote, collect_settings, reply, seed_runs
@@ -224,6 +225,30 @@ class FullRunTests(PostgresTestCase):
         self.assertEqual(jira_now, NOW)
         self.assertIsInstance(full_smartsheet_run.call_args.args[0], runner.SmartsheetApi)
 
+    def test_cycle_with_ok_full_runs_cleanup(self):
+        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run"), \
+                mock.patch.object(runner.cleanup, "cleanup") as cleanup:
+            remote.queue("/2.0/users", reply(500))
+            runs = runner.run_once(NOW)
+        self.assertEqual(sorted((run.tool, run.kind, run.status) for run in runs),
+                         [("jira", "full", "ok"), ("smartsheet", "full", "failed")])
+        cleanup.assert_called_once_with(NOW)
+
+    def test_cycle_without_ok_full_skips_cleanup(self):
+        seed_runs()
+        with FakeRemote(), mock.patch.object(runner.cleanup, "cleanup") as cleanup:
+            runs = runner.run_once(NOW)
+        self.assertEqual({run.kind for run in runs}, {"incremental"})
+        cleanup.assert_not_called()
+
+    def test_cycle_with_only_failed_full_skips_cleanup(self):
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run", side_effect=ApiCallError(500, "GET", "/x")), \
+                mock.patch.object(runner.full_smartsheet, "run", side_effect=ApiCallError(500, "GET", "/x")), \
+                mock.patch.object(runner.cleanup, "cleanup") as cleanup:
+            runs = runner.run_once(NOW)
+        self.assertEqual({(run.kind, run.status) for run in runs}, {("full", "failed")})
+        cleanup.assert_not_called()
+
     def test_full_due_without_base_time(self):
         self.assertTrue(runner.full_due("jira", KST_0259))
 
@@ -269,7 +294,7 @@ class CommandTests(PostgresTestCase):
     def test_once_prints_runs(self):
         seed_runs()
         out = StringIO()
-        with FakeRemote():
+        with FakeRemote(), mock.patch("django.utils.timezone.now", return_value=NOW):
             call_command("collect", "--once", stdout=out)
         self.assertIn("jira incremental ok", out.getvalue())
         self.assertIn("smartsheet incremental ok", out.getvalue())
