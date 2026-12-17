@@ -1,0 +1,15 @@
+{
+  "lastKey": "KEY2",
+  "items": [
+    {
+      "id": "AQ1",
+      "type": "USER",
+      "userId": 0,
+      "groupId": 0,
+      "email": "hong@example.com",
+      "name": "홍길동",
+      "accessLevel": "EDITOR",
+      "scope": "WORKSPACE"
+    }
+  ]
+}

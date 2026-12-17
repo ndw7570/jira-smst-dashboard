@@ -1,0 +1,104 @@
+{
+  "issues": [
+    {
+      "expand": "",
+      "id": "10068",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10068",
+      "key": "ABC-12",
+      "fields": {
+        "assignee": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-hong",
+          "accountId": "acc-hong",
+          "emailAddress": "hong@example.com",
+          "displayName": "홍길동",
+          "active": true,
+          "timeZone": "Asia/Seoul",
+          "accountType": "atlassian"
+        },
+        "reporter": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-kim",
+          "accountId": "acc-kim",
+          "emailAddress": "kim@example.com",
+          "displayName": "김철수",
+          "active": true,
+          "timeZone": "Asia/Seoul",
+          "accountType": "atlassian"
+        },
+        "project": {
+          "self": "https://.../project/10001",
+          "id": "10001",
+          "key": "ABC",
+          "name": "샘플 스페이스",
+          "projectTypeKey": "software",
+          "simplified": false
+        },
+        "updated": "2026-12-17T10:21:33.000+0900",
+        "created": "2026-12-01T09:00:00.000+0900",
+        "status": {
+          "self": "https://...",
+          "name": "진행 중",
+          "id": "3",
+          "statusCategory": {
+            "self": "https://...",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "진행 중"
+          }
+        },
+        "statuscategorychangedate": "2026-12-10T14:00:00.000+0900"
+      }
+    },
+    {
+      "expand": "",
+      "id": "10069",
+      "self": "https://your-domain.atlassian.net/rest/api/3/issue/10069",
+      "key": "ABC-13",
+      "fields": {
+        "assignee": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-hong",
+          "accountId": "acc-hong",
+          "emailAddress": "hong@example.com",
+          "displayName": "홍길동",
+          "active": true,
+          "timeZone": "Asia/Seoul",
+          "accountType": "atlassian"
+        },
+        "reporter": {
+          "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-kim",
+          "accountId": "acc-kim",
+          "emailAddress": "kim@example.com",
+          "displayName": "김철수",
+          "active": true,
+          "timeZone": "Asia/Seoul",
+          "accountType": "atlassian"
+        },
+        "project": {
+          "self": "https://.../project/10001",
+          "id": "10001",
+          "key": "ABC",
+          "name": "샘플 스페이스",
+          "projectTypeKey": "software",
+          "simplified": false
+        },
+        "updated": "2026-12-17T10:21:33.000+0900",
+        "created": "2026-12-01T09:00:00.000+0900",
+        "status": {
+          "self": "https://...",
+          "name": "진행 중",
+          "id": "3",
+          "statusCategory": {
+            "self": "https://...",
+            "id": 4,
+            "key": "indeterminate",
+            "colorName": "yellow",
+            "name": "진행 중"
+          }
+        },
+        "statuscategorychangedate": "2026-12-10T14:00:00.000+0900"
+      }
+    }
+  ],
+  "nextPageToken": "CAEaAggD",
+  "isLast": false
+}

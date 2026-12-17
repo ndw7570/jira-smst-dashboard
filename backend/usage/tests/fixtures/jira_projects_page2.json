@@ -1,0 +1,23 @@
+{
+  "maxResults": 50,
+  "startAt": 50,
+  "total": 51,
+  "isLast": true,
+  "values": [
+    {
+      "self": "https://.../project/10050",
+      "id": "10050",
+      "key": "P50",
+      "name": "샘플 P50",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    }
+  ]
+}

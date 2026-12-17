@@ -1,0 +1,18 @@
+{
+  "pageNumber": 2,
+  "pageSize": 100,
+  "totalPages": 2,
+  "totalCount": 3,
+  "data": [
+    {
+      "id": 3,
+      "email": "lee@example.com",
+      "name": "이영희",
+      "status": "ACTIVE",
+      "admin": false,
+      "planId": 0,
+      "seatType": "MEMBER",
+      "lastLogin": "2026-12-16T23:10:00Z"
+    }
+  ]
+}

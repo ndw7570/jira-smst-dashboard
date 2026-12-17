@@ -1,0 +1,28 @@
+{
+  "pageNumber": 1,
+  "pageSize": 100,
+  "totalPages": 2,
+  "totalCount": 3,
+  "data": [
+    {
+      "id": 1,
+      "email": "hong@example.com",
+      "name": "홍길동",
+      "status": "ACTIVE",
+      "admin": false,
+      "planId": 0,
+      "seatType": "MEMBER",
+      "lastLogin": "2026-12-16T23:10:00Z"
+    },
+    {
+      "id": 2,
+      "email": "kim@example.com",
+      "name": "김철수",
+      "status": "ACTIVE",
+      "admin": false,
+      "planId": 0,
+      "seatType": "MEMBER",
+      "lastLogin": "2026-12-16T23:10:00Z"
+    }
+  ]
+}

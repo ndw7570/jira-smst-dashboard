@@ -1,0 +1,20 @@
+[
+  {
+    "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-hong",
+    "accountId": "acc-hong",
+    "emailAddress": "hong@example.com",
+    "displayName": "홍길동",
+    "active": true,
+    "timeZone": "Asia/Seoul",
+    "accountType": "atlassian"
+  },
+  {
+    "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-kim",
+    "accountId": "acc-kim",
+    "emailAddress": "kim@example.com",
+    "displayName": "김철수",
+    "active": true,
+    "timeZone": "Asia/Seoul",
+    "accountType": "atlassian"
+  }
+]

@@ -1,0 +1,78 @@
+{
+  "id": 12345678901,
+  "name": "[현황] 샘플",
+  "totalRowCount": 12000,
+  "columns": [
+    {
+      "virtualId": 9001,
+      "index": 0,
+      "title": "Sheet Name",
+      "type": "TEXT_NUMBER",
+      "systemColumnType": "",
+      "sheetNameColumn": true,
+      "primary": false
+    },
+    {
+      "virtualId": 9002,
+      "index": 1,
+      "title": "Modified By",
+      "type": "CONTACT_LIST",
+      "systemColumnType": "MODIFIED_BY",
+      "sheetNameColumn": false,
+      "primary": false
+    },
+    {
+      "virtualId": 9003,
+      "index": 2,
+      "title": "Assigned",
+      "type": "MULTI_CONTACT_LIST",
+      "systemColumnType": "",
+      "sheetNameColumn": false,
+      "primary": false
+    }
+  ],
+  "rows": [
+    {
+      "id": 7003,
+      "sheetId": 33334444555,
+      "rowNumber": 1,
+      "createdAt": "2026-12-02T01:00:00Z",
+      "modifiedAt": "2026-12-17T01:20:00Z",
+      "cells": [
+        {
+          "columnId": 1,
+          "virtualColumnId": 9001,
+          "value": "샘플 시트",
+          "displayValue": "샘플 시트"
+        },
+        {
+          "columnId": 2,
+          "virtualColumnId": 9002,
+          "value": "hong@example.com",
+          "displayValue": "홍길동",
+          "objectValue": {
+            "objectType": "CONTACT",
+            "email": "hong@example.com",
+            "name": "홍길동"
+          }
+        },
+        {
+          "columnId": 3,
+          "virtualColumnId": 9003,
+          "value": "",
+          "displayValue": "홍길동",
+          "objectValue": {
+            "objectType": "MULTI_CONTACT",
+            "values": [
+              {
+                "objectType": "CONTACT",
+                "email": "hong@example.com",
+                "name": "홍길동"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

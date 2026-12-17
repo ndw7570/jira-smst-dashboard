@@ -1,0 +1,758 @@
+{
+  "maxResults": 50,
+  "startAt": 0,
+  "total": 51,
+  "isLast": false,
+  "values": [
+    {
+      "self": "https://.../project/10000",
+      "id": "10000",
+      "key": "P00",
+      "name": "샘플 P00",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10001",
+      "id": "10001",
+      "key": "P01",
+      "name": "샘플 P01",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10002",
+      "id": "10002",
+      "key": "P02",
+      "name": "샘플 P02",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10003",
+      "id": "10003",
+      "key": "P03",
+      "name": "샘플 P03",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10004",
+      "id": "10004",
+      "key": "P04",
+      "name": "샘플 P04",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10005",
+      "id": "10005",
+      "key": "P05",
+      "name": "샘플 P05",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10006",
+      "id": "10006",
+      "key": "P06",
+      "name": "샘플 P06",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10007",
+      "id": "10007",
+      "key": "P07",
+      "name": "샘플 P07",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10008",
+      "id": "10008",
+      "key": "P08",
+      "name": "샘플 P08",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10009",
+      "id": "10009",
+      "key": "P09",
+      "name": "샘플 P09",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10010",
+      "id": "10010",
+      "key": "P10",
+      "name": "샘플 P10",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10011",
+      "id": "10011",
+      "key": "P11",
+      "name": "샘플 P11",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10012",
+      "id": "10012",
+      "key": "P12",
+      "name": "샘플 P12",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10013",
+      "id": "10013",
+      "key": "P13",
+      "name": "샘플 P13",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10014",
+      "id": "10014",
+      "key": "P14",
+      "name": "샘플 P14",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10015",
+      "id": "10015",
+      "key": "P15",
+      "name": "샘플 P15",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10016",
+      "id": "10016",
+      "key": "P16",
+      "name": "샘플 P16",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10017",
+      "id": "10017",
+      "key": "P17",
+      "name": "샘플 P17",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10018",
+      "id": "10018",
+      "key": "P18",
+      "name": "샘플 P18",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10019",
+      "id": "10019",
+      "key": "P19",
+      "name": "샘플 P19",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10020",
+      "id": "10020",
+      "key": "P20",
+      "name": "샘플 P20",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10021",
+      "id": "10021",
+      "key": "P21",
+      "name": "샘플 P21",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10022",
+      "id": "10022",
+      "key": "P22",
+      "name": "샘플 P22",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10023",
+      "id": "10023",
+      "key": "P23",
+      "name": "샘플 P23",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10024",
+      "id": "10024",
+      "key": "P24",
+      "name": "샘플 P24",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10025",
+      "id": "10025",
+      "key": "P25",
+      "name": "샘플 P25",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10026",
+      "id": "10026",
+      "key": "P26",
+      "name": "샘플 P26",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10027",
+      "id": "10027",
+      "key": "P27",
+      "name": "샘플 P27",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10028",
+      "id": "10028",
+      "key": "P28",
+      "name": "샘플 P28",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10029",
+      "id": "10029",
+      "key": "P29",
+      "name": "샘플 P29",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10030",
+      "id": "10030",
+      "key": "P30",
+      "name": "샘플 P30",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10031",
+      "id": "10031",
+      "key": "P31",
+      "name": "샘플 P31",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10032",
+      "id": "10032",
+      "key": "P32",
+      "name": "샘플 P32",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10033",
+      "id": "10033",
+      "key": "P33",
+      "name": "샘플 P33",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10034",
+      "id": "10034",
+      "key": "P34",
+      "name": "샘플 P34",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10035",
+      "id": "10035",
+      "key": "P35",
+      "name": "샘플 P35",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10036",
+      "id": "10036",
+      "key": "P36",
+      "name": "샘플 P36",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10037",
+      "id": "10037",
+      "key": "P37",
+      "name": "샘플 P37",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10038",
+      "id": "10038",
+      "key": "P38",
+      "name": "샘플 P38",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10039",
+      "id": "10039",
+      "key": "P39",
+      "name": "샘플 P39",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10040",
+      "id": "10040",
+      "key": "P40",
+      "name": "샘플 P40",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10041",
+      "id": "10041",
+      "key": "P41",
+      "name": "샘플 P41",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10042",
+      "id": "10042",
+      "key": "P42",
+      "name": "샘플 P42",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10043",
+      "id": "10043",
+      "key": "P43",
+      "name": "샘플 P43",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10044",
+      "id": "10044",
+      "key": "P44",
+      "name": "샘플 P44",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10045",
+      "id": "10045",
+      "key": "P45",
+      "name": "샘플 P45",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10046",
+      "id": "10046",
+      "key": "P46",
+      "name": "샘플 P46",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10047",
+      "id": "10047",
+      "key": "P47",
+      "name": "샘플 P47",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10048",
+      "id": "10048",
+      "key": "P48",
+      "name": "샘플 P48",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    },
+    {
+      "self": "https://.../project/10049",
+      "id": "10049",
+      "key": "P49",
+      "name": "샘플 P49",
+      "projectTypeKey": "software",
+      "style": "classic",
+      "isPrivate": false,
+      "insight": {
+        "totalIssueCount": 412,
+        "lastIssueUpdateTime": "2026-10-02T11:05:00.000+0900"
+      },
+      "archived": false,
+      "deleted": false
+    }
+  ]
+}

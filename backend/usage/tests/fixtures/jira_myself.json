@@ -1,0 +1,9 @@
+{
+  "self": "https://your-domain.atlassian.net/rest/api/3/user?accountId=acc-bot",
+  "accountId": "acc-bot",
+  "emailAddress": "bot@example.com",
+  "displayName": "수집 계정",
+  "active": true,
+  "timeZone": "Asia/Seoul",
+  "accountType": "atlassian"
+}
