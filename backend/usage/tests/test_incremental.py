@@ -232,6 +232,13 @@ class IncrementalCycleTests(PostgresTestCase):
         self.assertTrue(SsRow.objects.get(id=8001).is_risk)
         self.assertFalse(SsRow.objects.get(id=8003).is_risk)
 
+    def test_deleted_smartsheet_person_seen_as_modifier_is_revived(self):
+        make_ss_user("hong@example.com", "홍길동")
+        SsUser.objects.filter(email="hong@example.com").update(is_deleted=True)
+        with FakeRemote():
+            runner.run_once(NOW)
+        self.assertFalse(SsUser.objects.get(email="hong@example.com").is_deleted)
+
     def test_new_sheet_and_emails_registered(self):
         with FakeRemote():
             runner.run_once(NOW)

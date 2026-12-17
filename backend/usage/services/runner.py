@@ -103,11 +103,11 @@ def run_tool(tool, now, config):
 
 
 def finish_day(runs, now):
-    if not any(run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK for run in runs):
-        return
-    if all(full_done_today(tool, now) for tool in TOOLS):
+    ran_full = any(run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK for run in runs)
+    if all(full_done_today(tool, now) for tool in TOOLS) and (ran_full or not daily_usage.recorded_today(now)):
         daily_usage.record(now)
-    daily_usage.cleanup(now)
+    if ran_full:
+        daily_usage.cleanup(now)
 
 
 def run_once(now):

@@ -32,10 +32,18 @@ def usage_rows(day, tool, accounts):
     ]
 
 
+def today_kst(now):
+    return now.astimezone(KST).date()
+
+
+def recorded_today(now):
+    return DailyUsage.objects.filter(day=today_kst(now)).exists()
+
+
 def record(now):
     now_ms = to_ms(now)
     judged = judge(*load_inputs(now_ms), now_ms)
-    day = now.astimezone(KST).date()
+    day = today_kst(now)
     rows = usage_rows(day, DailyUsage.Tool.JIRA, judged.jira_accounts)
     rows += usage_rows(day, DailyUsage.Tool.SMARTSHEET, judged.ss_accounts)
     with transaction.atomic():

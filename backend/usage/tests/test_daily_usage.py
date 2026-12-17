@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 from unittest import mock
 
+from django.test import override_settings
+
 from usage.models import CollectRun, DailyUsage, JiraUser
 from usage.services import daily_usage, runner
 from usage.tests.base import PostgresTestCase
@@ -105,8 +107,30 @@ class RunnerRecordTests(PostgresTestCase):
         self.assertEqual(DailyUsage.objects.filter(day=TODAY_KST, tool="smartsheet").count(), 3)
         self.assertTrue(DailyUsage.objects.filter(day=TODAY_KST, tool="jira", user_key="acc-hong").exists())
 
-    def test_incremental_cycle_records_nothing(self):
+    def test_failed_record_is_retried_on_next_incremental_cycle(self):
+        make_jira_user("acc-hong", "홍길동", "hong@example.com")
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run"),                 mock.patch.object(runner.daily_usage, "record", side_effect=RuntimeError("boom")):
+            with self.assertRaises(RuntimeError):
+                runner.run_once(NOW)
+        self.assertEqual(DailyUsage.objects.count(), 0)
+        with FakeRemote():
+            runs = runner.run_once(NOW + timedelta(seconds=20))
+        self.assertEqual({run.kind for run in runs}, {"incremental"})
+        self.assertEqual(DailyUsage.objects.filter(day=TODAY_KST, tool="smartsheet").count(), 3)
+
+    def test_recorded_day_not_rewritten_by_incremental_cycle(self):
+        make_jira_user("acc-hong", "홍길동", "hong@example.com")
         seed_runs()
+        daily_usage.record(NOW)
+        with FakeRemote(), mock.patch.object(runner.daily_usage, "record") as record:
+            runner.run_once(NOW + timedelta(seconds=20))
+        record.assert_not_called()
+
+    @override_settings(COLLECT_DAILY_AT="23:00")
+    def test_incremental_cycle_before_todays_full_records_nothing(self):
+        make_jira_user("acc-hong", "홍길동", "hong@example.com")
+        for tool in ("jira", "smartsheet"):
+            make_run(tool, "incremental", "ok", NOW - timedelta(minutes=10))
         with FakeRemote():
             runner.run_once(NOW)
         self.assertEqual(DailyUsage.objects.count(), 0)

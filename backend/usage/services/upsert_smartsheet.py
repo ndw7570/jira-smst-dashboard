@@ -72,8 +72,13 @@ def cell_text(cell):
 
 
 def ensure_ss_user(email, name):
-    if email and not SsUser.objects.filter(email=email).exists():
+    if not email:
+        return
+    deleted = SsUser.objects.filter(email=email).values_list("is_deleted", flat=True).first()
+    if deleted is None:
         SsUser.objects.create(email=email, name=name or email)
+    elif deleted:
+        SsUser.objects.filter(email=email).update(is_deleted=False)
 
 
 def contact_email(cell):

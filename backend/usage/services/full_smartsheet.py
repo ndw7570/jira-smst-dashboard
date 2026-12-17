@@ -58,6 +58,7 @@ def recent_people(now):
 
 def mark_gone_people(listed, now):
     keep = listed | recent_people(now)
+    SsUser.objects.filter(is_deleted=True, email__in=keep).update(is_deleted=False)
     SsUser.objects.filter(is_deleted=False).exclude(email__in=keep).update(is_deleted=True)
 
 

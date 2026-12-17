@@ -124,6 +124,12 @@ class GonePeopleTests(PostgresTestCase):
         deleted = set(SsUser.objects.filter(is_deleted=True).values_list("email", flat=True))
         self.assertEqual(deleted, {"gone@example.com", "old@example.com"})
 
+    def test_deleted_person_in_recent_row_is_revived(self):
+        SsUser.objects.filter(email__in=["mod@example.com", "asg@example.com"]).update(is_deleted=True)
+        run_full(FakeRemote())
+        alive = set(SsUser.objects.filter(is_deleted=False).values_list("email", flat=True))
+        self.assertTrue({"mod@example.com", "asg@example.com"} <= alive)
+
     def test_nothing_marked_deleted_when_users_403(self):
         remote = FakeRemote()
         remote.queue("/2.0/users", reply(403))
