@@ -25,8 +25,8 @@ def tool_state(name, with_last_run):
 
 DashboardResponse = inline_serializer("UsageDashboard", {
     "R": serializers.JSONField(),
-    "J": tool_state("UsageDashboardJira", False),
-    "S": tool_state("UsageDashboardSmartsheet", False),
+    "J": tool_state("UsageDashboardJira", True),
+    "S": tool_state("UsageDashboardSmartsheet", True),
     "site": inline_serializer("UsageSite", {
         "jira": serializers.CharField(),
         "smartsheet": serializers.CharField(),

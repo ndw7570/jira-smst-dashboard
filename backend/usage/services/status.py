@@ -51,10 +51,6 @@ def tool_state(tool: str, now: datetime) -> dict:
     return {"at": to_ms(last_ok.started_at), "error": None, "stale": stale, "last_run": run_view(last_run)}
 
 
-def without_last_run(state):
-    return {key: value for key, value in state.items() if key != "last_run"}
-
-
 def site_labels():
     config = collect_config()
     return {"jira": config.jira_site_label, "smartsheet": config.ss_plan_label}

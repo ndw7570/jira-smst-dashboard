@@ -80,7 +80,7 @@ class DashboardShapeTest(ApiCase):
         expected = json.loads(json.dumps(build(J_data, S_data, now_ms)))
         self.assertEqual(results["R"], expected)
         self.assertEqual(set(results), {"R", "J", "S", "site"})
-        self.assertEqual(set(results["J"]), {"at", "error", "stale"})
+        self.assertEqual(set(results["J"]), {"at", "error", "stale", "last_run"})
 
     def test_at_is_latest_ok_start_in_ms_and_site_labels(self):
         succeed(JIRA, SMARTSHEET)
@@ -146,7 +146,7 @@ class StatusTest(ApiCase):
         self.assertEqual(set(status), {"J", "S"})
         for tool in ("J", "S"):
             self.assertEqual(set(status[tool]), {"at", "error", "stale", "last_run"})
-            for key in ("at", "error", "stale"):
+            for key in ("at", "error", "stale", "last_run"):
                 self.assertEqual(status[tool][key], dashboard[tool][key])
         self.assertNotIn("R", status)
 

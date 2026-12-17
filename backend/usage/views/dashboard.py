@@ -21,7 +21,7 @@ class DashboardView(APIView):
         J_data, S_data = load_inputs(now_ms)
         return success_response({
             "R": build(J_data, S_data, now_ms),
-            "J": status.without_last_run(status.tool_state(CollectRun.Tool.JIRA, now)),
-            "S": status.without_last_run(status.tool_state(CollectRun.Tool.SMARTSHEET, now)),
+            "J": status.tool_state(CollectRun.Tool.JIRA, now),
+            "S": status.tool_state(CollectRun.Tool.SMARTSHEET, now),
             "site": status.site_labels(),
         })
