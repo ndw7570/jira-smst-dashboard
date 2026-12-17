@@ -7,7 +7,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from usage.models import CollectRun
-from usage.services import full_jira, full_smartsheet, incremental
+from usage.services import daily_usage, full_jira, full_smartsheet, incremental
 from usage.services.http import ApiCallError
 from usage.services.jira_api import JiraApi, jira_http
 from usage.services.settings_view import collect_config, missing_keys
@@ -17,7 +17,7 @@ from usage.services.upsert_smartsheet import ReportShapeError
 LOCK_KEY = 2112
 KST = ZoneInfo("Asia/Seoul")
 TOOLS = (CollectRun.Tool.JIRA, CollectRun.Tool.SMARTSHEET)
-RECORDED_ERRORS = (ApiCallError, ReportShapeError, NotImplementedError)
+RECORDED_ERRORS = (ApiCallError, ReportShapeError)
 
 logger = logging.getLogger(__name__)
 
@@ -31,15 +31,18 @@ def base_time(tool):
     )
 
 
+def full_done_today(tool, now):
+    now_kst = now.astimezone(KST)
+    today_start = datetime(now_kst.year, now_kst.month, now_kst.day, tzinfo=KST)
+    return CollectRun.objects.filter(
+        tool=tool, kind=CollectRun.Kind.FULL, status=CollectRun.Status.OK, started_at__gte=today_start,
+    ).exists()
+
+
 def full_due(tool, now):
     if base_time(tool) is None:
         return True
-    now_kst = now.astimezone(KST)
-    today_start = datetime(now_kst.year, now_kst.month, now_kst.day, tzinfo=KST)
-    done_today = CollectRun.objects.filter(
-        tool=tool, kind=CollectRun.Kind.FULL, status=CollectRun.Status.OK, started_at__gte=today_start,
-    ).exists()
-    return not done_today and now_kst.time() >= collect_config().daily_at
+    return not full_done_today(tool, now) and now.astimezone(KST).time() >= collect_config().daily_at
 
 
 def try_lock():
@@ -73,12 +76,12 @@ def collect(tool, kind, http, config, now):
             full_jira.run(api, now)
         else:
             incremental.run_jira(api, base_time(tool), now)
-        return
+        return None
     api = SmartsheetApi(http)
     if kind == CollectRun.Kind.FULL:
-        full_smartsheet.run(api, now)
-    else:
-        incremental.run_smartsheet(api, config, base_time(tool))
+        return full_smartsheet.run(api, now)
+    incremental.run_smartsheet(api, config, base_time(tool))
+    return None
 
 
 def run_tool(tool, now, config):
@@ -90,13 +93,21 @@ def run_tool(tool, now, config):
     http = jira_http(config) if tool == CollectRun.Tool.JIRA else smartsheet_http(config)
     try:
         with transaction.atomic():
-            collect(tool, kind, http, config, now)
+            notice = collect(tool, kind, http, config, now)
     except RECORDED_ERRORS as error:
         return finish(run, CollectRun.Status.FAILED, http.calls, str(error))
     except Exception as error:
         logger.exception("수집 %s %s 중 예상 못한 오류", tool, kind)
         return finish(run, CollectRun.Status.FAILED, http.calls, f"예상 못한 오류: {type(error).__name__}")
-    return finish(run, CollectRun.Status.OK, http.calls)
+    return finish(run, CollectRun.Status.OK, http.calls, notice)
+
+
+def finish_day(runs, now):
+    if not any(run.kind == CollectRun.Kind.FULL and run.status == CollectRun.Status.OK for run in runs):
+        return
+    if all(full_done_today(tool, now) for tool in TOOLS):
+        daily_usage.record(now)
+    daily_usage.cleanup(now)
 
 
 def run_once(now):
@@ -104,7 +115,9 @@ def run_once(now):
         return []
     try:
         config = collect_config()
-        return [run_tool(tool, now, config) for tool in TOOLS]
+        runs = [run_tool(tool, now, config) for tool in TOOLS]
+        finish_day(runs, now)
+        return runs
     finally:
         unlock()
 

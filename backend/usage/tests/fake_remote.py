@@ -55,6 +55,8 @@ class FakeRemote:
             REPORT_IDS["risk"]: fixture("ss_report_risk"),
             REPORT_IDS["90d"]: fixture("ss_report_90d"),
         }
+        self.plan_user_pages = [fixture("ss_users_page1"), fixture("ss_users_page2")]
+        self.shares = {}
         self.queued = {}
         self.requests = []
         self.patcher = mock.patch.object(http_module.requests, "request", side_effect=self.handle)
@@ -83,6 +85,10 @@ class FakeRemote:
         for report_id, body in self.reports.items():
             if url == f"{SS_BASE}/reports/{report_id}":
                 return reply(200, copy.deepcopy(body))
+        if url == f"{SS_BASE}/users":
+            return reply(200, copy.deepcopy(self.plan_user_pages[params["page"] - 1]))
+        if url == f"{SS_BASE}/shares":
+            return reply(200, copy.deepcopy(self.shares[params["assetId"]][params.get("lastKey")]))
         raise AssertionError(f"예상 밖 요청 {method} {url}")
 
     def jql_requests(self):

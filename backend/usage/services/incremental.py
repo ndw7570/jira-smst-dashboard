@@ -26,7 +26,10 @@ def read_report(api, report_id, report_key, *required):
 
 
 def run_smartsheet(api, config, base_time):
-    since = base_time - timedelta(minutes=OVERLAP_MINUTES)
+    apply_reports(api, config, base_time - timedelta(minutes=OVERLAP_MINUTES))
+
+
+def apply_reports(api, config, since):
     rows30, cols30 = read_report(
         api, config.ss_report_30d, "SMARTSHEET_REPORT_30D", "sheet_name", "modified_by", "created_by", "status",
     )
@@ -36,7 +39,7 @@ def run_smartsheet(api, config, base_time):
     )
     rows90, cols90 = read_report(api, config.ss_report_90d, "SMARTSHEET_REPORT_90D", "sheet_name", "assigned")
     for row in rows30:
-        if parse_time(row["modifiedAt"]) >= since:
+        if since is None or parse_time(row["modifiedAt"]) >= since:
             save_report30_row(row, cols30)
     apply_risk(risk_rows, risk_cols)
     apply_assignees(rows90, cols90)

@@ -99,22 +99,21 @@ class ConfigTests(PostgresTestCase):
 
 @collect_settings
 class FullRunTests(PostgresTestCase):
-    def test_first_run_attempts_full_and_records_failure(self):
-        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run"):
+    def test_first_run_does_full_for_both_tools(self):
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run"):
             runs = runner.run_once(NOW)
-        self.assertEqual(remote.requests, [])
         self.assertEqual(
             sorted((run.tool, run.kind, run.status, run.error) for run in runs),
             [
                 ("jira", "full", "ok", None),
-                ("smartsheet", "full", "failed", "전체 수집은 Task 9/10"),
+                ("smartsheet", "full", "ok", None),
             ],
         )
         self.assertEqual(CollectRun.objects.filter(status="running").count(), 0)
 
     def test_full_hook_receives_api_and_now(self):
         with FakeRemote(), mock.patch.object(runner.full_jira, "run") as full_jira_run, \
-                mock.patch.object(runner.full_smartsheet, "run") as full_smartsheet_run:
+                mock.patch.object(runner.full_smartsheet, "run", return_value=None) as full_smartsheet_run:
             runs = runner.run_once(NOW)
         self.assertEqual(sorted((run.tool, run.kind, run.status) for run in runs),
                          [("jira", "full", "ok"), ("smartsheet", "full", "ok")])
