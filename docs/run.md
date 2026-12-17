@@ -1,0 +1,128 @@
+# 실행 방법 (로컬 · 사내 서버 공통)
+
+Jira · Smartsheet 사용 현황 대시보드 v0.0.1 을 Docker Compose 로 띄우는 순서다. 서비스는 넷이다.
+
+| 서비스 | 하는 일 | 밖에서 여는 포트 |
+|---|---|---|
+| `db` | PostgreSQL 16 | 없음 |
+| `web` | Django API (gunicorn) | `127.0.0.1:${WEB_PORT}` - 이 PC 에서만 |
+| `collector` | 수집기 `collect --loop` (20초마다 증분, 하루 1회 전체) | 없음 |
+| `frontend` | nginx + React 화면, `/api` · `/users` 를 `web` 으로 넘김 | `${FRONTEND_PORT}` |
+
+## 1. 준비물
+
+- Docker Desktop(또는 Docker Engine) 과 Docker Compose v2
+- 실제 수집 전 승인: **보안부서(전용 계정)** · **CPIO(보관 기간)**. 승인 전에는 합성 데이터로만 시험한다. 운영 데이터를 테스트에 쓰지 않는다.
+
+## 2. `.env` 만들기
+
+```sh
+cp .env.example .env
+```
+
+`.env` 에만 실제 값을 넣는다. git 에 올리지 않고 채팅 · 문서에 붙이지 않는다. 묶음별로 채운다.
+
+| 묶음 | 채우는 법 |
+|---|---|
+| 1) 데이터베이스 | `POSTGRES_PASSWORD` 는 DB 주소(URL)에 들어가므로 영문 · 숫자 · `-` `_` 만 쓴다. `@ : / ? # %` 는 연결을 깨뜨린다 |
+| 2) Django | `DJANGO_SECRET_KEY` 는 `python -c "import secrets; print(secrets.token_urlsafe(50))"` 로 만든다. `CSRF_TRUSTED_ORIGINS` 는 브라우저 주소(`http://localhost:<FRONTEND_PORT>`)와 같아야 한다 |
+| 3) 첫 시스템 관리자 | 4절 참고. 비워 두면 만들지 않는다 |
+| 4) Jira | 처음엔 비워 둔다(7절). `api.atlassian.com/ex/jira/<cloudId>` 주소를 쓰면 `JIRA_SITE_LABEL` 에 화면에 보일 사이트 이름을 꼭 적는다 |
+| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`) |
+| 6) Google 로그인 | 9절. 비우면 Google 버튼이 「준비 중」 으로 보인다 |
+| 7) 수집 | `COLLECT_INTERVAL_SEC` 는 양의 정수(초), `COLLECT_DAILY_AT` 은 `HH:MM` 두 자리(`03:00`, `3:00` 은 안 됨) |
+| 8) 포트 | 10절 |
+
+설정이 비었거나 형식이 틀리면 수집기는 멈추지 않고 그 도구 회차를 「설정 없음: <키>」 또는 「설정 형식 오류: <키>」 로 남기며, 화면 위쪽에 실패로 보인다(값은 남기지 않는다).
+
+## 3. 띄우기
+
+```sh
+docker compose up -d --build
+```
+
+`web` 이 처음 뜰 때 DB 마이그레이션 · 캐시 표 · 첫 관리자(3묶음이 있으면)를 만든다. `collector` 는 마이그레이션이 끝날 때까지 기다린다.
+
+브라우저로 `http://localhost:<FRONTEND_PORT>` (기본 `http://localhost:8080`) 를 연다.
+
+## 4. 첫 시스템 관리자
+
+둘 중 하나.
+
+- `.env` 3묶음(`DJANGO_SUPERUSER_USERNAME` · `DJANGO_SUPERUSER_EMAIL` · `DJANGO_SUPERUSER_PASSWORD`)을 채우고 띄운다. 이미 있으면 건너뛴다. 만든 뒤에는 비워도 된다.
+- 띄운 뒤 직접 만든다.
+
+```sh
+docker compose exec web python manage.py createsuperuser
+```
+
+비밀번호는 12자 이상, 영문 대소문자 · 숫자 · 기호를 섞는다.
+
+## 5. 열람 계정 만들기
+
+1. 시스템 관리자로 로그인해 `/accounts` 화면을 연다.
+2. 계정을 만든다. 아이디는 **회사 이메일**로 쓴다(Google 로그인과 같은 사람으로 이어진다).
+3. 등급을 **운영자** 이상으로 올린다. 운영자 아래 등급은 대시보드를 볼 수 없다.
+4. 임시 비밀번호로 처음 로그인하면 비밀번호를 바꾸라는 화면이 먼저 나온다.
+
+## 6. 연결 키 넣기
+
+승인을 받은 전용 계정의 키만 넣는다.
+
+1. `.env` 4묶음(Jira) · 5묶음(Smartsheet)을 채운다.
+2. 컨테이너를 새 값으로 다시 만든다(`restart` 는 `.env` 를 다시 읽지 않는다).
+
+```sh
+docker compose up -d
+```
+
+3. 읽기 전용으로 연결을 점검한다. 비밀값과 사내 ID 는 출력하지 않는다.
+
+```sh
+docker compose exec web python manage.py check_connections
+```
+
+`[실패]` 줄이 있으면 그 줄의 키나 권한을 고치고 2 ~ 3 을 다시 한다.
+
+## 7. 수집 확인
+
+수집기는 첫 회차에 도구마다 전체 수집을 하고, 그 뒤 20초마다 증분, 매일 `COLLECT_DAILY_AT`(KST) 뒤 첫 회차에 전체 수집을 한다. 전체 수집이 실패하면 그 도구는 30분 동안 전체 수집을 다시 하지 않고(그 사이 증분만), 30분 뒤 다시 시도한다.
+
+```sh
+docker compose logs -f collector
+```
+
+## 8. 실제 수집 전 승인
+
+- 보안부서: 수집에 쓰는 Jira · Smartsheet **전용 계정** 승인.
+- CPIO: 수집 데이터(이름 · 이메일 · 활동 시각)의 **보관 기간** 승인.
+
+승인 전에는 키를 넣지 않고 합성 데이터로만 시험한다.
+
+## 9. Google 로그인 켜기
+
+1. Google Cloud 에서 OAuth 클라이언트(웹)를 만들고, **승인된 JavaScript 원본**에 화면 주소를 등록한다. 회사 도메인의 HTTPS 주소여야 한다. IP 주소는 등록할 수 없다. 개발 중에는 `http://localhost:<FRONTEND_PORT>` 를 쓸 수 있다.
+2. `.env` 에 `GOOGLE_CLIENT_ID` 와 `GOOGLE_ALLOWED_DOMAIN`(회사 도메인)을 넣는다.
+3. 클라이언트 ID 는 프론트엔드 빌드에 들어가므로 프론트엔드를 다시 빌드한다. `web` 도 새 값을 읽게 다시 만든다.
+
+```sh
+docker compose up -d --build frontend web
+```
+
+## 10. 포트
+
+- `FRONTEND_PORT`(기본 8080)가 이미 쓰이고 있으면 다른 값(예: 8081)으로 바꾸고, **`CSRF_TRUSTED_ORIGINS` 의 포트도 같이** 바꾼 뒤 `docker compose up -d` 한다.
+- `WEB_PORT`(기본 8000)는 `127.0.0.1` 에만 열린다. 다른 PC 에서는 `web` 에 바로 붙을 수 없고 화면 포트(nginx)를 거친다. 로그인 시도 제한이 nginx 가 넘긴 클라이언트 주소를 기준으로 하므로, `web` 포트를 밖으로 열지 않는다.
+
+## 11. 로컬 DB 초기화 (마이그레이션 0001 이 바뀐 뒤)
+
+운영 DB 가 생기기 전까지 `usage` 마이그레이션은 `0001` 한 장을 고쳐 쓴다. `0001` 이 바뀐 버전을 받으면 이미 만든 로컬 DB 와 맞지 않아 `web` 이 뜨지 않거나 수집이 실패한다. 그때는 로컬 DB 를 지우고 다시 만든다.
+
+> **주의:** 아래 명령은 DB 볼륨을 지운다. 계정 · 수집 기록이 모두 사라진다. 운영 DB 에는 절대 쓰지 않는다.
+
+```sh
+docker compose down -v
+docker compose up -d --build
+```
+
+지운 뒤에는 4 ~ 5절(관리자 · 열람 계정)을 다시 한다.
