@@ -49,8 +49,15 @@
   background: var(--mist);
 }
 
-.name b {
+.toggle {
   display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .email,
@@ -97,7 +104,7 @@
   white-space: normal;
 }
 
-.table tr:focus-visible,
+.toggle:focus-visible,
 .sortButton:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;

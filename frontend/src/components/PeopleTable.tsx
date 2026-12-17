@@ -1,4 +1,4 @@
-import { Fragment, type KeyboardEvent } from "react";
+import { Fragment } from "react";
 import type { Status } from "../api/types";
 import type { Layout } from "../useLayout";
 import type { PeopleSort, Row, SortKey, ToolCell } from "../view/people";
@@ -109,12 +109,6 @@ export function PeopleTable({ rows, sort, layout, expanded, onSort, onToggle }: 
   );
   const gap = <th key="gap" aria-hidden="true" />;
 
-  function onKeyDown(event: KeyboardEvent<HTMLTableRowElement>, key: string) {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    onToggle(key);
-  }
-
   return (
     <div className={styles.wrap}>
       <table className={styles.table}>
@@ -131,7 +125,17 @@ export function PeopleTable({ rows, sort, layout, expanded, onSort, onToggle }: 
             const open = expanded.has(row.key);
             const nameCell = (
               <td className={styles.name}>
-                <b>{row.name}</b>
+                <button
+                  type="button"
+                  className={styles.toggle}
+                  aria-expanded={open}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onToggle(row.key);
+                  }}
+                >
+                  <b>{row.name}</b>
+                </button>
                 {row.emailId ? <span className={styles.email}>{row.emailId}</span> : null}
               </td>
             );
@@ -140,10 +144,7 @@ export function PeopleTable({ rows, sort, layout, expanded, onSort, onToggle }: 
                 <tr
                   className={styles.row}
                   data-person={row.name}
-                  tabIndex={0}
-                  aria-expanded={open}
                   onClick={() => onToggle(row.key)}
-                  onKeyDown={(event) => onKeyDown(event, row.key)}
                 >
                   {mirrored ? (
                     <>

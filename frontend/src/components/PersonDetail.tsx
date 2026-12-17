@@ -1,4 +1,5 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { DetailBlock, Row } from "../view/people";
 import styles from "./PersonDetail.module.css";
 
@@ -43,32 +44,42 @@ export function DetailSheet({ row, onClose }: { row: Row; onClose: () => void })
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
+    const hidden = [...document.body.children].filter((node) => !node.contains(dialogRef.current));
+    hidden.forEach((node) => node.setAttribute("inert", ""));
     closeRef.current?.focus();
-    return () => opener?.focus();
+    return () => {
+      hidden.forEach((node) => node.removeAttribute("inert"));
+      opener?.focus();
+    };
   }, []);
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onClose();
-      return;
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = active !== null && dialogRef.current?.contains(active) === true;
+      if (!inside || (event.shiftKey && active === first)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
-    if (event.key !== "Tab") return;
-    const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(focusableSelector) ?? [])];
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (!first || !last) return;
-    const active = document.activeElement;
-    if (event.shiftKey && active === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
-  return (
+  return createPortal(
     <div className={styles.backdrop} onClick={onClose}>
       <div
         ref={dialogRef}
@@ -77,7 +88,6 @@ export function DetailSheet({ row, onClose }: { row: Row; onClose: () => void })
         aria-modal="true"
         aria-label={`${row.name} 참여 현황`}
         onClick={(event) => event.stopPropagation()}
-        onKeyDown={onKeyDown}
       >
         <div className={styles.sheetHead}>
           <b>{row.name}</b>
@@ -87,6 +97,7 @@ export function DetailSheet({ row, onClose }: { row: Row; onClose: () => void })
         </div>
         <PersonDetail row={row} />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

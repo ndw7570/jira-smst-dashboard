@@ -25,12 +25,14 @@ function parseFilter(value: string | null): Filter {
 
 function parseSort(value: string | null): PeopleSort | null {
   if (!value) return null;
-  const desc = value.startsWith("-");
-  const key = desc ? value.slice(1) : value;
-  return (SORT_KEYS as readonly string[]).includes(key) ? { k: key as SortKey, dir: desc ? -1 : 1 } : null;
+  const [key, direction] = value.split(":");
+  if (direction !== "asc" && direction !== "desc") return null;
+  return (SORT_KEYS as readonly string[]).includes(key ?? "")
+    ? { k: key as SortKey, dir: direction === "desc" ? -1 : 1 }
+    : null;
 }
 
-const formatSort = (sort: PeopleSort) => `${sort.dir === -1 ? "-" : ""}${sort.k}`;
+const formatSort = (sort: PeopleSort) => `${sort.k}:${sort.dir === -1 ? "desc" : "asc"}`;
 
 function reasonOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -55,6 +57,8 @@ export function PeoplePage() {
   const sortKey = sort?.k;
   const sortDir = sort?.dir;
   const data = dashboard.data;
+
+  if (layout !== "mobile" && sheetKey !== null) setSheetKey(null);
 
   const everyone = useMemo(() => (data ? peopleRows(data.R, { f: "all", q: "", sort: null }) : []), [data]);
   const rows = useMemo(
@@ -142,7 +146,6 @@ export function PeoplePage() {
             <button
               type="button"
               className={styles.chip}
-              aria-pressed={allOpen}
               onClick={() => setExpanded(allOpen ? new Set() : new Set(everyone.map((row) => row.key)))}
             >
               {allOpen ? "참여 프로젝트 모두 접기" : "참여 프로젝트 모두 펼치기"}

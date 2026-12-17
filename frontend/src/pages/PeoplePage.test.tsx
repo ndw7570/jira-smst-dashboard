@@ -96,14 +96,14 @@ describe("PeoplePage", () => {
     const asc = names(container);
     expect(asc[0]).toBe("최지우");
     expect(asc.slice(-7).sort()).toEqual([...noJiraLicense].sort());
-    expect(router.state.location.search).toBe("?sort=jlast");
+    expect(decodeURIComponent(router.state.location.search)).toBe("?sort=jlast:asc");
 
     await press();
     expect(head()).toHaveAttribute("aria-sort", "descending");
     const desc = names(container);
     expect(desc[0]).not.toBe("최지우");
     expect(desc.slice(-7).sort()).toEqual([...noJiraLicense].sort());
-    expect(router.state.location.search).toBe("?sort=-jlast");
+    expect(decodeURIComponent(router.state.location.search)).toBe("?sort=jlast:desc");
 
     await press();
     expect(head()).toHaveAttribute("aria-sort", "none");
@@ -144,7 +144,7 @@ describe("PeoplePage", () => {
     expect(first.router.state.location.search).toBe("?f=low");
     first.unmount();
 
-    const { container } = await renderPeople("/people?f=act&q=%EC%9D%B4&sort=-name");
+    const { container } = await renderPeople("/people?f=act&q=%EC%9D%B4&sort=name:desc");
     expect(screen.getByRole("button", { name: /^활성/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("searchbox")).toHaveValue("이");
     expect(names(container)).toEqual(["이영희"]);
@@ -163,24 +163,27 @@ describe("PeoplePage", () => {
     const user = userEvent.setup();
     const { container, router } = await renderPeople();
     const row = container.querySelector('[data-person="홍길동"]') as HTMLElement;
-    expect(row).toHaveAttribute("aria-expanded", "false");
-    row.focus();
+    const toggle = within(row).getByRole("button", { name: /홍길동/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(row).not.toHaveAttribute("aria-expanded");
+    toggle.focus();
     await user.keyboard("{Enter}");
-    expect(row).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Jira 참여 스페이스")).toBeInTheDocument();
     expect(screen.getByText("Smartsheet 참여 시트")).toBeInTheDocument();
     expect(screen.getAllByText(/담당 \d/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/수정 \d+행/).length).toBeGreaterThan(0);
     expect(router.state.location.search).toBe("");
     await user.keyboard(" ");
-    expect(row).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(row).not.toHaveAttribute("aria-expanded");
   });
 
   it("shows the empty-activity texts in the details", async () => {
     serve();
     const user = userEvent.setup();
     const { container } = await renderPeople();
-    await user.click(container.querySelector('[data-person="최지우"]') as HTMLElement);
+    await user.click(container.querySelector('[data-person="최지우"] button') as HTMLElement);
     expect(screen.getByText("최근 30일 담당 · 등록 작업 미발생")).toBeInTheDocument();
     expect(screen.getByText("최근 30일 수정 미발생")).toBeInTheDocument();
   });
@@ -190,9 +193,9 @@ describe("PeoplePage", () => {
     const user = userEvent.setup();
     const { container } = await renderPeople();
     await user.click(screen.getByRole("button", { name: "참여 프로젝트 모두 펼치기" }));
-    expect(container.querySelectorAll('tbody [data-person][aria-expanded="true"]')).toHaveLength(15);
+    expect(container.querySelectorAll('tbody [data-person] [aria-expanded="true"]')).toHaveLength(15);
     await user.click(screen.getByRole("button", { name: "참여 프로젝트 모두 접기" }));
-    expect(container.querySelectorAll('tbody [data-person][aria-expanded="true"]')).toHaveLength(0);
+    expect(container.querySelectorAll('tbody [data-person] [aria-expanded="true"]')).toHaveLength(0);
     expect(screen.getByRole("button", { name: "참여 프로젝트 모두 펼치기" })).toBeInTheDocument();
   });
 
@@ -201,7 +204,8 @@ describe("PeoplePage", () => {
     const user = userEvent.setup();
     const { container } = await renderPeople("/people", 375);
     const row = container.querySelector('[data-person="홍길동"]') as HTMLElement;
-    row.focus();
+    const toggle = within(row).getByRole("button", { name: /홍길동/ });
+    toggle.focus();
     await user.keyboard("{Enter}");
     const dialog = screen.getByRole("dialog", { name: /홍길동/ });
     expect(within(dialog).getByText("Jira 참여 스페이스")).toBeInTheDocument();
@@ -212,7 +216,39 @@ describe("PeoplePage", () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(row).toHaveFocus();
+    expect(toggle).toHaveFocus();
+  });
+
+  it("restores filter, search and sort from the spec URL form", async () => {
+    serve();
+    await renderPeople("/people?f=none&q=%EA%B9%80&sort=jst:asc");
+    expect(screen.getByRole("button", { name: /^미사용/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("searchbox")).toHaveValue("김");
+    expect(screen.getAllByRole("columnheader", { name: /상태/ })[0]).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("uses the label alone for the expand-all toggle, not aria-pressed", async () => {
+    serve();
+    await renderPeople();
+    expect(screen.getByRole("button", { name: "참여 프로젝트 모두 펼치기" })).not.toHaveAttribute("aria-pressed");
+  });
+
+  it("keeps focus and Esc inside the sheet after clicking non-focusable sheet text, and makes the page inert", async () => {
+    serve();
+    const user = userEvent.setup();
+    const { container } = await renderPeople("/people", 375);
+    await user.click(within(container.querySelector('[data-person="홍길동"]') as HTMLElement).getByRole("button", { name: /홍길동/ }));
+    const dialog = screen.getByRole("dialog", { name: /홍길동/ });
+    expect(container).toHaveAttribute("inert");
+    await user.click(within(dialog).getByText("Jira 참여 스페이스"));
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.click(within(dialog).getByText("Jira 참여 스페이스"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(container).not.toHaveAttribute("inert");
   });
 
   it("shows 두 도구 모두 조회 실패 when both tools failed", async () => {
