@@ -1,4 +1,5 @@
 import { Outlet } from "react-router-dom";
+import { useStatusPoll } from "../api/dashboard";
 import { useLayout } from "../useLayout";
 import styles from "./AppShell.module.css";
 import { BottomTabs } from "./BottomTabs";
@@ -6,6 +7,7 @@ import { SideNav } from "./SideNav";
 import { TopBar } from "./TopBar";
 
 export function AppShell() {
+  useStatusPoll();
   const layout = useLayout();
   const mobile = layout === "mobile";
 

@@ -1,0 +1,26 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.mark {
+  margin-right: 4px;
+}
+
+.mark[data-state="act"] {
+  color: var(--act);
+}
+
+.mark[data-state="low"] {
+  color: var(--low);
+}
+
+.mark[data-state="none"] {
+  color: var(--none);
+}

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
 import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
 import { chooseTheme, currentTheme } from "../theme";
+import { formatStamp } from "../view/format";
+import { StatusDot } from "./StatusDot";
 import styles from "./TopBar.module.css";
 
 interface TopBarProps {
@@ -14,12 +17,14 @@ function toggleTheme() {
 }
 
 function Actions() {
+  const dashboard = useDashboard();
+  const ready = dashboard.data !== undefined;
   return (
     <>
-      <button type="button" className={styles.btn} disabled>
+      <button type="button" className={styles.btn} disabled={!ready} onClick={() => void dashboard.refetch()}>
         새로고침
       </button>
-      <button type="button" className={styles.btn} disabled>
+      <button type="button" className={styles.btn} disabled={!ready}>
         PDF 저장
       </button>
       <button type="button" className={styles.btn} onClick={toggleTheme}>
@@ -59,6 +64,24 @@ function UserMenu({ username }: { username: string }) {
   );
 }
 
+function Status() {
+  const dashboard = useDashboard();
+  const states = useToolStates();
+  const state = dotState(states);
+  const at = referenceTime(states);
+  let fetchNote = "";
+  if (dashboard.data === undefined && dashboard.isFetching) fetchNote = "불러오는 중";
+  else if (dashboard.isFetching) fetchNote = "새로고침 중 · 기존 화면 유지";
+  return (
+    <span className={styles.status}>
+      <StatusDot state={state} />
+      <span>{at === null ? "기준 시각 -" : `기준 시각 ${formatStamp(at)}`}</span>
+      {DOT_TAG[state] ? <span className={styles.tag}>{DOT_TAG[state]}</span> : null}
+      {fetchNote ? <span className={styles.tag}>{fetchNote}</span> : null}
+    </span>
+  );
+}
+
 export function TopBar({ mobile }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const username = useMe().data?.username ?? "";
@@ -67,10 +90,7 @@ export function TopBar({ mobile }: TopBarProps) {
     <header className={styles.top}>
       {mobile ? null : <span className={styles.brand}>INTERX</span>}
       <h1 className={styles.title}>Jira · Smartsheet 사용률 현황</h1>
-      <span className={styles.status}>
-        <span className={styles.dot} aria-hidden="true" />
-        <span>기준 시각 -</span>
-      </span>
+      <Status />
       {mobile ? (
         <div className={styles.tools}>
           <button

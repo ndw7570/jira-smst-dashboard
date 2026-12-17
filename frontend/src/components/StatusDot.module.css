@@ -1,0 +1,19 @@
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.dot[data-state="ok"] {
+  background: var(--act);
+}
+
+.dot[data-state="stale"] {
+  background: var(--low);
+}
+
+.dot[data-state="error"] {
+  background: var(--none);
+}

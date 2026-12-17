@@ -3,12 +3,12 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { RequireViewer } from "./auth/RequireViewer";
 import { AppShell } from "./components/AppShell";
 import { LoginPage } from "./pages/LoginPage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { PasswordPage } from "./pages/PasswordPage";
 import {
   AccountsScreen,
   ActivityScreen,
   CriteriaScreen,
-  OverviewScreen,
   PeopleScreen,
 } from "./pages/screens";
 
@@ -28,7 +28,7 @@ export const routes: RouteObject[] = [
           {
             element: <AppShell />,
             children: [
-              { path: "/", element: <OverviewScreen /> },
+              { path: "/", element: <OverviewPage /> },
               { path: "/people", element: <PeopleScreen /> },
               { path: "/activity", element: <ActivityScreen /> },
               { path: "/criteria", element: <CriteriaScreen /> },

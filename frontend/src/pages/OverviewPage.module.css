@@ -1,0 +1,51 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.head p,
+.period {
+  margin: 4px 0 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+
+.period b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stale {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--low);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.notice {
+  padding: 10px 14px;
+  border: 1px solid var(--none);
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

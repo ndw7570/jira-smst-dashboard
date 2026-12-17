@@ -11,6 +11,11 @@ export const dk = (ms: number): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+export const formatStamp = (ms: number): string => {
+  const d = new Date(ms);
+  return `${dk(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 export type LastText = { date: string; ago: string; empty: boolean };
 
 export function fmtLast(ms: number | null, now: number): LastText {

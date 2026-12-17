@@ -1,0 +1,49 @@
+.panel {
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.panel h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.row h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.row dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.row dt {
+  color: var(--ink2);
+}
+
+.row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.stale {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.placeholder {
+  margin: 0;
+  color: var(--ink2);
+}

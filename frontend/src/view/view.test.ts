@@ -7,8 +7,6 @@ import { cardStats } from "./cards";
 import { fmtLast } from "./format";
 import { filterCounts, peopleRows, type PeopleView } from "./people";
 
-process.env.TZ = "Asia/Seoul";
-
 function readJson(relative: string) {
   return JSON.parse(readFileSync(fileURLToPath(new URL(relative, import.meta.url)), "utf8"));
 }
