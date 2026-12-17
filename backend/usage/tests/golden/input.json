@@ -1,0 +1,563 @@
+{
+ "now_ms": 1800000000000,
+ "J_data": {
+  "users": {
+   "acc-001": {
+    "id": "acc-001",
+    "name": "홍길동",
+    "email": "hong.gildong@example.com"
+   },
+   "acc-002": {
+    "id": "acc-002",
+    "name": "김철수",
+    "email": ""
+   },
+   "acc-003": {
+    "id": "acc-003",
+    "name": "박 민수",
+    "email": ""
+   },
+   "acc-004": {
+    "id": "acc-004",
+    "name": "박_민수",
+    "email": ""
+   },
+   "acc-005": {
+    "id": "acc-005",
+    "name": "이영희",
+    "email": "Lee.YoungHee@Example.com"
+   },
+   "acc-006": {
+    "id": "acc-006",
+    "name": "최지우",
+    "email": "choi.jiwoo@example.com"
+   },
+   "acc-007": {
+    "id": "acc-007",
+    "name": "",
+    "email": ""
+   },
+   "acc-008": {
+    "id": "acc-008",
+    "name": "서지훈",
+    "email": "seo.jihoon@example.com"
+   }
+  },
+  "issues": [
+   {
+    "id": "10001",
+    "p": "결제 플랫폼",
+    "a": {
+     "id": "acc-001",
+     "name": "홍길동",
+     "email": "hong.gildong@example.com",
+     "type": "atlassian",
+     "active": true
+    },
+    "r": {
+     "id": "acc-001",
+     "name": "홍길동",
+     "email": "hong.gildong@example.com",
+     "type": "atlassian",
+     "active": true
+    },
+    "u": 1799913600000,
+    "c": 1799481600000,
+    "sc": "indeterminate",
+    "scd": 1799827200000
+   },
+   {
+    "id": "10002",
+    "p": "모바일 앱",
+    "a": {
+     "id": "acc-001",
+     "name": "홍길동",
+     "email": "hong.gildong@example.com",
+     "type": "atlassian",
+     "active": true
+    },
+    "r": {
+     "id": "acc-101",
+     "name": "정수진",
+     "email": "jung.sujin@example.com",
+     "type": "atlassian",
+     "active": true
+    },
+    "u": 1799827200000,
+    "c": 1799395200000,
+    "sc": "indeterminate",
+    "scd": 1799740800000
+   },
+   {
+    "id": "10003",
+    "p": "결제 플랫폼",
+    "a": {
+     "id": "acc-002",
+     "name": "김철수",
+     "email": "",
+     "type": "atlassian",
+     "active": true
+    },
+    "r": {
+     "id": "app-201",
+     "name": "Automation Bot",
+     "email": "",
+     "type": "app",
+     "active": true
+    },
+    "u": 1799136000000,
+    "c": 1798704000000,
+    "sc": "done",
+    "scd": 1799049600000
+   },
+   {
+    "id": "10004",
+    "p": "PRJ-OLD",
+    "a": {
+     "id": "acc-003",
+     "name": "박 민수",
+     "email": "",
+     "type": "atlassian",
+     "active": true
+    },
+    "r": null,
+    "u": 1799395200000,
+    "c": 1798963200000,
+    "sc": "indeterminate",
+    "scd": 1799308800000
+   },
+   {
+    "id": "10005",
+    "p": "PRJ-OLD",
+    "a": {
+     "id": "acc-004",
+     "name": "박_민수",
+     "email": "",
+     "type": "atlassian",
+     "active": true
+    },
+    "r": {
+     "id": "acc-102",
+     "name": "퇴사자",
+     "email": "left.user@example.com",
+     "type": "atlassian",
+     "active": false
+    },
+    "u": 1797408000000,
+    "c": 1796976000000,
+    "sc": "indeterminate",
+    "scd": 1797321600000
+   },
+   {
+    "id": "10006",
+    "p": "결제 플랫폼",
+    "a": {
+     "id": "acc-006",
+     "name": "최지우",
+     "email": "choi.jiwoo@example.com",
+     "type": "atlassian",
+     "active": true
+    },
+    "r": null,
+    "u": 1797407999999,
+    "c": 1796975999999,
+    "sc": "indeterminate",
+    "scd": 1797321599999
+   },
+   {
+    "id": "10007",
+    "p": "모바일 앱",
+    "a": {
+     "id": "acc-103",
+     "name": "강민호",
+     "email": "kang.minho@example.com",
+     "type": "",
+     "active": true
+    },
+    "r": {
+     "id": "acc-001",
+     "name": "홍길동",
+     "email": "hong.gildong@example.com",
+     "type": "atlassian",
+     "active": true
+    },
+    "u": 1798272000000,
+    "c": 1797840000000,
+    "sc": "new",
+    "scd": 1798185600000
+   },
+   {
+    "id": "10008",
+    "p": "결제 플랫폼",
+    "a": null,
+    "r": null,
+    "u": 1799913600000,
+    "c": 1799481600000,
+    "sc": "indeterminate",
+    "scd": 1799827200000
+   },
+   {
+    "id": "10009",
+    "p": "모바일 앱",
+    "a": {
+     "id": "app-201",
+     "name": "Automation Bot",
+     "email": "",
+     "type": "app",
+     "active": true
+    },
+    "r": null,
+    "u": 1800000000000,
+    "c": 1799568000000,
+    "sc": "indeterminate",
+    "scd": 1799913600000
+   },
+   {
+    "id": "10010",
+    "p": "모바일 앱",
+    "a": null,
+    "r": {
+     "id": "acc-103",
+     "name": "강민호",
+     "email": "kang.minho@example.com",
+     "type": "",
+     "active": true
+    },
+    "u": 1799395200000,
+    "c": 1798963200000,
+    "sc": "done",
+    "scd": 1799308800000
+   }
+  ],
+  "extra": {
+   "acc-001": {
+    "u7": [
+     {
+      "id": "10001",
+      "p": "결제 플랫폼",
+      "u": 1799913600000
+     },
+     {
+      "id": "20001",
+      "p": "PRJ-OLD",
+      "u": 1799740800000
+     }
+    ],
+    "u30": [
+     {
+      "id": "20002",
+      "p": "결제 플랫폼",
+      "u": 1799913600000
+     }
+    ]
+   },
+   "acc-005": {
+    "u7": [
+     {
+      "id": "90001",
+      "p": "모바일 앱",
+      "u": 1799827200000
+     }
+    ],
+    "u30": [
+     {
+      "id": "90002",
+      "p": "모바일 앱",
+      "u": 1799740800000
+     },
+     {
+      "id": "90001",
+      "p": "모바일 앱",
+      "u": 1799827200000
+     },
+     {
+      "id": "90003",
+      "p": "결제 플랫폼",
+      "u": 1797407999995
+     }
+    ]
+   },
+   "acc-008": {
+    "u7": [],
+    "u30": [
+     {
+      "id": "90004",
+      "p": "PRJ-OLD",
+      "u": 1799913600000
+     }
+    ]
+   },
+   "acc-999": {
+    "u7": [
+     {
+      "id": "90005",
+      "p": "모바일 앱",
+      "u": 1799913600000
+     }
+    ],
+    "u30": []
+   }
+  },
+  "projects": [
+   {
+    "key": "MOB",
+    "name": "모바일 앱",
+    "total": 40,
+    "last": 1800000000000
+   },
+   {
+    "key": "PAY",
+    "name": "결제 플랫폼",
+    "total": 120,
+    "last": 1799913600000
+   },
+   {
+    "key": "PRJ-OLD",
+    "name": "PRJ-OLD",
+    "total": 3,
+    "last": 1796112000000
+   }
+  ],
+  "assignFail": 0,
+  "partial": 0
+ },
+ "S_data": {
+  "seats": [
+   {
+    "email": "",
+    "name": "무메일",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "choi.jiwoo@example.com",
+    "name": "최지우",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "han.jimin@example.com",
+    "name": "Jimin Han",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "hong.gildong@example.com",
+    "name": "홍길동",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "inactive.user@example.com",
+    "name": "휴면자",
+    "status": "INACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "junho.a@example.com",
+    "name": "이준호",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "junho.b@example.com",
+    "name": "이준호",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "kim.minji@example.com",
+    "name": "김민지",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "lee.younghee@example.com",
+    "name": "이영희",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "Oh.Sehun@Example.com",
+    "name": "오세훈",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   },
+   {
+    "email": "yoon.seoyeon@example.com",
+    "name": "__윤 서연",
+    "status": "ACTIVE",
+    "lastPaidActivity": null,
+    "components": null
+   }
+  ],
+  "names": {
+   "han.jimin@example.com": "한지민",
+   "yoon.seoyeon@example.com": "__윤 서연"
+  },
+  "rows": [
+   {
+    "sh": "영업 파이프라인",
+    "mb": "outsider@example.com",
+    "m": 1800000000000,
+    "cr": 1799913600000,
+    "st": "진행 중",
+    "cb": "outsider@example.com"
+   },
+   {
+    "sh": "영업 파이프라인",
+    "mb": "hong.gildong@example.com",
+    "m": 1799913600000,
+    "cr": 1796544000000,
+    "st": "In Progress",
+    "cb": "hong.gildong@example.com"
+   },
+   {
+    "sh": "인사 일정",
+    "mb": "yoon.seoyeon@example.com",
+    "m": 1799827200000,
+    "cr": 1799740800000,
+    "st": "할 일",
+    "cb": "kim.minji@example.com"
+   },
+   {
+    "sh": "인사 일정",
+    "mb": "oh.sehun@example.com",
+    "m": 1799568000000,
+    "cr": 1794816000000,
+    "st": "보류",
+    "cb": "yoon.seoyeon@example.com"
+   },
+   {
+    "sh": "영업 파이프라인",
+    "mb": "hong.gildong@example.com",
+    "m": 1799395200000,
+    "cr": 1799222400000,
+    "st": "완료",
+    "cb": ""
+   },
+   {
+    "sh": "인사 일정",
+    "mb": "yoon.seoyeon@example.com",
+    "m": 1799136000000,
+    "cr": 1799136000000,
+    "st": "Complete",
+    "cb": "kim.minji@example.com"
+   },
+   {
+    "sh": "예산",
+    "mb": "han.jimin@example.com",
+    "m": 1797408000000,
+    "cr": 1797408000000,
+    "st": "",
+    "cb": "han.jimin@example.com"
+   },
+   {
+    "sh": "예산",
+    "mb": "han.jimin@example.com",
+    "m": 1797407999999,
+    "cr": 1797407999999,
+    "st": "",
+    "cb": "kim.minji@example.com"
+   }
+  ],
+  "asg": [
+   {
+    "sh": "영업 파이프라인",
+    "who": [
+     {
+      "email": "hong.gildong@example.com",
+      "name": "홍길동"
+     },
+     {
+      "email": "",
+      "name": "윤서연"
+     }
+    ],
+    "st": "In Progress",
+    "m": 1799913600000
+   },
+   {
+    "sh": "인사 일정",
+    "who": [
+     {
+      "email": "yoon.seoyeon@example.com",
+      "name": "윤서연"
+     }
+    ],
+    "st": "",
+    "m": 1799827200000
+   },
+   {
+    "sh": "영업 파이프라인",
+    "who": [
+     {
+      "email": "hong.gildong@example.com",
+      "name": "홍길동"
+     },
+     {
+      "email": "",
+      "name": "홍 길동"
+     },
+     {
+      "email": "",
+      "name": "이준호"
+     }
+    ],
+    "st": "완료",
+    "m": 1799654400000
+   },
+   {
+    "sh": "예산",
+    "who": [
+     {
+      "email": "",
+      "name": "Jimin Han"
+     },
+     {
+      "email": "",
+      "name": "한지민"
+     }
+    ],
+    "st": "On Hold",
+    "m": 1797408000000
+   },
+   {
+    "sh": "예산",
+    "who": [
+     {
+      "email": "han.jimin@example.com",
+      "name": "한지민"
+     }
+    ],
+    "st": "Not Started",
+    "m": 1797407999999
+   }
+  ],
+  "risk": [
+   {
+    "t": "채용 일정 지연",
+    "sh": "인사 일정",
+    "as": "윤서연",
+    "ro": "Open",
+    "desc": "합성 리스크 행",
+    "st": "진행 중",
+    "m": 1799827200000
+   }
+  ],
+  "asgDone": true,
+  "asgError": null,
+  "riskError": null,
+  "partial": 0
+ }
+}
