@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePeriod } from "../period/usePeriod";
 import { prefersReducedMotion } from "../useLayout";
-import { UnitPanel } from "./UnitPanel";
-import { UnitPanelContext, type UnitTarget } from "./unitPanelContext";
+import { SidePanel } from "./SidePanel";
+import { UnitPanelContext, type PanelTarget } from "./unitPanelContext";
 
 const CLOSE_MS = 150;
 
 interface Opened {
-  target: UnitTarget;
+  target: PanelTarget;
   opener: HTMLElement;
   still: boolean;
 }
@@ -34,7 +34,7 @@ export function UnitPanelProvider({ children }: { children: ReactNode }) {
   useEffect(() => stopTimer, [stopTimer]);
 
   const open = useCallback(
-    (target: UnitTarget, opener: HTMLElement) => {
+    (target: PanelTarget, opener: HTMLElement) => {
       stopTimer();
       setClosing(false);
       setOpened({ target, opener, still: prefersReducedMotion() });
@@ -56,7 +56,7 @@ export function UnitPanelProvider({ children }: { children: ReactNode }) {
     }, CLOSE_MS);
   }, [opened, closing]);
 
-  const show = useCallback((target: UnitTarget) => {
+  const show = useCallback((target: PanelTarget) => {
     setOpened((current) => (current === null ? null : { ...current, target }));
   }, []);
 
@@ -64,7 +64,7 @@ export function UnitPanelProvider({ children }: { children: ReactNode }) {
     <UnitPanelContext.Provider value={open}>
       {children}
       {opened ? (
-        <UnitPanel
+        <SidePanel
           target={opened.target}
           opener={opened.opener}
           period={{ from, to }}

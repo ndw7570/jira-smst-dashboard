@@ -32,7 +32,7 @@ function Body({ data }: { data: Dashboard }) {
         ))}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <RiskTable risk={data.risk} toolMissing={data.tools.smartsheet === null} error={data.S.error} />
+        <RiskTable risk={data.risk} toolMissing={data.tools.smartsheet === null} error={data.S.error} today={data.today} />
       </div>
     </>
   );

@@ -11,7 +11,10 @@ import {
   TableRow,
 } from "../../components/ui/Table";
 import { ErrorBox } from "../../components/ErrorBox";
+import { useShowAll } from "../../components/ShowAll";
 import { fmtNum } from "../../format";
+import { OpenRow } from "../../unit/OpenRow";
+import { useOpenPanel } from "../../unit/unitPanelContext";
 import { ToolDot } from "../overview/ToolDot";
 
 const SHOWN = 6;
@@ -20,11 +23,13 @@ interface RiskTableProps {
   risk: Risk[] | null;
   toolMissing: boolean;
   error: string | null;
+  today: string;
 }
 
-export function RiskTable({ risk, toolMissing, error }: RiskTableProps) {
+export function RiskTable({ risk, toolMissing, error, today }: RiskTableProps) {
   const rows = risk ?? [];
-  const more = rows.length - SHOWN;
+  const openPanel = useOpenPanel();
+  const { visible, controlsId, toggle } = useShowAll(rows, SHOWN);
   return (
     <Card role="region" aria-label="Smartsheet 리스크 표시 작업">
       <h3 className="flex items-center gap-2 font-semibold">
@@ -54,11 +59,15 @@ export function RiskTable({ risk, toolMissing, error }: RiskTableProps) {
                     <TableHeaderCell>리스크 작업</TableHeaderCell>
                     <TableHeaderCell>시트</TableHeaderCell>
                     <TableHeaderCell>R/O</TableHeaderCell>
+                    <TableHeaderCell aria-hidden="true" />
                   </TableRow>
                 </TableHead>
-                <TableBody>
-                  {rows.slice(0, SHOWN).map((row, index) => (
-                    <TableRow key={`${index}-${row.t}`}>
+                <TableBody id={controlsId}>
+                  {visible.map((row, index) => (
+                    <OpenRow
+                      key={`${index}-${row.t}`}
+                      onOpen={(element) => openPanel({ kind: "risk", rows, index, today }, element)}
+                    >
                       <TableCell className="max-w-56 truncate" title={row.desc || row.t}>
                         {row.t || "-"}
                       </TableCell>
@@ -68,13 +77,13 @@ export function RiskTable({ risk, toolMissing, error }: RiskTableProps) {
                       <TableCell>
                         <Badge title={row.desc || row.t}>{row.ro || "-"}</Badge>
                       </TableCell>
-                    </TableRow>
+                    </OpenRow>
                   ))}
                 </TableBody>
               </Table>
             </TableRoot>
           )}
-          {more > 0 ? <p className="mt-2 text-xs text-gray-400">외 {fmtNum(more)}건</p> : null}
+          {toggle}
         </>
       )}
     </Card>

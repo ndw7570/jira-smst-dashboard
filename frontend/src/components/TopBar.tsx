@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
+import { dayRoot } from "../api/day";
 import { unitRoot } from "../api/unit";
 import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
@@ -26,6 +27,7 @@ function RefreshButton() {
       onClick={() => {
         refreshToday();
         queryClient.removeQueries({ queryKey: unitRoot });
+        queryClient.removeQueries({ queryKey: dayRoot });
         void dashboard.refetch();
       }}
     >

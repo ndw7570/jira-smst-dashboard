@@ -169,7 +169,7 @@ function Activity({ data }: { data: Dashboard }) {
         ))}
       </div>
       <div className="grid grid-cols-2 items-start gap-4">
-        <RiskTable risk={data.risk} toolMissing={data.tools.smartsheet === null} error={data.S.error} />
+        <RiskTable risk={data.risk} toolMissing={data.tools.smartsheet === null} error={data.S.error} today={data.today} />
       </div>
     </>
   );

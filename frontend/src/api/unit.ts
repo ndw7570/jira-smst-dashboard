@@ -12,6 +12,12 @@ export interface UnitPerson {
   listed: boolean;
 }
 
+export interface CountedPerson {
+  name: string;
+  email: string;
+  count: number;
+}
+
 export interface Unit {
   id: string;
   name: string;
@@ -25,6 +31,8 @@ export interface Unit {
   persons: UnitPerson[];
   outsiders: number;
   children: TreeNode[];
+  last_day: string | null;
+  last_persons: CountedPerson[];
 }
 
 export const unitRoot = ["unit"] as const;

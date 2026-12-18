@@ -25,6 +25,8 @@ const space: Omit<Unit, "period"> = {
   last_days: 0,
   persons: [person(1), person(2), person(3)],
   outsiders: 1,
+  last_day: "2026-12-10",
+  last_persons: [],
   children: [
     { id: "j:1:done", name: "완료", value: 15, people: 3, last_days: null, children: [] },
     { id: "j:1:indeterminate", name: "진행 중", value: 10, people: 2, last_days: null, children: [] },
@@ -44,6 +46,8 @@ const workspace: Omit<Unit, "period"> = {
   last_days: 1,
   persons: [person(4)],
   outsiders: 0,
+  last_day: "2026-12-09",
+  last_persons: [],
   children: [sheetNode],
 };
 
@@ -58,10 +62,31 @@ const sheet: Omit<Unit, "period"> = {
   last_days: 1,
   persons: [person(4)],
   outsiders: 0,
+  last_day: "2026-12-09",
+  last_persons: [],
   children: [{ id: "s:1:done", name: "완료", value: 60, people: 5, last_days: null, children: [] }],
 };
 
-export const UNITS: Record<string, Omit<Unit, "period">> = { "j:1": space, "w:1": workspace, "s:1": sheet };
+const quietSpace: Omit<Unit, "period"> = {
+  id: "j:3",
+  name: "스페이스 다",
+  tool: "jira",
+  kind: "space",
+  parent: null,
+  items: 0,
+  people: 0,
+  last_days: null,
+  persons: [],
+  outsiders: 0,
+  last_day: "2026-12-05",
+  last_persons: [
+    { name: "사용자 05", email: "user05@example.test", count: 4 },
+    { name: "사용자 06", email: "user06@example.test", count: 1 },
+  ],
+  children: [],
+};
+
+export const UNITS: Record<string, Omit<Unit, "period">> = { "j:1": space, "w:1": workspace, "s:1": sheet, "j:3": quietSpace };
 
 export function unitOf(id: string, from: string, to: string, overrides: Partial<Unit> = {}): Unit {
   const base = UNITS[id];

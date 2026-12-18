@@ -15,6 +15,17 @@ export function mdDot(day: string): string {
   return md(day).replace("-", ".");
 }
 
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+export function dayKo(day: string): string {
+  const [, month, date] = day.split("-");
+  return `${Number(month)}월 ${Number(date)}일`;
+}
+
+export function weekdayKo(day: string): string {
+  return WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
+}
+
 export function agoText(days: number | null): string {
   if (days === null) return "활동 없음";
   return days === 0 ? "오늘" : `${days}일 전`;

@@ -125,16 +125,16 @@ describe("participants panel #19", () => {
     expect(within(people).getAllByRole("row")).toHaveLength(11);
   });
 
-  it("says nobody was active and leaves out 목록 밖 when it is 0", async () => {
+  it("says nobody listed was active and leaves out 목록 밖 when it is 0", async () => {
     serveDashboard();
     serveUnit((request) =>
-      unitOf(request.id, request.from, request.to, { persons: [], people: 0, items: 0, last_days: null, outsiders: 0, children: [] }),
+      unitOf(request.id, request.from, request.to, { persons: [], people: 0, items: 3, last_days: 2, outsiders: 0, children: [] }),
     );
     renderApp(PATH);
     const panel = await openFromKeyboard(await jiraRow());
     expect(await within(panel).findByText("이 기간에 활동한 사람 없음")).toBeInTheDocument();
     expect(panel).toHaveTextContent("참여자0명");
-    expect(panel).toHaveTextContent("최근 활동활동 없음");
+    expect(panel).toHaveTextContent("최근 활동2일 전");
     expect(panel).not.toHaveTextContent("목록 밖");
   });
 

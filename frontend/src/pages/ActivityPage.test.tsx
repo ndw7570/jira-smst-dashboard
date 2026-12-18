@@ -151,7 +151,7 @@ describe("activity page #14 risk table", () => {
     expect(within(card).getByText("일정")).toBeInTheDocument();
   });
 
-  it("shows the top 6 and 외 n건, with 「-」 for a missing R/O", async () => {
+  it("shows the top 6 and 전체 보기 (n), with 「-」 for a missing R/O", async () => {
     open((period) =>
       buildDashboard(period, {
         risk: [...Array.from({ length: 8 }, (_, index) => risk(index + 1)), risk(9, { ro: "" })].map((row, index) =>
@@ -162,7 +162,7 @@ describe("activity page #14 risk table", () => {
     const card = await region("Smartsheet 리스크 표시 작업");
     expect(within(card).getByTestId("risk-count")).toHaveTextContent("9");
     expect(within(card).getAllByRole("row")).toHaveLength(7);
-    expect(within(card).getByText("외 3건")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "전체 보기 (9)" })).toBeInTheDocument();
     expect(within(card).getAllByText("-")).toHaveLength(1);
   });
 
