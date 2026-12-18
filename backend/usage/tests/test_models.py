@@ -128,8 +128,12 @@ class ConstraintTests(PostgresTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             CollectRun.objects.create(kind="bogus", tool="jira", started_at=timezone.now(), status="running")
 
+    def test_collect_run_fill_day_nullable_and_fill_kind_allowed(self):
+        run = CollectRun.objects.create(kind="fill", tool="jira", started_at=timezone.now(), status="ok")
+        self.assertIsNone(run.fill_day)
+
     def test_collect_run_choices(self):
-        self.assertEqual(set(CollectRun.Kind.values), {"incremental", "full"})
+        self.assertEqual(set(CollectRun.Kind.values), {"incremental", "full", "fill"})
         self.assertEqual(set(CollectRun.Status.values), {"running", "ok", "failed"})
         self.assertEqual(set(CollectRun.Tool.values), {"jira", "smartsheet"})
 

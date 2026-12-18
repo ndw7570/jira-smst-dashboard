@@ -6,7 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db.models import Max
 
 from usage.models import Activity, JiraIssue, JiraProject, SsRow, SsSheet, SsWorkspace
-from usage.services import accounts
+from usage.services import accounts, fill_jira
 from usage.services.judge import ss_cat
 from usage.services.period import Period
 
@@ -126,6 +126,12 @@ def finish_tree(level: dict, end: date) -> list[dict]:
     return sorted(nodes, key=lambda n: (-n["value"], n["name"]))
 
 
+def fill_pending(tool: str, p: Period, first_day: date | None) -> int:
+    if tool != "jira" or first_day is None:
+        return 0
+    return fill_jira.pending_count(max(p.start, first_day), min(p.end, p.today - timedelta(days=1)))
+
+
 def per_person(item_count: int, used: int) -> int:
     if used == 0:
         return 0
@@ -218,6 +224,7 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         "top": top,
         "quiet": quiet,
         "history_from": first_day.isoformat() if first_day else None,
+        "fill_pending": fill_pending(tool, p, first_day),
     }
     facts = ToolFacts(
         accounts=account_keys,

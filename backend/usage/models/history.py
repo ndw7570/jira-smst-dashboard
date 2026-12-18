@@ -90,6 +90,7 @@ class CollectRun(models.Model):
     class Kind(models.TextChoices):
         INCREMENTAL = "incremental", "증분"
         FULL = "full", "전체"
+        FILL = "fill", "활동 채우기"
 
     class Tool(models.TextChoices):
         JIRA = "jira", "Jira"
@@ -107,6 +108,7 @@ class CollectRun(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices)
     api_calls = models.IntegerField(default=0)
     error = models.TextField(null=True, blank=True)
+    fill_day = models.DateField(null=True, blank=True)
 
     class Meta:
         db_table = "collect_run"
@@ -114,7 +116,7 @@ class CollectRun(models.Model):
             models.Index(fields=["tool", "kind", "status", "started_at"], name="ix_collect_run_lookup"),
         ]
         constraints = [
-            models.CheckConstraint(condition=models.Q(kind__in=["incremental", "full"]), name="ck_collect_run_kind"),
+            models.CheckConstraint(condition=models.Q(kind__in=["incremental", "full", "fill"]), name="ck_collect_run_kind"),
             models.CheckConstraint(condition=models.Q(tool__in=["jira", "smartsheet"]), name="ck_collect_run_tool"),
             models.CheckConstraint(
                 condition=models.Q(status__in=["running", "ok", "failed"]), name="ck_collect_run_status",

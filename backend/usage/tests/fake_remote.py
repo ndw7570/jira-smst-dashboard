@@ -9,6 +9,7 @@ from django.test.utils import CaptureQueriesContext, override_settings
 
 from usage.models import CollectRun
 from usage.services import http as http_module
+from usage.services import runner
 
 FIXTURES = Path(__file__).parent / "fixtures"
 JIRA_TOKEN = "jira-SECRET-token-123"
@@ -32,6 +33,8 @@ collect_settings = override_settings(
     COLLECT_INTERVAL_SEC=20,
     COLLECT_DAILY_AT="03:00",
 )
+
+without_fill = mock.patch.object(runner, "run_fill", lambda now, config: None)
 
 
 def fixture(name):

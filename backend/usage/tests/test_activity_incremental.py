@@ -10,7 +10,7 @@ from usage.services.http import Http
 from usage.services.settings_view import collect_config
 from usage.services.upsert_smartsheet import ReportShapeError
 from usage.tests.base import PostgresTestCase
-from usage.tests.fake_remote import NOW, SS_BASE, FakeRemote, collect_settings, seed_runs
+from usage.tests.fake_remote import NOW, SS_BASE, FakeRemote, collect_settings, seed_runs, without_fill
 
 
 def rows_of(tool):
@@ -37,6 +37,7 @@ def new_issue(remote, created):
 
 
 @collect_settings
+@without_fill
 class JiraActivityTests(PostgresTestCase):
     def setUp(self):
         seed_runs(datetime(2026, 12, 16, 15, 0, tzinfo=timezone.utc))
@@ -79,6 +80,7 @@ class JiraActivityTests(PostgresTestCase):
 
 
 @collect_settings
+@without_fill
 class SmartsheetActivityTests(PostgresTestCase):
     def setUp(self):
         seed_runs()

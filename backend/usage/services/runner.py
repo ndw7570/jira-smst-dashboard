@@ -1,6 +1,5 @@
 import logging
 import time
-from contextlib import nullcontext
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -8,7 +7,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from usage.models import CollectRun
-from usage.services import cleanup, full_jira, full_smartsheet, incremental
+from usage.services import cleanup, fill_jira, full_jira, full_smartsheet, incremental
 from usage.services.http import ApiCallError
 from usage.services.jira_api import JiraApi, jira_http
 from usage.services.settings_view import CONFIG_ERROR_PREFIXES, collect_config, config_error
@@ -27,6 +26,7 @@ logger = logging.getLogger(__name__)
 def base_time(tool):
     return (
         CollectRun.objects.filter(tool=tool, status=CollectRun.Status.OK)
+        .exclude(kind=CollectRun.Kind.FILL)
         .order_by("-started_at")
         .values_list("started_at", flat=True)
         .first()
@@ -118,10 +118,15 @@ def record_config_failure(tool, now, error):
     return finish(run, CollectRun.Status.FAILED, error=error)
 
 
-def run_guard(tool, kind):
-    if tool == CollectRun.Tool.JIRA and kind == CollectRun.Kind.FULL:
-        return nullcontext()
-    return transaction.atomic()
+def carry_out(run, http, work):
+    try:
+        notice = work()
+    except RECORDED_ERRORS as error:
+        return finish(run, CollectRun.Status.FAILED, http.calls, str(error))
+    except Exception as error:
+        logger.exception("수집 %s %s 중 예상 못한 오류", run.tool, run.kind)
+        return finish(run, CollectRun.Status.FAILED, http.calls, f"예상 못한 오류: {type(error).__name__}")
+    return finish(run, CollectRun.Status.OK, http.calls, notice)
 
 
 def run_tool(tool, now, config):
@@ -133,15 +138,26 @@ def run_tool(tool, now, config):
         return None
     run = CollectRun.objects.create(kind=kind, tool=tool, started_at=now, status=CollectRun.Status.RUNNING)
     http = jira_http(config) if tool == CollectRun.Tool.JIRA else smartsheet_http(config)
-    try:
-        with run_guard(tool, kind):
-            notice = collect(tool, kind, http, config, now)
-    except RECORDED_ERRORS as error:
-        return finish(run, CollectRun.Status.FAILED, http.calls, str(error))
-    except Exception as error:
-        logger.exception("수집 %s %s 중 예상 못한 오류", tool, kind)
-        return finish(run, CollectRun.Status.FAILED, http.calls, f"예상 못한 오류: {type(error).__name__}")
-    return finish(run, CollectRun.Status.OK, http.calls, notice)
+
+    def work():
+        with transaction.atomic():
+            return collect(tool, kind, http, config, now)
+
+    return carry_out(run, http, work)
+
+
+def run_fill(now, config):
+    if config_error(CollectRun.Tool.JIRA) or fill_jira.fill_backing_off(now):
+        return None
+    day = fill_jira.next_day(now)
+    if day is None:
+        return None
+    run = CollectRun.objects.create(
+        kind=CollectRun.Kind.FILL, tool=CollectRun.Tool.JIRA, started_at=now, status=CollectRun.Status.RUNNING,
+        fill_day=day,
+    )
+    http = jira_http(config)
+    return carry_out(run, http, lambda: fill_jira.run(JiraApi(http), day))
 
 
 def ran_full_ok(runs):
@@ -154,6 +170,9 @@ def run_once(now):
     try:
         config = collect_config()
         runs = [run for run in (run_tool(tool, now, config) for tool in TOOLS) if run is not None]
+        fill = run_fill(now, config)
+        if fill is not None:
+            runs.append(fill)
         if ran_full_ok(runs):
             cleanup.cleanup(now)
         return runs

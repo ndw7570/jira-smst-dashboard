@@ -52,6 +52,28 @@ class JiraTableTests(TestCase):
         self.assertEqual(facts.unit_names, {ALPHA: "Alpha"})
         self.assertEqual(result["history_from"], "2026-11-01")
 
+    def test_fill_pending_counts_days_without_ok_fill(self):
+        for day, status in ((16, "ok"), (12, "ok"), (15, "failed"), (1, "ok")):
+            CollectRun.objects.create(
+                tool="jira", kind="fill", status=status, started_at=datetime(2026, 12, 17, tzinfo=KST),
+                fill_day=date(2026, 12, day),
+            )
+        result, _ = summarize_tool("jira", LAST_7)
+        self.assertEqual(result["fill_pending"], 4)
+
+    def test_fill_pending_zero_before_history_from(self):
+        result, _ = summarize_tool("jira", Period(date(2026, 10, 20), date(2026, 10, 31), TODAY))
+        self.assertEqual(result["fill_pending"], 0)
+
+    def test_fill_pending_zero_without_history_from(self):
+        CollectRun.objects.all().delete()
+        result, _ = summarize_tool("jira", LAST_7)
+        self.assertEqual(result["fill_pending"], 0)
+
+    def test_fill_pending_starts_at_history_from(self):
+        result, _ = summarize_tool("jira", Period(date(2026, 10, 30), date(2026, 11, 3), TODAY))
+        self.assertEqual(result["fill_pending"], 3)
+
     def test_case_1_shapes(self):
         result, _ = summarize_tool("jira", LAST_7)
         self.assertEqual(result["levels"], [
@@ -237,6 +259,7 @@ class SmartsheetTableTests(TestCase):
         self.assertEqual(facts.unit_names, {11: "S1", 12: "S2", 13: "S3"})
         self.assertEqual(facts.items_by_key["b@x.test"], {111})
         self.assertEqual(result["history_from"], "2026-11-01")
+        self.assertEqual(result["fill_pending"], 0)
 
     def test_deleted_unit_and_other_sheet(self):
         dev = make_workspace(1, "개발")

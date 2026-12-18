@@ -8,7 +8,7 @@ from usage.tests.base import PostgresTestCase
 from usage.tests.factories import make_jira_user, make_ss_user
 from usage.tests.fake_remote import (
     BASE_TIME, JIRA_TOKEN, NOW, SS_TOKEN, FakeRemote, capture, collect_settings, fixture, reply, seed_runs,
-    writes_to,
+    without_fill, writes_to,
 )
 
 
@@ -21,6 +21,7 @@ def ss_rows():
 
 
 @collect_settings
+@without_fill
 class IncrementalCycleTests(PostgresTestCase):
     def setUp(self):
         seed_runs()

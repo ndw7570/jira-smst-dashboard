@@ -12,7 +12,7 @@ from usage.services import runner
 from usage.services.http import ApiCallError
 from usage.tests.base import PostgresTestCase
 from usage.tests.factories import make_run
-from usage.tests.fake_remote import NOW, FakeRemote, collect_settings, reply, seed_runs
+from usage.tests.fake_remote import NOW, FakeRemote, collect_settings, reply, seed_runs, without_fill
 
 KST_0259 = datetime(2026, 12, 17, 2, 59, tzinfo=timezone(timedelta(hours=9)))
 KST_0301 = datetime(2026, 12, 17, 3, 1, tzinfo=timezone(timedelta(hours=9)))
@@ -99,6 +99,7 @@ class ConfigTests(PostgresTestCase):
 
 
 @collect_settings
+@without_fill
 class ConfigFormatTests(PostgresTestCase):
     def setUp(self):
         seed_runs()
@@ -160,6 +161,7 @@ class ConfigFormatTests(PostgresTestCase):
 
 
 @collect_settings
+@without_fill
 class FullBackoffTests(PostgresTestCase):
     def kinds(self, runs):
         return sorted((run.tool, run.kind, run.status) for run in runs)
@@ -201,6 +203,7 @@ class FullBackoffTests(PostgresTestCase):
 
 
 @collect_settings
+@without_fill
 class FullRunTests(PostgresTestCase):
     def test_first_run_does_full_for_both_tools(self):
         with FakeRemote(), mock.patch.object(runner.full_jira, "run"):

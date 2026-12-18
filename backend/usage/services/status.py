@@ -12,7 +12,8 @@ ERROR_MAX_LENGTH = 200
 
 
 def latest(tool, **filters):
-    return CollectRun.objects.filter(tool=tool, **filters).order_by("-started_at", "-id").first()
+    runs = CollectRun.objects.filter(tool=tool, **filters).exclude(kind=CollectRun.Kind.FILL)
+    return runs.order_by("-started_at", "-id").first()
 
 
 def one_line(error):

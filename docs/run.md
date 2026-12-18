@@ -89,7 +89,7 @@ docker compose exec web python manage.py check_connections
 
 수집기는 첫 회차에 도구마다 전체 수집을 하고, 그 뒤 20초마다 증분, 매일 `COLLECT_DAILY_AT`(KST) 뒤 첫 회차에 전체 수집을 한다. 전체 수집이 실패하면 그 도구는 30분 동안 전체 수집을 다시 하지 않고(그 사이 증분만), 30분 뒤 다시 시도한다.
 
-첫 전체 수집에서는 Jira 직접 수정 보완(`updatedBy`)을 `ACTIVITY_BACKFILL_DAYS` 일만큼 거슬러 채운다. 호출 수는 대략 `사람 수 x 일수` 라서 첫 회차는 몇 분 걸릴 수 있다. 이 동안 개요 · 사람별 현황의 Jira 수치는 채워지는 중이다. 조회 기간은 `DASHBOARD_MAX_DAYS` 까지 고를 수 있지만, 채운 기록이 없는 앞쪽 날짜는 화면 위쪽 안내(「YYYY-MM-DD 이후 활동만」)로 보인다.
+전체 수집은 Jira 활동(`updatedBy`)을 부르지 않는다. 첫 성공 전체 수집 뒤부터 20초 주기마다 두 도구 회차가 끝난 뒤 「활동 채우기」 회차(`collect_run.kind=fill`)가 날짜 하루치(사람 수만큼 호출)를 채운다. 채울 날짜는 [`history_from`, 어제] 중 아직 채우지 않은 날짜, 최근 날짜부터다. 채우기 회차가 실패하면 30분 동안 채우기만 쉬고 증분 · 전체 수집은 그대로 돈다. 채우는 동안 화면 위쪽에 「Jira 활동 채우는 중 · n일 남음」, 채운 기록이 없는 앞쪽 날짜는 「YYYY-MM-DD 이후 활동만」 으로 보인다.
 
 ```sh
 docker compose logs -f collector

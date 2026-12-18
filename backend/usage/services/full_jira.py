@@ -1,12 +1,10 @@
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 
-from django.conf import settings
-from django.db import transaction
 from django.db.models import Q
 
-from usage.models import Activity, CollectRun, JiraIssue, JiraProject, JiraUser
-from usage.services import accounts, activity
+from usage.models import JiraIssue, JiraProject, JiraUser
+from usage.services import accounts
 from usage.services.api_time import kst_day, parse_optional_time
 from usage.services.upsert_jira import save_issue, save_person
 
@@ -69,59 +67,9 @@ def mark_gone_people(assignable_ids, now):
     ).update(is_deleted=True)
 
 
-def updated_by_jql(account_id: str, day: date) -> str:
-    text = day.strftime("%Y/%m/%d")
-    return f'issue in updatedBy("{account_id}", "{text}", "{text}")'
-
-
-def fill_dates(today: date) -> list[date]:
-    earliest = today - timedelta(days=settings.ACTIVITY_BACKFILL_DAYS)
-    last_ok = (
-        CollectRun.objects.filter(tool=CollectRun.Tool.JIRA, kind=CollectRun.Kind.FULL, status=CollectRun.Status.OK)
-        .order_by("-started_at")
-        .values_list("started_at", flat=True)
-        .first()
-    )
-    first = earliest if last_ok is None else max(kst_day(last_ok), earliest)
-    return [first + timedelta(days=offset) for offset in range((today - first).days)]
-
-
-def target_people():
-    return list(
-        JiraUser.objects.filter(account_type="atlassian", active=True, is_deleted=False)
-        .order_by("account_id")
-        .values_list("account_id", flat=True)
-    )
-
-
-def fill_day(api, day, people):
-    found = {}
-    rows = []
-    for account_id in people:
-        for raw in api.search_jql(updated_by_jql(account_id, day)):
-            issue_id = int(raw["id"])
-            found[issue_id] = raw
-            rows.append(Activity(
-                tool=Activity.Tool.JIRA, user_key=account_id, item_id=issue_id,
-                unit_id=int(raw["fields"]["project"]["id"]), day=day,
-            ))
-    known = set(JiraIssue.objects.filter(id__in=found).values_list("id", flat=True))
-    for issue_id, raw in found.items():
-        if issue_id not in known:
-            save_issue(raw)
-    activity.record(rows)
-    logger.info("updatedBy %s: %d명 %d건", day, len(people), len(rows))
-
-
 def run(api, now):
-    today = kst_day(now)
-    with transaction.atomic():
-        alive_keys = sync_spaces(api)
-        assignable_ids = sync_assignable(api, alive_keys)
-        reread_thirty_days(api, now)
-        mark_gone_people(assignable_ids, now)
-        accounts.write_day("jira", today)
-    people = target_people()
-    for day in fill_dates(today):
-        with transaction.atomic():
-            fill_day(api, day, people)
+    alive_keys = sync_spaces(api)
+    assignable_ids = sync_assignable(api, alive_keys)
+    reread_thirty_days(api, now)
+    mark_gone_people(assignable_ids, now)
+    accounts.write_day("jira", kst_day(now))
