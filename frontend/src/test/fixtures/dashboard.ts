@@ -187,7 +187,6 @@ export function serveDashboard(build: (period: Period) => Dashboard = (period) =
       const period = asked.from && asked.to ? asked : presetRange(30, todayKst());
       return ok(build(period));
     }),
-    http.get("*/api/usage/status/", () => ok({ J: healthy, S: healthy })),
   );
   return requests;
 }

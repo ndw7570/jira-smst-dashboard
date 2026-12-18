@@ -1,6 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { refreshToday } from "../period/usePeriod";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
 
 export interface LastRun {
@@ -142,21 +140,12 @@ export interface Dashboard {
   site: { jira: string; smartsheet: string };
 }
 
-export interface StatusData {
-  J: ToolStatus;
-  S: ToolStatus;
-}
-
 export interface QueryPeriod {
   from: string;
   to: string;
 }
 
 export const dashboardRoot = ["dashboard"] as const;
-export const statusKey = ["status"] as const;
-
-export const STATUS_POLL_MS = 20_000;
-export const FORCE_REFRESH_MS = 600_000;
 
 export const dashboardKey = (period: QueryPeriod) => [...dashboardRoot, period.from, period.to] as const;
 
@@ -168,13 +157,6 @@ function dashboardPath(period: QueryPeriod) {
   return query ? `/api/usage/dashboard/?${query}` : "/api/usage/dashboard/";
 }
 
-const statusOptions = {
-  queryKey: statusKey,
-  queryFn: () => api.get<StatusData>("/api/usage/status/"),
-  retry: false,
-  staleTime: Infinity,
-};
-
 export function useDashboard(period: QueryPeriod) {
   return useQuery({
     queryKey: dashboardKey(period),
@@ -184,40 +166,8 @@ export function useDashboard(period: QueryPeriod) {
   });
 }
 
-const timesOf = (state: { J: ToolState; S: ToolState }) => `${state.J.at}|${state.S.at}`;
-
-export function useStatusPoll() {
-  const client = useQueryClient();
-  const status = useQuery({ ...statusOptions, refetchInterval: STATUS_POLL_MS });
-  const statusTimes = status.data ? timesOf(status.data) : null;
-
-  useEffect(() => {
-    if (statusTimes === null) return;
-    refreshToday();
-    const stale = client
-      .getQueriesData<Dashboard>({ queryKey: dashboardRoot })
-      .some(([, loaded]) => loaded !== undefined && timesOf(loaded) !== statusTimes);
-    if (stale) void client.invalidateQueries({ queryKey: dashboardRoot });
-  }, [client, statusTimes, status.dataUpdatedAt]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      refreshToday();
-      void client.invalidateQueries({ queryKey: dashboardRoot });
-    }, FORCE_REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [client]);
-}
-
-export function useStatus() {
-  return useQuery(statusOptions);
-}
-
 export function useToolStates(period: QueryPeriod): { J: ToolStatus; S: ToolStatus } | null {
-  const status = useStatus().data;
   const dashboard = useDashboard(period).data;
-  if (status) return status;
   if (!dashboard) return null;
   return { J: dashboard.J, S: dashboard.S };
 }

@@ -95,7 +95,6 @@ describe("login page", () => {
     server.use(
       http.post("*/users/auth/login/", () => ok({ access: "a", refresh: "r" })),
       http.get("*/api/usage/dashboard/", () => fail(500, "SERVER_ERROR")),
-      http.get("*/api/usage/status/", () => fail(500, "SERVER_ERROR")),
     );
     const router = renderAt("/people?f=none");
 

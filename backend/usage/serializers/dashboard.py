@@ -53,8 +53,3 @@ DashboardResponse = inline_serializer("UsageDashboard", {
         "smartsheet": serializers.CharField(),
     }),
 })
-
-StatusResponse = inline_serializer("UsageStatus", {
-    "J": tool_state("UsageStatusJira", True),
-    "S": tool_state("UsageStatusSmartsheet", True),
-})

@@ -1,4 +1,4 @@
-import { useDashboard, useStatus, useToolStates, type Dashboard } from "../api/dashboard";
+import { useDashboard, useToolStates, type Dashboard } from "../api/dashboard";
 import { CollectPanel } from "../components/CollectPanel";
 import { ErrorBox } from "../components/ErrorBox";
 import { usePeriod } from "../period/usePeriod";
@@ -42,10 +42,9 @@ export function OverviewPage() {
   const { from, to } = usePeriod();
   const period = { from, to };
   const dashboard = useDashboard(period);
-  const status = useStatus();
   const states = useToolStates(period);
   const data = dashboard.data;
-  const refetchError = dashboard.isError ? dashboard.error : status.isError ? status.error : null;
+  const refetchError = dashboard.isError ? dashboard.error : null;
 
   return (
     <section className="flex min-w-0 flex-col gap-4">

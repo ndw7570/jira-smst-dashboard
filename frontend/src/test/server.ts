@@ -39,5 +39,4 @@ const notServed = () => fail(503, "NOT_SERVED", "이 시험은 응답을 정하�
 export const server = setupServer(
   http.get("*/users/me/", () => ok(operator)),
   http.get("*/api/usage/dashboard/", notServed),
-  http.get("*/api/usage/status/", notServed),
 );

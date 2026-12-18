@@ -18,13 +18,14 @@ function RefreshButton() {
   return (
     <Button
       variant="ghost"
-      disabled={dashboard.data === undefined}
+      aria-busy={dashboard.isFetching}
+      disabled={dashboard.data === undefined || dashboard.isFetching}
       onClick={() => {
         refreshToday();
         void dashboard.refetch();
       }}
     >
-      새로고침
+      {dashboard.isFetching ? "새로고침 중" : "새로고침"}
     </Button>
   );
 }

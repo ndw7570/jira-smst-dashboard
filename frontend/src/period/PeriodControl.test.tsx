@@ -172,7 +172,6 @@ describe("query period", () => {
         if (params.get("from")! > params.get("to")!) return fail(400, "INVALID_PERIOD", "시작일이 종료일보다 늦습니다");
         return ok(buildDashboard({ from: params.get("from")!, to: params.get("to")! }));
       }),
-      http.get("*/api/usage/status/", () => fail(500, "SERVER_ERROR")),
     );
     const router = renderApp("/?from=2026-12-10&to=2026-12-01");
     expect(await screen.findByText("시작일이 종료일보다 늦습니다")).toBeInTheDocument();

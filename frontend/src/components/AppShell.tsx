@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useSearchParams } from "react-router-dom";
-import { useDashboard, useStatusPoll } from "../api/dashboard";
+import { useDashboard } from "../api/dashboard";
 import { ApiError } from "../api/envelope";
 import { useIsAdmin } from "../auth/useMe";
 import { PeriodControl } from "../period/PeriodControl";
@@ -34,7 +34,6 @@ function Main() {
 }
 
 export function AppShell() {
-  useStatusPoll();
   usePresetFollowsToday();
   const isAdmin = useIsAdmin();
   const { pathname } = useLocation();

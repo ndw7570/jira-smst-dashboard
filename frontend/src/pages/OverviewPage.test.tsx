@@ -6,7 +6,7 @@ import type { Dashboard, ReclaimedAccount, ToolStatus } from "../api/dashboard";
 import { CHART_COLORS, echarts } from "../charts/echarts";
 import { buildDashboard, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
-import { fail, ok, server } from "../test/server";
+import { fail, server } from "../test/server";
 
 const PATH = "/?from=2026-12-01&to=2026-12-10";
 
@@ -293,8 +293,7 @@ describe("overview #7 collect panel", () => {
       stale: null,
       last_run: { kind: "full", status: "failed", started_at: started, finished_at: null, error: "토큰 만료" },
     };
-    serveDashboard();
-    server.use(http.get("*/api/usage/status/", () => ok({ J: jiraState, S: ssState })));
+    serveDashboard((period) => buildDashboard(period, { J: jiraState, S: ssState }));
     renderApp(PATH);
     const panel = await region("수집 상태");
     await waitFor(() => expect(panel).toHaveTextContent("Jira기준 시각2026-12-17 09:20마지막 회차성공 · 2026-12-17 09:20"));

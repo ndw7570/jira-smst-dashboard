@@ -18,7 +18,6 @@ OK = CollectRun.Status.OK
 FAILED = CollectRun.Status.FAILED
 INCREMENTAL = CollectRun.Kind.INCREMENTAL
 DASHBOARD = "/api/usage/dashboard/"
-STATUS = "/api/usage/status/"
 NO_RUN_MESSAGE = "아직 수집 전입니다"
 NOW = datetime(2026, 12, 17, 3, 0, tzinfo=timezone.utc)
 NOW_MS = int(NOW.timestamp() * 1000)
@@ -55,17 +54,17 @@ class ApiCase(PostgresTestCase):
 
 class PermissionTest(ApiCase):
     def test_anonymous_gets_401(self):
-        for path in (DASHBOARD, STATUS):
+        for path in (DASHBOARD,):
             self.assertEqual(APIClient().get(path).status_code, 401)
 
     def test_plain_user_gets_403(self):
         client = APIClient()
         client.force_authenticate(person("plain", Tier.USER))
-        for path in (DASHBOARD, STATUS):
+        for path in (DASHBOARD,):
             self.assertEqual(client.get(path).status_code, 403)
 
     def test_operator_and_admin_get_200(self):
-        for path in (DASHBOARD, STATUS):
+        for path in (DASHBOARD,):
             self.assertEqual(self.get(path).status_code, 200)
         self.client.force_authenticate(person("boss", Tier.ADMIN))
         self.assertEqual(self.get(DASHBOARD).status_code, 200)
@@ -136,32 +135,21 @@ class ErrorAndStaleTest(ApiCase):
         self.assertIsNone(results["J"]["stale"])
 
 
-class StatusTest(ApiCase):
-    def test_same_values_as_dashboard(self):
-        succeed(JIRA)
-        factories.make_run(SMARTSHEET, INCREMENTAL, FAILED, NOW)
-        status = self.results(STATUS)
-        dashboard = self.results(DASHBOARD)
-        self.assertEqual(set(status), {"J", "S"})
-        for tool in ("J", "S"):
-            self.assertEqual(set(status[tool]), {"at", "error", "stale", "last_run"})
-            for key in ("at", "error", "stale", "last_run"):
-                self.assertEqual(status[tool][key], dashboard[tool][key])
-
+class LastRunTest(ApiCase):
     def test_last_run_includes_running_and_empty_tool_is_null(self):
         succeed(JIRA)
         running = factories.make_run(JIRA, CollectRun.Kind.FULL, CollectRun.Status.RUNNING, NOW + timedelta(minutes=1))
-        status = self.results(STATUS, NOW + timedelta(minutes=2))
-        self.assertEqual(status["J"]["last_run"], {
+        results = self.results(DASHBOARD, NOW + timedelta(minutes=2))
+        self.assertEqual(results["J"]["last_run"], {
             "kind": "full", "status": "running", "started_at": int(running.started_at.timestamp() * 1000),
             "finished_at": None, "error": None,
         })
-        self.assertIsNone(status["S"]["last_run"])
+        self.assertIsNone(results["S"]["last_run"])
 
     def test_failed_error_is_one_short_line(self):
         factories.make_run(JIRA, INCREMENTAL, FAILED, NOW)
         CollectRun.objects.update(error="첫 줄 오류\n두 번째 줄 " + "x" * 500)
-        error = self.results(STATUS)["J"]["last_run"]["error"]
+        error = self.results(DASHBOARD)["J"]["last_run"]["error"]
         self.assertEqual(error, "첫 줄 오류")
 
 
@@ -171,7 +159,7 @@ class SecretTest(ApiCase):
         secrets = ("tok-secret-1", "mail-secret@example.com", "plan-secret-id")
         with self.settings(JIRA_API_TOKEN=secrets[0], JIRA_EMAIL=secrets[1], SMARTSHEET_TOKEN="sm-secret-2",
                            SMARTSHEET_PLAN_ID=secrets[2]):
-            for path in (DASHBOARD, STATUS):
+            for path in (DASHBOARD,):
                 body = self.get(path).content.decode()
                 for secret in (*secrets, "sm-secret-2"):
                     self.assertNotIn(secret, body)
