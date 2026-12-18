@@ -6,16 +6,30 @@ import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
 import { cx } from "../lib/cx";
-import { filterCounts, filterPersons, sortPersons, type PersonFilter, type SortColumn } from "../people/filter";
+import {
+  filterCounts,
+  filterPersons,
+  sortPersons,
+  toolColumns,
+  type PersonFilter,
+  type SortColumn,
+  type ToolChoice,
+} from "../people/filter";
 import { usePeriod } from "../period/usePeriod";
-import { ToolDot } from "./overview/ToolDot";
 import { PersonRow } from "./people/PersonRow";
+import { ToolHeads } from "./people/ToolHeads";
 import { usePeopleParams } from "./people/usePeopleParams";
 
 const FILTERS: [PersonFilter, string][] = [
   ["all", "전체"],
   ["idle", "미사용"],
   ["used", "사용"],
+];
+
+const TOOLS: [ToolChoice, string][] = [
+  ["both", "두 도구"],
+  ["j", "Jira"],
+  ["s", "Smartsheet"],
 ];
 
 const COLUMNS: { key: SortColumn; label: string }[] = [
@@ -37,7 +51,7 @@ function reasonOf(error: unknown) {
 export function PeoplePage() {
   const { from, to } = usePeriod();
   const dashboard = useDashboard({ from, to });
-  const { filter, query, sort, setFilter, setQuery, toggleSort } = usePeopleParams();
+  const { tool, filter, query, sort, setTool, setFilter, setQuery, toggleSort } = usePeopleParams();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const data = dashboard.data;
 
@@ -54,8 +68,10 @@ export function PeoplePage() {
     );
   }
 
-  const counts = filterCounts(data.persons);
-  const rows = sortPersons(filterPersons(data.persons, filter, query), sort);
+  const counts = filterCounts(data.persons, tool);
+  const rows = sortPersons(filterPersons(data.persons, filter, query, tool), sort);
+  const shown = toolColumns(tool);
+  const columns = COLUMNS.filter((column) => shown.includes(column.key));
   const allOpen = rows.length > 0 && rows.every((person) => expanded.has(personKey(person)));
 
   const toggle = (person: Person) =>
@@ -92,6 +108,13 @@ export function PeoplePage() {
             </SegmentedItem>
           ))}
         </SegmentedControl>
+        <SegmentedControl role="group" aria-label="도구">
+          {TOOLS.map(([key, label]) => (
+            <SegmentedItem key={key} pressed={tool === key} onClick={() => setTool(key)}>
+              {label}
+            </SegmentedItem>
+          ))}
+        </SegmentedControl>
         <input
           type="search"
           aria-label="이름 · 이메일 검색"
@@ -108,17 +131,9 @@ export function PeoplePage() {
         <TableRoot>
           <Table>
             <TableHead>
+              <ToolHeads tool={tool} />
               <TableRow>
-                <TableHeaderCell colSpan={3} className="border-t-2 border-t-jira">
-                  <ToolDot tool="jira" /> Jira
-                </TableHeaderCell>
-                <TableHeaderCell className="border-t-2 border-t-transparent" />
-                <TableHeaderCell colSpan={3} className="border-t-2 border-t-ss">
-                  <ToolDot tool="smartsheet" /> Smartsheet
-                </TableHeaderCell>
-              </TableRow>
-              <TableRow>
-                {COLUMNS.map((column) => (
+                {columns.map((column) => (
                   <TableHeaderCell
                     key={column.key}
                     aria-sort={ariaSort(column.key)}
@@ -139,7 +154,7 @@ export function PeoplePage() {
             <TableBody>
               {rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-8 text-center text-gray-500">
+                  <TableCell colSpan={columns.length} className="py-8 text-center text-gray-500">
                     해당 인원 없음
                   </TableCell>
                 </TableRow>
@@ -149,6 +164,7 @@ export function PeoplePage() {
                     key={personKey(person)}
                     person={person}
                     end={data.period.to}
+                    tool={tool}
                     open={expanded.has(personKey(person))}
                     onToggle={() => toggle(person)}
                   />

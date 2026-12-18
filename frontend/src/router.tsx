@@ -9,6 +9,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PasswordPage } from "./pages/PasswordPage";
 import { PeoplePage } from "./pages/PeoplePage";
+import { ProjectsPage } from "./pages/ProjectsPage";
 
 export const routes: RouteObject[] = [
   {
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: "/", element: <OverviewPage /> },
               { path: "/people", element: <PeoplePage /> },
+              { path: "/projects", element: <ProjectsPage /> },
               { path: "/activity", element: <ActivityPage /> },
               { path: "/criteria", element: <CriteriaPage /> },
               { path: "/accounts", element: <AccountsPage /> },

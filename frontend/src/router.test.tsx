@@ -12,6 +12,7 @@ describe("routes", () => {
     ["/password", "비밀번호 바꾸기"],
     ["/", "개요"],
     ["/people", "사람별 현황"],
+    ["/projects", "프로젝트별 현황"],
     ["/activity", "활용 현황"],
     ["/criteria", "판단 기준"],
   ])("%s renders its title", async (path, title) => {
@@ -47,12 +48,13 @@ describe("app shell", () => {
     expect(await within(bar).findByRole("button", { name: "kim" })).toBeInTheDocument();
   });
 
-  it("shows four tabs to an operator", async () => {
+  it("shows five tabs to an operator", async () => {
     renderApp("/");
     const tabs = await screen.findByRole("navigation", { name: "화면" });
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "개요",
       "사람별 현황",
+      "프로젝트별 현황",
       "활용 현황",
       "판단 기준",
     ]);

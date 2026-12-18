@@ -82,6 +82,7 @@ export interface TopUnit {
 }
 
 export interface QuietUnit {
+  id: string;
   name: string;
   last_day: string | null;
 }

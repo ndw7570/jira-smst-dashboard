@@ -2,6 +2,7 @@ import type { Person, PersonTool } from "../../api/dashboard";
 import { TableCell, TableRow } from "../../components/ui/Table";
 import { agoText, daysAgo, fmtNum } from "../../format";
 import { cx } from "../../lib/cx";
+import type { ToolChoice } from "../../people/filter";
 import { TOOL_NAME, type ToolKey } from "../overview/tools";
 
 const UNIT_LABEL: Record<ToolKey, string> = { jira: "Jira 스페이스", smartsheet: "Smartsheet 시트" };
@@ -51,19 +52,23 @@ function Units({ tool, kind }: { tool: PersonTool | null; kind: ToolKey }) {
 export function PersonRow({
   person,
   end,
+  tool,
   open,
   onToggle,
 }: {
   person: Person;
   end: string;
+  tool: ToolChoice;
   open: boolean;
   onToggle: () => void;
 }) {
   const detailId = `person-${person.email}`;
+  const showJira = tool !== "s";
+  const showSmartsheet = tool !== "j";
   return (
     <>
       <TableRow>
-        <ToolCells tool={person.j} end={end} />
+        {showJira ? <ToolCells tool={person.j} end={end} /> : null}
         <TableCell>
           <button
             type="button"
@@ -79,14 +84,14 @@ export function PersonRow({
             </span>
           </button>
         </TableCell>
-        <ToolCells tool={person.s} end={end} />
+        {showSmartsheet ? <ToolCells tool={person.s} end={end} /> : null}
       </TableRow>
       {open ? (
         <TableRow id={detailId}>
-          <TableCell colSpan={7} className="bg-gray-50 dark:bg-gray-950">
+          <TableCell colSpan={tool === "both" ? 7 : 4} className="bg-gray-50 dark:bg-gray-950">
             <div className="flex flex-col gap-4 whitespace-normal sm:flex-row">
-              <Units tool={person.j} kind="jira" />
-              <Units tool={person.s} kind="smartsheet" />
+              {showJira ? <Units tool={person.j} kind="jira" /> : null}
+              {showSmartsheet ? <Units tool={person.s} kind="smartsheet" /> : null}
             </div>
           </TableCell>
         </TableRow>

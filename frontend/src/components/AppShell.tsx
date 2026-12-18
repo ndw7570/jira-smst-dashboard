@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useDashboard } from "../api/dashboard";
 import { ApiError } from "../api/envelope";
@@ -5,6 +6,7 @@ import { useIsAdmin } from "../auth/useMe";
 import { PeriodControl } from "../period/PeriodControl";
 import { periodSearch, usePeriod, usePresetFollowsToday } from "../period/usePeriod";
 import { accountsTab, mainTabs, showsPeriod } from "../tabs";
+import { ownSearch, tabSearch, TabMemoryContext, type TabMemory } from "../tabMemory";
 import { UnitPanelProvider } from "../unit/UnitPanelProvider";
 import { TopBar } from "./TopBar";
 import { Button } from "./ui/Button";
@@ -42,31 +44,40 @@ export function AppShell() {
   const search = periodSearch(params);
   const tabs = isAdmin ? [...mainTabs, accountsTab] : mainTabs;
   const withPeriod = showsPeriod(pathname);
+  const [memory, setMemory] = useState<TabMemory>({});
+  const own = ownSearch(params);
+  const known = [...mainTabs, accountsTab].some((tab) => tab.to === pathname);
+  if (known && (memory[pathname] ?? "") !== own) setMemory({ ...memory, [pathname]: own });
 
   return (
-    <UnitPanelProvider>
-      <div className="min-h-screen">
-        <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <TopBar />
-            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-              <TabNavigation aria-label="화면" className="-mx-3">
-                {tabs.map((tab) => (
-                  <TabNavigationLink key={tab.to} to={{ pathname: tab.to, search }}>
-                    {tab.label}
-                  </TabNavigationLink>
-                ))}
-              </TabNavigation>
-              {withPeriod ? (
-                <div className="mb-2">
-                  <PeriodControl />
-                </div>
-              ) : null}
+    <TabMemoryContext.Provider value={memory}>
+      <UnitPanelProvider>
+        <div className="min-h-screen">
+          <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              <TopBar />
+              <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+                <TabNavigation aria-label="화면" className="-mx-3">
+                  {tabs.map((tab) => (
+                    <TabNavigationLink
+                      key={tab.to}
+                      to={{ pathname: tab.to, search: tabSearch(search, memory[tab.to]) }}
+                    >
+                      {tab.label}
+                    </TabNavigationLink>
+                  ))}
+                </TabNavigation>
+                {withPeriod ? (
+                  <div className="mb-2">
+                    <PeriodControl />
+                  </div>
+                ) : null}
+              </div>
             </div>
-          </div>
-        </header>
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{withPeriod ? <Main /> : <Outlet />}</main>
-      </div>
-    </UnitPanelProvider>
+          </header>
+          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{withPeriod ? <Main /> : <Outlet />}</main>
+        </div>
+      </UnitPanelProvider>
+    </TabMemoryContext.Provider>
   );
 }

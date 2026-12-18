@@ -1,6 +1,7 @@
 import type { Person, PersonTool } from "../api/dashboard";
 
 export type PersonFilter = "all" | "idle" | "used";
+export type ToolChoice = "both" | "j" | "s";
 export type SortColumn = "js" | "jl" | "jc" | "name" | "ss" | "sl" | "sc";
 export type SortDirection = "asc" | "desc";
 
@@ -13,6 +14,24 @@ export interface SortState {
 
 export function parseFilter(value: string | null): PersonFilter {
   return value === "idle" || value === "used" ? value : "all";
+}
+
+export function parseTool(value: string | null): ToolChoice {
+  return value === "j" || value === "s" ? value : "both";
+}
+
+const TOOL_COLUMNS: Record<ToolChoice, SortColumn[]> = {
+  both: SORT_COLUMNS,
+  j: ["js", "jl", "jc", "name"],
+  s: ["name", "ss", "sl", "sc"],
+};
+
+export function toolColumns(tool: ToolChoice): SortColumn[] {
+  return TOOL_COLUMNS[tool];
+}
+
+export function shownSort(sort: SortState | null, tool: ToolChoice): SortState | null {
+  return sort !== null && toolColumns(tool).includes(sort.column) ? sort : null;
 }
 
 export function parseSort(value: string | null): SortState | null {
@@ -32,27 +51,27 @@ export function nextSort(current: SortState | null, column: SortColumn): SortSta
   return current.direction === "asc" ? { column, direction: "desc" } : null;
 }
 
-function tools(person: Person): PersonTool[] {
-  return [person.j, person.s].filter((tool): tool is PersonTool => tool !== null);
+function tools(person: Person, choice: ToolChoice): PersonTool[] {
+  const chosen = choice === "j" ? [person.j] : choice === "s" ? [person.s] : [person.j, person.s];
+  return chosen.filter((tool): tool is PersonTool => tool !== null);
 }
 
-export function matchesFilter(person: Person, filter: PersonFilter): boolean {
+function matchesFilter(person: Person, filter: PersonFilter, choice: ToolChoice): boolean {
+  const accounts = tools(person, choice);
+  if (choice !== "both" && accounts.length === 0) return false;
   if (filter === "all") return true;
-  return tools(person).some((tool) => tool.used === (filter === "used"));
+  return accounts.some((tool) => tool.used === (filter === "used"));
 }
 
-export function filterCounts(persons: Person[]): Record<PersonFilter, number> {
-  return {
-    all: persons.length,
-    idle: persons.filter((person) => matchesFilter(person, "idle")).length,
-    used: persons.filter((person) => matchesFilter(person, "used")).length,
-  };
+export function filterCounts(persons: Person[], choice: ToolChoice = "both"): Record<PersonFilter, number> {
+  const count = (filter: PersonFilter) => persons.filter((person) => matchesFilter(person, filter, choice)).length;
+  return { all: count("all"), idle: count("idle"), used: count("used") };
 }
 
-export function filterPersons(persons: Person[], filter: PersonFilter, query: string): Person[] {
+export function filterPersons(persons: Person[], filter: PersonFilter, query: string, choice: ToolChoice = "both"): Person[] {
   const needle = query.trim().toLowerCase();
   return persons.filter((person) => {
-    if (!matchesFilter(person, filter)) return false;
+    if (!matchesFilter(person, filter, choice)) return false;
     if (needle === "") return true;
     return person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle);
   });

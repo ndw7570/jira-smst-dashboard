@@ -29,7 +29,11 @@ const persons: Person[] = [
 ];
 
 function open(search = "") {
-  serveDashboard((period) => buildDashboard(period, { persons }));
+  serveDashboard((period) => {
+    const base = buildDashboard(period, { persons });
+    const jira = base.tools.jira === null ? null : { ...base.tools.jira, accounts: 2, used: 1, unused: 1 };
+    return { ...base, persons, tools: { ...base.tools, jira } };
+  });
   return renderApp(`/people?${PERIOD}${search}`);
 }
 
@@ -153,5 +157,68 @@ describe("people expand", () => {
     await waitFor(() => expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(2));
     await userEvent.click(screen.getByRole("button", { name: "모두 접기" }));
     expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
+  });
+});
+
+describe("people tool choice", () => {
+  const tools = () => screen.getByRole("group", { name: "도구" });
+
+  it("starts on 두 도구 next to the filters", async () => {
+    open();
+    await table();
+    const group = tools();
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "두 도구",
+      "Jira",
+      "Smartsheet",
+    ]);
+    expect(within(group).getByRole("button", { name: "두 도구" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("Jira: tool=j, no Smartsheet columns, no 계정 없음 rows, 미사용 = the Jira card", async () => {
+    const router = open();
+    await table();
+    await userEvent.click(within(tools()).getByRole("button", { name: "Jira" }));
+    expect(router.state.location.search).toContain("tool=j");
+    expect(screen.queryByRole("columnheader", { name: /활동 행/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Smartsheet/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /활동 티켓/ })).toBeInTheDocument();
+    expect(screen.queryByText("계정 없음")).not.toBeInTheDocument();
+    expect(bodyNames()).toEqual(["다람", "가람"]);
+    expect(screen.getByRole("button", { name: "전체 2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "미사용 1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "사용 1" })).toBeInTheDocument();
+    await userEvent.click(within(tools()).getByRole("button", { name: "두 도구" }));
+    expect(router.state.location.search).not.toContain("tool=");
+  });
+
+  it("keeps the choice when opened again and shows only that tool in the expanded row", async () => {
+    open("&tool=s");
+    await table();
+    expect(within(tools()).getByRole("button", { name: "Smartsheet" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("columnheader", { name: /활동 티켓/ })).not.toBeInTheDocument();
+    expect(bodyNames()).toEqual(["가람", "나람"]);
+    await userEvent.click(screen.getByRole("button", { name: /가람/ }));
+    expect(screen.getByText("Smartsheet 시트")).toBeInTheDocument();
+    expect(screen.queryByText("Jira 스페이스")).not.toBeInTheDocument();
+  });
+
+  it("keeps filter and search but drops a sort on the hidden tool", async () => {
+    const router = open("&f=idle&q=람&sort=sc:asc");
+    await table();
+    await userEvent.click(within(tools()).getByRole("button", { name: "Jira" }));
+    const search = router.state.location.search;
+    expect(search).toContain("f=idle");
+    expect(search).toContain("q=");
+    expect(search).not.toContain("sort=");
+    expect(bodyNames()).toEqual(["가람"]);
+  });
+
+  it("keeps a sort on a column that stays", async () => {
+    const router = open("&sort=jc:desc");
+    await table();
+    await userEvent.click(within(tools()).getByRole("button", { name: "Jira" }));
+    expect(router.state.location.search).toContain("sort=jc%3Adesc");
+    expect(screen.getByRole("columnheader", { name: /활동 티켓/ })).toHaveAttribute("aria-sort", "descending");
   });
 });

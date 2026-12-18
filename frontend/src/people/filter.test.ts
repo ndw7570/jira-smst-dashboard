@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Person, PersonTool } from "../api/dashboard";
-import { filterCounts, filterPersons, formatSort, nextSort, parseFilter, parseSort, sortPersons } from "./filter";
+import {
+  filterCounts,
+  filterPersons,
+  formatSort,
+  nextSort,
+  parseFilter,
+  parseSort,
+  parseTool,
+  shownSort,
+  sortPersons,
+  toolColumns,
+} from "./filter";
 
 const tool = (used: boolean, last: string | null, count: number): PersonTool => ({ used, last, count, units: [] });
 const person = (name: string, j: PersonTool | null, s: PersonTool | null): Person => ({
@@ -70,5 +81,32 @@ describe("sortPersons", () => {
     const copy = [...rows];
     sortPersons(rows, { column: "name", direction: "asc" });
     expect(rows).toEqual(copy);
+  });
+});
+
+describe("tool choice", () => {
+  it("reads j and s from the URL and falls back to both", () => {
+    expect(parseTool("j")).toBe("j");
+    expect(parseTool("s")).toBe("s");
+    expect(parseTool(null)).toBe("both");
+    expect(parseTool("x")).toBe("both");
+  });
+
+  it("keeps only people with an account in the chosen tool and counts by that tool", () => {
+    expect(filterCounts(rows, "j")).toEqual({ all: 3, idle: 1, used: 2 });
+    expect(filterCounts(rows, "s")).toEqual({ all: 3, idle: 1, used: 2 });
+    expect(names(filterPersons(rows, "all", "", "j"))).toEqual(["다", "가", "라"]);
+    expect(names(filterPersons(rows, "idle", "", "j"))).toEqual(["가"]);
+    expect(names(filterPersons(rows, "used", "", "s"))).toEqual(["가", "라"]);
+    expect(names(filterPersons(rows, "idle", "", "both"))).toEqual(["가", "나"]);
+  });
+
+  it("shows only the chosen tool's columns and drops a sort on a hidden column", () => {
+    expect(toolColumns("both")).toEqual(["js", "jl", "jc", "name", "ss", "sl", "sc"]);
+    expect(toolColumns("j")).toEqual(["js", "jl", "jc", "name"]);
+    expect(toolColumns("s")).toEqual(["name", "ss", "sl", "sc"]);
+    expect(shownSort({ column: "sc", direction: "asc" }, "j")).toBeNull();
+    expect(shownSort({ column: "name", direction: "asc" }, "j")).toEqual({ column: "name", direction: "asc" });
+    expect(shownSort({ column: "jc", direction: "desc" }, "both")).toEqual({ column: "jc", direction: "desc" });
   });
 });

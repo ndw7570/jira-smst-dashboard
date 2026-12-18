@@ -88,7 +88,7 @@ describe("pdf contents", () => {
     expect(requests.every((asked) => asked.from === "2026-11-01" && asked.to === "2026-11-10")).toBe(true);
     const [shot] = pdf.shots;
     expect(shot.text).toContain("2026.11.01 - 2026.11.10 (10일)");
-    for (const heading of ["개요", "사람별 현황", "활용 현황", "판단 기준"]) expect(shot.text).toContain(heading);
+    for (const heading of ["개요", "사람별 현황", "프로젝트별 현황", "활용 현황", "판단 기준"]) expect(shot.text).toContain(heading);
     expect(shot.text).toContain("사용자 01");
     expect(shot.charts).toBeGreaterThanOrEqual(2);
     expect(shot.theme).toBe("light");
@@ -104,6 +104,7 @@ describe("pdf contents", () => {
     expect(shot.text).toContain("활용 현황");
     expect(shot.text).toContain("판단 기준");
     expect(shot.text).not.toContain("사람별 현황");
+    expect(shot.text).not.toContain("프로젝트별 현황");
     expect(shot.text).not.toMatch(/사용자 \d\d/);
     expect(shot.text).not.toContain("example.test");
     expect(shot.text).not.toMatch(/user\d\d/);
@@ -116,6 +117,31 @@ describe("pdf contents", () => {
     const [shot] = pdf.shots;
     expect(shot.text).toContain("사용자 02");
     expect(shot.text).not.toContain("사용자 01");
+  });
+
+  it("full follows the projects tool and filter from that tab", async () => {
+    serveDashboard();
+    renderApp(`/projects?${PAST}&tool=s&f=quiet`);
+    await screen.findByRole("table", { name: "프로젝트별 현황" });
+    await save("전체");
+    const section = pdf.shots[0].text.split("프로젝트별 현황")[1].split("활용 현황")[0];
+    expect(section).toContain("Smartsheet");
+    expect(section).toContain("시트 나");
+    expect(section).not.toContain("시트 가");
+  });
+
+  it("full keeps the people tool from the people tab", async () => {
+    serveDashboard();
+    const router = renderApp(`/people?${PAST}&tool=s`);
+    await screen.findByRole("heading", { name: "사람별 현황" });
+    await userEvent.click(screen.getByRole("link", { name: "활용 현황" }));
+    await screen.findByRole("heading", { name: "활용 현황" });
+    expect(router.state.location.search).not.toContain("tool");
+    await save("전체");
+    const section = pdf.shots[0].text.split("사람별 현황")[1].split("프로젝트별 현황")[0];
+    expect(section).toContain("사용자 01");
+    expect(section).not.toContain("사용자 02");
+    expect(section).not.toContain("활동 티켓");
   });
 
   it("uses the changed period right away without a second period", async () => {
