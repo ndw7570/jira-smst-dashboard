@@ -29,8 +29,11 @@ def walk(nodes):
         yield from walk(node["children"])
 
 
-def node(node_id, name, value, last_days, children=()):
-    return {"id": node_id, "name": name, "value": value, "last_days": last_days, "children": list(children)}
+def node(node_id, name, value, people, last_days, children=()):
+    return {
+        "id": node_id, "name": name, "value": value, "people": people, "last_days": last_days,
+        "children": list(children),
+    }
 
 
 @override_settings(ACTIVITY_BACKFILL_DAYS=30)
@@ -81,16 +84,16 @@ class JiraTableTests(TestCase):
             {"key": "project", "total": 2, "active": 1},
             {"key": "ticket", "total": None, "active": 2},
         ])
-        self.assertEqual(result["tree"], [node(f"j:{ALPHA}", "Alpha", 2, 0, [
-            node(f"j:{ALPHA}:done", "완료", 1, None),
-            node(f"j:{ALPHA}:indeterminate", "진행 중", 1, None),
+        self.assertEqual(result["tree"], [node(f"j:{ALPHA}", "Alpha", 2, 3, 0, [
+            node(f"j:{ALPHA}:done", "완료", 1, 2, None),
+            node(f"j:{ALPHA}:indeterminate", "진행 중", 1, 1, None),
         ])])
         self.assertEqual(result["daily"], [
             {"day": "2026-12-11", "value": 0}, {"day": "2026-12-12", "value": 0}, {"day": "2026-12-13", "value": 0},
             {"day": "2026-12-14", "value": 0}, {"day": "2026-12-15", "value": 1}, {"day": "2026-12-16", "value": 1},
             {"day": "2026-12-17", "value": 1},
         ])
-        self.assertEqual(result["top"], [{"name": "Alpha", "value": 2}])
+        self.assertEqual(result["top"], [{"id": f"j:{ALPHA}", "name": "Alpha", "value": 2}])
         self.assertEqual(result["quiet"], [{"name": "Beta", "last_day": None}])
 
     def test_case_2_past_period(self):
@@ -140,7 +143,9 @@ class JiraTableTests(TestCase):
         make_activity("jira", "A", date(2026, 12, 5), 3, ALPHA)
         make_activity("jira", "C", date(2026, 12, 15), 3, BETA)
         result, facts = summarize_tool("jira", Period(date(2026, 12, 1), TODAY, TODAY))
-        self.assertEqual(result["top"], [{"name": "Alpha", "value": 2}, {"name": "Beta", "value": 1}])
+        self.assertEqual(result["top"], [
+            {"id": f"j:{ALPHA}", "name": "Alpha", "value": 2}, {"id": f"j:{BETA}", "name": "Beta", "value": 1},
+        ])
         self.assertEqual([(n["id"], n["value"]) for n in result["tree"]], [(f"j:{ALPHA}", 2), (f"j:{BETA}", 1)])
         self.assertEqual(facts.units_by_key["A"], {ALPHA: 1, BETA: 1})
         self.assertEqual(result["levels"][0], {"key": "space", "total": 2, "active": 2})
@@ -151,7 +156,7 @@ class JiraTableTests(TestCase):
         make_activity("jira", "A", date(2026, 12, 15), 3, ALPHA)
         result, _ = summarize_tool("jira", LAST_7)
         self.assertEqual(result["quiet"], [])
-        self.assertEqual(result["top"], [{"name": "Alpha", "value": 3}])
+        self.assertEqual(result["top"], [{"id": f"j:{ALPHA}", "name": "Alpha", "value": 3}])
         self.assertEqual(result["levels"][0], {"key": "space", "total": 2, "active": 1})
 
     def test_deleted_unit(self):
@@ -160,7 +165,7 @@ class JiraTableTests(TestCase):
         result, _ = summarize_tool("jira", LAST_7)
         self.assertEqual(result["items"], 3)
         self.assertIn(("j:103", "Gone (삭제됨)", 1), [(n["id"], n["name"], n["value"]) for n in result["tree"]])
-        self.assertIn({"name": "Gone (삭제됨)", "value": 1}, result["top"])
+        self.assertIn({"id": "j:103", "name": "Gone (삭제됨)", "value": 1}, result["top"])
         self.assertEqual(result["levels"][0], {"key": "space", "total": 2, "active": 1})
         self.assertEqual(result["levels"][1], {"key": "project", "total": 2, "active": 1})
         self.assertNotIn("Gone (삭제됨)", [q["name"] for q in result["quiet"]])
@@ -181,8 +186,9 @@ class JiraTableTests(TestCase):
             self.assertEqual(keys, sorted(keys))
         self.assertEqual([n["name"] for n in result["tree"]], ["Gamma", "Alpha", "Beta"])
         self.assertEqual([n["last_days"] for n in result["tree"]], [5, 0, 4])
+        self.assertEqual([n["people"] for n in result["tree"]], [1, 3, 1])
         self.assertTrue(all(c["last_days"] is None for n in result["tree"] for c in n["children"]))
-        self.assertEqual(result["tree"][0]["children"], [node("j:104:other", "기타", 4, None)])
+        self.assertEqual(result["tree"][0]["children"], [node("j:104:other", "기타", 4, 1, None)])
 
     def test_daily_counts_distinct_items(self):
         make_activity("jira", "C", date(2026, 12, 16), T2, ALPHA)
@@ -197,8 +203,8 @@ class JiraTableTests(TestCase):
             make_activity("jira", "A", date(2026, 12, 14), 300 + n, 200 + n)
         result, _ = summarize_tool("jira", LAST_7)
         self.assertEqual(len(result["top"]), 10)
-        self.assertEqual(result["top"][0], {"name": "Alpha", "value": 2})
-        self.assertEqual(result["top"][1], {"name": "P00", "value": 1})
+        self.assertEqual(result["top"][0], {"id": f"j:{ALPHA}", "name": "Alpha", "value": 2})
+        self.assertEqual(result["top"][1], {"id": "j:200", "name": "P00", "value": 1})
 
     def test_quiet_order(self):
         make_project("ECHO", "Echo", project_id=105)
@@ -244,14 +250,15 @@ class SmartsheetTableTests(TestCase):
             {"key": "row", "total": None, "active": 4},
         ])
         self.assertEqual(result["tree"], [
-            node("w:1", "개발", 2, 1, [node("s:11", "S1", 2, 1, [
-                node("s:11:done", "완료", 1, None), node("s:11:prog", "진행", 1, None),
+            node("w:1", "개발", 2, 2, 1, [node("s:11", "S1", 2, 2, 1, [
+                node("s:11:done", "완료", 1, 2, None), node("s:11:prog", "진행", 1, 1, None),
             ])]),
-            node("w:other", "기타", 1, 0, [node("s:13", "S3", 1, 0, [node("s:13:hold", "보류", 1, None)])]),
-            node("w:2", "운영", 1, 0, [node("s:12", "S2", 1, 0, [node("s:12:other", "기타", 1, None)])]),
+            node("w:other", "기타", 1, 1, 0, [node("s:13", "S3", 1, 1, 0, [node("s:13:hold", "보류", 1, 1, None)])]),
+            node("w:2", "운영", 1, 1, 0, [node("s:12", "S2", 1, 1, 0, [node("s:12:other", "기타", 1, 1, None)])]),
         ])
         self.assertEqual(result["top"], [
-            {"name": "S1", "value": 2}, {"name": "S2", "value": 1}, {"name": "S3", "value": 1},
+            {"id": "s:11", "name": "S1", "value": 2}, {"id": "s:12", "name": "S2", "value": 1},
+            {"id": "s:13", "name": "S3", "value": 1},
         ])
         self.assertEqual(result["quiet"], [{"name": "S4", "last_day": None}])
         self.assertEqual([d["value"] for d in result["daily"]], [0, 0, 0, 0, 1, 2, 2])
@@ -270,7 +277,7 @@ class SmartsheetTableTests(TestCase):
         self.assertEqual(result["items"], 5)
         dev_node = next(n for n in result["tree"] if n["id"] == "w:1")
         self.assertIn("S5 (삭제됨)", [c["name"] for c in dev_node["children"]])
-        self.assertIn({"name": "S5 (삭제됨)", "value": 1}, result["top"])
+        self.assertIn({"id": "s:15", "name": "S5 (삭제됨)", "value": 1}, result["top"])
         self.assertEqual(result["levels"][1], {"key": "sheet", "total": 3, "active": 2})
         other = next(n for n in result["tree"] if n["id"] == "w:other")
         self.assertEqual(other["name"], "기타")

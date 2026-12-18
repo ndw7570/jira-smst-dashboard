@@ -1,5 +1,5 @@
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -29,6 +29,8 @@ class ToolFacts:
     units_by_key: dict[str, dict[int, int]]
     item_units: dict[int, int]
     unit_names: dict[int, str]
+    node_items: dict[str, set[int]] = field(default_factory=dict)
+    item_last_by_key: dict[str, dict[int, date]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -98,15 +100,20 @@ def last_days_by(tool: str, end: date, field: str) -> dict:
     )
 
 
-def grow_tree(paths: dict[int, list[tuple[str, str, bool]]], item_last: dict[int, date], end: date) -> list[dict]:
+def grow_tree(
+    paths: dict[int, list[tuple[str, str, bool]]], item_last: dict[int, date], item_users: dict[int, set[str]],
+    end: date,
+) -> list[dict]:
     root: dict = {}
     for item, path in paths.items():
         level = root
         for node_id, name, dated in path:
             node = level.setdefault(
-                node_id, {"name": name, "items": set(), "last": item_last[item], "dated": dated, "kids": {}},
+                node_id,
+                {"name": name, "items": set(), "users": set(), "last": item_last[item], "dated": dated, "kids": {}},
             )
             node["items"].add(item)
+            node["users"] |= item_users[item]
             node["last"] = max(node["last"], item_last[item])
             level = node["kids"]
     return finish_tree(root, end)
@@ -118,6 +125,7 @@ def finish_tree(level: dict, end: date) -> list[dict]:
             "id": node_id,
             "name": node["name"],
             "value": len(node["items"]),
+            "people": len(node["users"]),
             "last_days": (end - node["last"]).days if node["dated"] else None,
             "children": finish_tree(node["kids"], end),
         }
@@ -156,11 +164,15 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
     item_unit: dict[int, int] = {}
     item_last: dict[int, date] = {}
     items_by_key: dict[str, set[int]] = defaultdict(set)
+    item_users: dict[int, set[str]] = defaultdict(set)
+    item_last_by_key: dict[str, dict[int, date]] = defaultdict(dict)
     day_items: dict[date, set[int]] = defaultdict(set)
     for user_key, unit_id, item_id, day in rows:
         item_unit[item_id] = unit_id
         item_last[item_id] = day
         items_by_key[user_key].add(item_id)
+        item_users[item_id].add(user_key)
+        item_last_by_key[user_key][item_id] = day
         day_items[day].add(item_id)
     for unit_id in set(item_unit.values()) - units.keys():
         units[unit_id] = missing_unit(tool, unit_id)
@@ -172,16 +184,19 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
     }
 
     paths = {}
+    node_items: dict[str, set[int]] = defaultdict(set)
     for item, unit_id in item_unit.items():
         unit = units[unit_id]
         state = states.get(item, "other")
         path = [(unit.node_id, unit.name, True), (f"{unit.node_id}:{state}", state_names[state], False)]
         paths[item] = [(*unit.group, True), *path] if unit.group else path
-    tree = grow_tree(paths, item_last, p.end)
+        for node_id, _, _ in paths[item]:
+            node_items[node_id].add(item)
+    tree = grow_tree(paths, item_last, item_users, p.end)
 
     unit_values = Counter(item_unit.values())
     period_units = {unit_id for _, unit_id, _, _ in rows}
-    top = sorted(({"name": units[u].name, "value": v} for u, v in unit_values.items()),
+    top = sorted(({"id": units[u].node_id, "name": units[u].name, "value": v} for u, v in unit_values.items()),
                  key=lambda t: (-t["value"], t["name"]))[:TOP_SIZE]
     active_units = [units[u] for u in unit_values if units[u].alive]
     quiet = sorted(
@@ -235,5 +250,7 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         units_by_key=units_by_key,
         item_units=item_unit,
         unit_names={unit_id: units[unit_id].name for unit_id in unit_values},
+        node_items=dict(node_items),
+        item_last_by_key=dict(item_last_by_key),
     )
     return result, facts

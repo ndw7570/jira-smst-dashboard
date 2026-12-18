@@ -1,0 +1,30 @@
+from drf_spectacular.utils import inline_serializer
+from rest_framework import serializers
+
+UnitResponse = inline_serializer("UsageUnit", {
+    "id": serializers.CharField(),
+    "name": serializers.CharField(),
+    "tool": serializers.ChoiceField(choices=["jira", "smartsheet"]),
+    "kind": serializers.ChoiceField(choices=["space", "workspace", "sheet"]),
+    "parent": inline_serializer("UsageUnitParent", {
+        "id": serializers.CharField(),
+        "name": serializers.CharField(),
+    }, allow_null=True),
+    "period": inline_serializer("UsageUnitPeriod", {
+        "from": serializers.DateField(),
+        "to": serializers.DateField(),
+        "days": serializers.IntegerField(),
+    }),
+    "items": serializers.IntegerField(),
+    "people": serializers.IntegerField(),
+    "last_days": serializers.IntegerField(allow_null=True),
+    "persons": inline_serializer("UsageUnitPerson", {
+        "name": serializers.CharField(),
+        "email": serializers.CharField(),
+        "count": serializers.IntegerField(),
+        "last": serializers.DateField(),
+        "listed": serializers.BooleanField(),
+    }, many=True),
+    "outsiders": serializers.IntegerField(),
+    "children": serializers.JSONField(),
+})
