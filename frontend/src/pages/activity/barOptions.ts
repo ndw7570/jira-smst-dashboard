@@ -1,5 +1,5 @@
-import type { DayValue, NameValue } from "../../api/dashboard";
-import { CHART_COLORS, echarts, type ChartOption } from "../../charts/echarts";
+import type { DayValue } from "../../api/dashboard";
+import { CHART_COLORS, type ChartOption } from "../../charts/echarts";
 import type { Theme } from "../../theme";
 import type { ToolKey } from "../overview/tools";
 
@@ -16,36 +16,6 @@ function tooltipValue(params: unknown): { name: string; value: number } {
     value: number;
   };
   return { name: first.name, value: first.value };
-}
-
-export function topOption(tool: ToolKey, top: NameValue[], theme: Theme): ChartOption {
-  const colors = CHART_COLORS[theme];
-  return {
-    grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
-    tooltip: {
-      trigger: "axis",
-      axisPointer: { type: "shadow" },
-      formatter: (params) => {
-        const { name, value } = tooltipValue(params);
-        return `${echarts.format.encodeHTML(name)} · 활동 ${value}`;
-      },
-    },
-    xAxis: { type: "value", minInterval: 1 },
-    yAxis: {
-      type: "category",
-      inverse: true,
-      data: top.map((item) => item.name),
-      axisLabel: { width: 120, overflow: "truncate", color: colors.text },
-    },
-    series: [
-      {
-        type: "bar",
-        data: top.map((item) => item.value),
-        itemStyle: { color: colors[TOOL_COLOR[tool]] },
-        label: { show: true, position: "right", color: colors.text },
-      },
-    ],
-  };
 }
 
 export function dailyOption(tool: ToolKey, daily: DayValue[], theme: Theme): ChartOption {

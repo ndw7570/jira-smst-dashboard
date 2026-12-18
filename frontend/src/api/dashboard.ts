@@ -37,6 +37,7 @@ export interface TreeNode {
   id: string;
   name: string;
   value: number;
+  people: number;
   last_days: number | null;
   children: TreeNode[];
 }
@@ -74,7 +75,8 @@ export interface DayValue {
   value: number;
 }
 
-export interface NameValue {
+export interface TopUnit {
+  id: string;
   name: string;
   value: number;
 }
@@ -95,7 +97,7 @@ export interface Tool {
   levels: Level[];
   tree: TreeNode[];
   daily: DayValue[];
-  top: NameValue[];
+  top: TopUnit[];
   quiet: QuietUnit[];
   reclaim: Reclaim;
   history_from: string | null;

@@ -99,23 +99,21 @@ describe("overview #3 items card", () => {
 });
 
 describe("overview #4 treemaps", () => {
-  it("shows the heads, legend, tiles and the footer line", async () => {
+  it("shows the heads, legend with the size key, and tiles without a how-to line", async () => {
     open();
     const jira = await region("Jira 트리맵");
     expect(jira).toHaveTextContent("스페이스 = 프로젝트 › 티켓");
-    expect(jira).toHaveTextContent("최근 활동7일 내8~14일15일 이상");
+    expect(jira).toHaveTextContent("최근 활동7일 내8~14일15일 이상· 크기 = 활동 티켓 수");
     expect(jira).toHaveTextContent("스페이스6활동 4");
     expect(jira).toHaveTextContent("프로젝트6활동 4");
     expect(jira).toHaveTextContent("티켓40활동");
-    expect(jira).toHaveTextContent(
-      "클릭: 하위 이동 · 하단 경로: 상위 이동 · 크기: 활동 티켓 수 · 활동 없는 스페이스 1개 제외",
-    );
+    expect(jira).not.toHaveTextContent("클릭");
     const ss = await region("Smartsheet 트리맵");
     expect(ss).toHaveTextContent("워크스페이스 › 시트 › 행");
+    expect(ss).toHaveTextContent("· 크기 = 활동 행 수");
     expect(ss).toHaveTextContent("워크스페이스3활동 2");
     expect(ss).toHaveTextContent("시트9활동 5");
     expect(ss).toHaveTextContent("행60활동");
-    expect(ss).toHaveTextContent("크기: 활동 행 수 · 활동 없는 시트 1개 제외");
   });
 
   it("draws the drill-down treemap with the recency colours", async () => {
@@ -130,24 +128,47 @@ describe("overview #4 treemaps", () => {
     expect(series.data.map((node) => node.itemStyle.color)).toEqual([CHART_COLORS.light.jira3, CHART_COLORS.light.jira]);
   });
 
-  it("opens 표로 보기 from the keyboard", async () => {
+  it("always shows the first-level table with 참여자, a › and the quiet note", async () => {
     open();
     const jira = await region("Jira 트리맵");
-    const toggle = within(jira).getByRole("button", { name: "표로 보기" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    toggle.focus();
-    await userEvent.keyboard("{Enter}");
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    const table = within(jira).getByRole("table");
-    const rows = within(table).getAllByRole("row").map((row) => row.textContent);
-    expect(rows).toEqual(["단위활동 건수최근 활동", "스페이스 가25오늘", "스페이스 나159일 전"]);
+    const rows = within(within(jira).getByRole("table")).getAllByRole("row").map((row) => row.textContent);
+    expect(rows).toEqual(["스페이스참여자활동 건수최근 활동", "스페이스 가4명25오늘›", "스페이스 나2명159일 전›"]);
+    expect(jira).toHaveTextContent("활동 없는 스페이스 1개는 빠짐");
+    expect(within(jira).queryByRole("button")).not.toBeInTheDocument();
     const ss = await region("Smartsheet 트리맵");
-    await userEvent.click(within(ss).getByRole("button", { name: "표로 보기" }));
     expect(within(within(ss).getByRole("table")).getAllByRole("row").map((row) => row.textContent)).toEqual([
-      "단위활동 건수최근 활동",
-      "워크스페이스 가601일 전",
-      "워크스페이스 가 › 시트 가601일 전",
+      "워크스페이스참여자활동 건수최근 활동",
+      "워크스페이스 가5명601일 전›",
     ]);
+    expect(ss).toHaveTextContent("활동 없는 시트 1개는 빠짐");
+  });
+
+  it("cuts the table to 5 rows with 전체 보기 (7) and 접기", async () => {
+    const tree = Array.from({ length: 7 }, (_, index) => ({
+      id: `j:${index + 1}`,
+      name: `스페이스 ${index + 1}`,
+      value: 70 - index,
+      people: 1,
+      last_days: 0,
+      children: [],
+    }));
+    open((period) =>
+      buildDashboard(period, {
+        tools: { jira: jiraTool(period, { tree, quiet: [] }), smartsheet: smartsheetTool(period) },
+      }),
+    );
+    const jira = await region("Jira 트리맵");
+    const table = within(jira).getByRole("table");
+    expect(within(table).getAllByRole("row")).toHaveLength(6);
+    expect(jira).not.toHaveTextContent("활동 없는");
+    const more = within(jira).getByRole("button", { name: "전체 보기 (7)" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(more);
+    expect(within(table).getAllByRole("row")).toHaveLength(8);
+    expect(more).toHaveAccessibleName("접기");
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(more);
+    expect(within(table).getAllByRole("row")).toHaveLength(6);
   });
 
   it("says 해당 데이터 없음 for an empty tree", async () => {
@@ -234,7 +255,7 @@ describe("overview #6 reclaim detail", () => {
     expect(ssAdded).toHaveTextContent("없음");
   });
 
-  it("shows 5 rows and 모두 보기 for the rest", async () => {
+  it("shows 5 rows and 전체 보기 (n) / 접기 for the rest", async () => {
     const many = Array.from({ length: 7 }, (_, index) => removed(`사용자 ${20 + index}`, {}));
     open((period) =>
       buildDashboard(period, {
@@ -247,9 +268,10 @@ describe("overview #6 reclaim detail", () => {
     const jira = within(await region("계정 회수 상세")).getByRole("region", { name: "Jira 회수" });
     const [reclaimed] = within(jira).getAllByRole("table");
     expect(within(reclaimed).getAllByRole("row")).toHaveLength(6);
-    const more = within(jira).getByRole("button", { name: "모두 보기" });
+    const more = within(jira).getByRole("button", { name: "전체 보기 (7)" });
     await userEvent.click(more);
     expect(within(reclaimed).getAllByRole("row")).toHaveLength(8);
+    expect(more).toHaveAccessibleName("접기");
     expect(more).toHaveAttribute("aria-expanded", "true");
   });
 

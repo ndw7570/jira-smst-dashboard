@@ -5,14 +5,14 @@ import { treemapOption, type TreemapDatum } from "./treemapOption";
 
 const light = CHART_COLORS.light;
 
-const leaf = (id: string, name: string, value: number): TreeNode => ({ id, name, value, last_days: null, children: [] });
+const leaf = (id: string, name: string, value: number): TreeNode => ({ id, name, value, people: 1, last_days: null, children: [] });
 
 const jiraTree: TreeNode[] = [
-  { id: "j:1", name: "가", value: 9, last_days: 0, children: [leaf("j:1:new", "할 일", 3), leaf("j:1:done", "완료", 6)] },
-  { id: "j:2", name: "나", value: 8, last_days: 7, children: [leaf("j:2:indeterminate", "진행 중", 8)] },
-  { id: "j:3", name: "다", value: 7, last_days: 8, children: [leaf("j:3:other", "기타", 7)] },
-  { id: "j:4", name: "<b>라</b>", value: 6, last_days: 14, children: [leaf("j:4:done", "완료", 6)] },
-  { id: "j:5", name: "마", value: 5, last_days: 15, children: [leaf("j:5:done", "완료", 5)] },
+  { id: "j:1", name: "가", value: 9, people: 3, last_days: 0, children: [leaf("j:1:new", "할 일", 3), leaf("j:1:done", "완료", 6)] },
+  { id: "j:2", name: "나", value: 8, people: 2, last_days: 7, children: [leaf("j:2:indeterminate", "진행 중", 8)] },
+  { id: "j:3", name: "다", value: 7, people: 2, last_days: 8, children: [leaf("j:3:other", "기타", 7)] },
+  { id: "j:4", name: "<b>라</b>", value: 6, people: 1, last_days: 14, children: [leaf("j:4:done", "완료", 6)] },
+  { id: "j:5", name: "마", value: 5, people: 1, last_days: 15, children: [leaf("j:5:done", "완료", 5)] },
 ];
 
 const ssTree: TreeNode[] = [
@@ -20,12 +20,14 @@ const ssTree: TreeNode[] = [
     id: "w:1",
     name: "워크스페이스 가",
     value: 5,
+    people: 2,
     last_days: 2,
     children: [
       {
         id: "s:1",
         name: "시트 가",
         value: 5,
+        people: 2,
         last_days: 20,
         children: [leaf("s:1:todo", "할 일", 1), leaf("s:1:prog", "진행", 1), leaf("s:1:done", "완료", 1), leaf("s:1:hold", "보류", 1), leaf("s:1:other", "기타", 1)],
       },
@@ -81,16 +83,18 @@ describe("treemapOption", () => {
     expect(data[4].itemStyle.color).toBe(dark.jira1);
   });
 
-  it("writes the tooltip as name · 활동 티켓 n · 최근 활동 and escapes names", () => {
+  it("writes the tooltip as name · 활동 티켓 n · 참여자 n명 · 최근 활동 and escapes names", () => {
     const option = treemapOption("jira", jiraTree, "light");
     const tooltip = option.tooltip as { formatter: (params: unknown) => string };
     const data = seriesOf(option).data;
-    expect(tooltip.formatter({ name: data[0].name, value: 9, data: data[0] })).toBe("가 · 활동 티켓 9 · 최근 활동 오늘");
+    expect(tooltip.formatter({ name: data[0].name, value: 9, data: data[0] })).toBe("가 · 활동 티켓 9 · 참여자 3명 · 최근 활동 오늘");
     expect(tooltip.formatter({ name: data[3].name, value: 6, data: data[3] })).toBe(
-      "&lt;b&gt;라&lt;/b&gt; · 활동 티켓 6 · 최근 활동 14일 전",
+      "&lt;b&gt;라&lt;/b&gt; · 활동 티켓 6 · 참여자 1명 · 최근 활동 14일 전",
     );
-    expect(tooltip.formatter({ name: "완료", value: 6, data: data[0].children[1] })).toBe("완료 · 활동 티켓 6");
+    expect(tooltip.formatter({ name: "완료", value: 6, data: data[0].children[1] })).toBe("완료 · 활동 티켓 6 · 참여자 1명");
     const ssTooltip = treemapOption("smartsheet", ssTree, "light").tooltip as { formatter: (params: unknown) => string };
-    expect(ssTooltip.formatter({ name: "시트 가", value: 5, data: { lastDays: 20 } })).toBe("시트 가 · 활동 행 5 · 최근 활동 20일 전");
+    expect(ssTooltip.formatter({ name: "시트 가", value: 5, data: { people: 2, lastDays: 20 } })).toBe(
+      "시트 가 · 활동 행 5 · 참여자 2명 · 최근 활동 20일 전",
+    );
   });
 });

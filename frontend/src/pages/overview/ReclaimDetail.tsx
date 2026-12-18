@@ -1,7 +1,7 @@
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Dashboard, Reclaim } from "../../api/dashboard";
 import { ErrorBox } from "../../components/ErrorBox";
-import { Button } from "../../components/ui/Button";
+import { useShowAll } from "../../components/ShowAll";
 import { Card } from "../../components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../../components/ui/Table";
 import { daysAgo, fmtNum, md, mdDot, reasonKo, reclaimDay } from "../../format";
@@ -12,9 +12,7 @@ import { TOOL_KEYS, TOOL_NAME, type ToolKey } from "./tools";
 const SHOWN_ROWS = 5;
 
 function ListTable({ title, heads, rows }: { title: string; heads: string[]; rows: ReactNode[][] }) {
-  const [all, setAll] = useState(false);
-  const bodyId = useId();
-  const visible = all ? rows : rows.slice(0, SHOWN_ROWS);
+  const { visible, controlsId, toggle } = useShowAll(rows, SHOWN_ROWS);
   return (
     <div className="min-w-0">
       <h5 className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">{title}</h5>
@@ -27,7 +25,7 @@ function ListTable({ title, heads, rows }: { title: string; heads: string[]; row
               ))}
             </TableRow>
           </TableHead>
-          <TableBody id={bodyId}>
+          <TableBody id={controlsId}>
             {visible.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={heads.length} className="text-center text-gray-400">
@@ -46,17 +44,7 @@ function ListTable({ title, heads, rows }: { title: string; heads: string[]; row
           </TableBody>
         </Table>
       </TableRoot>
-      {rows.length > SHOWN_ROWS ? (
-        <Button
-          variant="ghost"
-          className="mt-1"
-          aria-expanded={all}
-          aria-controls={bodyId}
-          onClick={() => setAll((shown) => !shown)}
-        >
-          모두 보기
-        </Button>
-      ) : null}
+      {toggle}
     </div>
   );
 }

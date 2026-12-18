@@ -1,12 +1,14 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Level, LevelKey, Tool, TreeNode } from "../../api/dashboard";
 import { useEChart } from "../../charts/useEChart";
 import { ErrorBox } from "../../components/ErrorBox";
-import { Button } from "../../components/ui/Button";
+import { useShowAll } from "../../components/ShowAll";
 import { Card } from "../../components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../../components/ui/Table";
 import { agoText, fmtNum } from "../../format";
 import { useTheme } from "../../theme";
+import { OpenRow } from "../../unit/OpenRow";
+import { useOpenUnit } from "../../unit/unitPanelContext";
 import { ToolDot } from "./ToolDot";
 import { treemapOption } from "./treemapOption";
 import { TOOL_NAME, type ToolKey } from "./tools";
@@ -31,6 +33,7 @@ const TILES: Record<ToolKey, [LevelKey, string][]> = {
 
 const ITEM_WORD: Record<ToolKey, string> = { jira: "티켓", smartsheet: "행" };
 const QUIET_WORD: Record<ToolKey, string> = { jira: "스페이스", smartsheet: "시트" };
+const UNIT_WORD: Record<ToolKey, string> = { jira: "스페이스", smartsheet: "워크스페이스" };
 
 const LEGEND = [
   { label: "7일 내", jira: "bg-jira-3", smartsheet: "bg-ss-3" },
@@ -58,44 +61,43 @@ function Treemap({ tool, tree }: { tool: ToolKey; tree: TreeNode[] }) {
   return <div ref={ref} data-chart role="img" aria-label={`${TOOL_NAME[tool]} 트리맵 그림`} className="mt-3 h-96 w-full" />;
 }
 
-interface UnitRow {
-  id: string;
-  path: string;
-  value: number;
-  lastDays: number | null;
-}
+const SHOWN_ROWS = 5;
 
-function unitRows(nodes: TreeNode[], parent: string | null): UnitRow[] {
-  return nodes
-    .filter((node) => node.children.length > 0)
-    .flatMap((node) => {
-      const path = parent === null ? node.name : `${parent} › ${node.name}`;
-      return [{ id: node.id, path, value: node.value, lastDays: node.last_days }, ...unitRows(node.children, path)];
-    });
-}
-
-function TreeTable({ id, tree }: { id: string; tree: TreeNode[] }) {
+function TreeTable({ tool, tree, quiet }: { tool: ToolKey; tree: TreeNode[]; quiet: number }) {
+  const openUnit = useOpenUnit();
+  const { visible, controlsId, toggle } = useShowAll(tree, SHOWN_ROWS);
   return (
-    <TableRoot id={id} className="mt-2">
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>단위</TableHeaderCell>
-            <TableHeaderCell className="text-right">활동 건수</TableHeaderCell>
-            <TableHeaderCell>최근 활동</TableHeaderCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {unitRows(tree, null).map((row) => (
-            <TableRow key={row.id}>
-              <TableCell>{row.path}</TableCell>
-              <TableCell className="num text-right">{fmtNum(row.value)}</TableCell>
-              <TableCell>{agoText(row.lastDays)}</TableCell>
+    <div className="mt-3">
+      <TableRoot>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>{UNIT_WORD[tool]}</TableHeaderCell>
+              <TableHeaderCell className="text-right">참여자</TableHeaderCell>
+              <TableHeaderCell className="text-right">활동 건수</TableHeaderCell>
+              <TableHeaderCell>최근 활동</TableHeaderCell>
+              <TableHeaderCell aria-hidden="true" />
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableRoot>
+          </TableHead>
+          <TableBody id={controlsId}>
+            {visible.map((node) => (
+              <OpenRow key={node.id} onOpen={(row) => openUnit({ id: node.id, name: node.name }, row)}>
+                <TableCell className="max-w-48 truncate">{node.name}</TableCell>
+                <TableCell className="num text-right">{fmtNum(node.people)}명</TableCell>
+                <TableCell className="num text-right">{fmtNum(node.value)}</TableCell>
+                <TableCell>{agoText(node.last_days)}</TableCell>
+              </OpenRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableRoot>
+      {toggle}
+      {quiet > 0 ? (
+        <p className="mt-1 text-xs text-gray-400">
+          활동 없는 {QUIET_WORD[tool]} {fmtNum(quiet)}개는 빠짐
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -106,10 +108,7 @@ interface TreemapCardProps {
 }
 
 export function TreemapCard({ tool, data, error }: TreemapCardProps) {
-  const [showTable, setShowTable] = useState(false);
-  const tableId = useId();
   const levels = data?.levels ?? [];
-  const quiet = data?.quiet.length ?? 0;
   const hasTree = data !== null && data.tree.length > 0;
   return (
     <Card role="region" aria-label={`${TOOL_NAME[tool]} 트리맵`}>
@@ -127,6 +126,7 @@ export function TreemapCard({ tool, data, error }: TreemapCardProps) {
               {step.label}
             </span>
           ))}
+          <span>· 크기 = 활동 {ITEM_WORD[tool]} 수</span>
         </span>
       </div>
       {data === null ? (
@@ -141,27 +141,13 @@ export function TreemapCard({ tool, data, error }: TreemapCardProps) {
             ))}
           </div>
           {hasTree ? (
-            <Treemap tool={tool} tree={data.tree} />
+            <>
+              <Treemap tool={tool} tree={data.tree} />
+              <TreeTable tool={tool} tree={data.tree} quiet={data.quiet.length} />
+            </>
           ) : (
             <p className="mt-3 py-10 text-center text-sm text-gray-400">해당 데이터 없음</p>
           )}
-          <p className="mt-1 text-xs text-gray-400">
-            클릭: 하위 이동 · 하단 경로: 상위 이동 · 크기: 활동 {ITEM_WORD[tool]} 수
-            {quiet > 0 ? ` · 활동 없는 ${QUIET_WORD[tool]} ${fmtNum(quiet)}개 제외` : ""}
-          </p>
-          {hasTree ? (
-            <div className="mt-2">
-              <Button
-                variant="ghost"
-                aria-expanded={showTable}
-                aria-controls={tableId}
-                onClick={() => setShowTable((shown) => !shown)}
-              >
-                표로 보기
-              </Button>
-              {showTable ? <TreeTable id={tableId} tree={data.tree} /> : null}
-            </div>
-          ) : null}
         </>
       )}
     </Card>

@@ -1,6 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
+import { unitRoot } from "../api/unit";
 import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
 import { cx, focusRing } from "../lib/cx";
@@ -15,6 +17,7 @@ import { Popover } from "./ui/Popover";
 
 function RefreshButton() {
   const dashboard = useDashboard(usePeriod());
+  const queryClient = useQueryClient();
   return (
     <Button
       variant="ghost"
@@ -22,6 +25,7 @@ function RefreshButton() {
       disabled={dashboard.data === undefined || dashboard.isFetching}
       onClick={() => {
         refreshToday();
+        queryClient.removeQueries({ queryKey: unitRoot });
         void dashboard.refetch();
       }}
     >

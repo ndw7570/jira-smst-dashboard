@@ -8,6 +8,7 @@ export interface TreemapDatum {
   id: string;
   name: string;
   value: number;
+  people: number;
   lastDays: number | null;
   itemStyle: { color: string };
   label: { color: string };
@@ -63,6 +64,7 @@ function datumOf(node: TreeNode, ramp: Ramp, colors: ChartColors, pale: string[]
     id: node.id,
     name: node.name,
     value: node.value,
+    people: node.people,
     lastDays: node.last_days,
     itemStyle: { color },
     label: { color: pale.includes(color) ? DARK_LABEL : LIGHT_LABEL },
@@ -73,7 +75,7 @@ function datumOf(node: TreeNode, ramp: Ramp, colors: ChartColors, pale: string[]
 interface TooltipParams {
   name: string;
   value: number;
-  data?: { lastDays?: number | null };
+  data?: { people?: number; lastDays?: number | null };
 }
 
 export function treemapOption(tool: ToolKey, tree: TreeNode[], theme: Theme): ChartOption {
@@ -86,6 +88,8 @@ export function treemapOption(tool: ToolKey, tree: TreeNode[], theme: Theme): Ch
       formatter: (raw: unknown) => {
         const params = raw as TooltipParams;
         const parts = [echarts.format.encodeHTML(params.name), `활동 ${unit} ${params.value}`];
+        const people = params.data?.people;
+        if (people !== undefined) parts.push(`참여자 ${people}명`);
         const lastDays = params.data?.lastDays;
         if (lastDays !== undefined && lastDays !== null) parts.push(`최근 활동 ${agoText(lastDays)}`);
         return parts.join(" · ");

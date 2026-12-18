@@ -5,8 +5,8 @@ import { refreshKey } from "../api/client";
 import { routes } from "../router";
 import { setViewport } from "./viewport";
 
-export function renderApp(path: string, width = 1440) {
-  setViewport(width);
+export function renderApp(path: string, width = 1440, { reducedMotion = false }: { reducedMotion?: boolean } = {}) {
+  setViewport(width, { reducedMotion });
   sessionStorage.setItem(refreshKey, "r0");
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(

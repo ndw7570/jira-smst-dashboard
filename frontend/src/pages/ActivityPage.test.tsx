@@ -4,7 +4,7 @@ import type { Dashboard, Risk } from "../api/dashboard";
 import { CHART_COLORS, echarts } from "../charts/echarts";
 import { buildDashboard, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
-import { dailyOption, monthDay, topOption } from "./activity/barOptions";
+import { dailyOption, monthDay } from "./activity/barOptions";
 
 const PATH = "/activity?from=2026-12-01&to=2026-12-10";
 
@@ -32,30 +32,6 @@ const risk = (index: number, overrides: Partial<Risk> = {}): Risk => ({
 });
 
 describe("activity option builders", () => {
-  it("top: horizontal bars, truncated labels, full name in the tooltip", () => {
-    const option = topOption("jira", [{ name: "<긴 이름>", value: 7 }], "light");
-    const series = option.series as {
-      type: string;
-      data: number[];
-      itemStyle: { color: string };
-    }[];
-    expect(series[0].type).toBe("bar");
-    expect(series[0].data).toEqual([7]);
-    expect(series[0].itemStyle.color).toBe(CHART_COLORS.light.jira);
-    const yAxis = option.yAxis as {
-      type: string;
-      inverse: boolean;
-      data: string[];
-      axisLabel: { overflow: string };
-    };
-    expect(yAxis.type).toBe("category");
-    expect(yAxis.inverse).toBe(true);
-    expect(yAxis.axisLabel.overflow).toBe("truncate");
-    expect(yAxis.data).toEqual(["<긴 이름>"]);
-    expect((option.xAxis as { type: string }).type).toBe("value");
-    expect(runFormatter(option, "<긴 이름>", 7)).toBe(`${echarts.format.encodeHTML("<긴 이름>")} · 활동 7`);
-  });
-
   it("daily: vertical bars with M/D labels and a 「M/D 활동 n」 tooltip", () => {
     const option = dailyOption(
       "smartsheet",
@@ -81,19 +57,16 @@ describe("activity option builders", () => {
 });
 
 describe("activity page #11 top bars", () => {
-  it("draws both top-10 bar charts from the server lists", async () => {
+  it("draws both top-10 lists as bar buttons, longest first, with the full name as a tooltip", async () => {
     open();
     const jira = await region("Jira 스페이스별 활동 (상위 10)");
-    const element = await within(jira).findByRole("img", {
-      name: "Jira 스페이스별 활동 (상위 10) 그림",
-    });
-    const chart = echarts.getInstanceByDom(element);
-    if (!chart) throw new Error("chart missing");
-    const series = (chart.getOption().series as { type: string; data: number[] }[])[0];
-    expect(series.type).toBe("bar");
-    expect(series.data).toEqual([25, 15]);
+    const bars = within(jira).getAllByRole("button");
+    expect(bars.map((bar) => bar.textContent)).toEqual(["스페이스 가25", "스페이스 나15"]);
+    expect(bars[0]).toHaveAttribute("title", "스페이스 가");
+    expect(bars[0].querySelector("i")).toHaveStyle({ width: "100%" });
+    expect(bars[1].querySelector("i")).toHaveStyle({ width: "60%" });
     const ss = await region("Smartsheet 시트별 활동 (상위 10)");
-    expect(within(ss).getByRole("img")).toBeInTheDocument();
+    expect(within(ss).getByRole("button", { name: "시트 가60" })).toHaveAttribute("aria-haspopup", "dialog");
   });
 
   it("says 해당 데이터 없음 for an empty list", async () => {
@@ -107,7 +80,7 @@ describe("activity page #11 top bars", () => {
     );
     const jira = await region("Jira 스페이스별 활동 (상위 10)");
     expect(jira).toHaveTextContent("해당 데이터 없음");
-    expect(within(jira).queryByRole("img")).not.toBeInTheDocument();
+    expect(within(jira).queryByRole("button")).not.toBeInTheDocument();
   });
 });
 

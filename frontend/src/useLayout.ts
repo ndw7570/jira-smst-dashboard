@@ -11,3 +11,7 @@ function subscribe(onChange: () => void) {
 export function useIsMobile(): boolean {
   return useSyncExternalStore(subscribe, () => !window.matchMedia(wideQuery).matches);
 }
+
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
