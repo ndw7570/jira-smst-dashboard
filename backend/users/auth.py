@@ -16,7 +16,7 @@ class TempPasswordGateAuthentication(JWTAuthentication):
             return None
         if provision.temp_password_expired(result[0]):
             raise AuthenticationFailed(
-                "임시 비밀번호가 만료되었습니다. 관리자에게 재발급을 요청해 주세요.",
+                "임시 비밀번호가 만료됐습니다. 관리자에게 재발급을 요청하세요",
                 code="temp_password_expired",
             )
         profile = getattr(result[0], "profile", None)

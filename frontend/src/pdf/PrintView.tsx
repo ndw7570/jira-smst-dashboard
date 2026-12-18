@@ -177,7 +177,7 @@ export function PrintView({ data, scope, people, onReady }: PrintViewProps) {
         {bothFailed ? failure : <Activity data={data} />}
         <h2 className="text-xl font-semibold">판단 기준</h2>
         <Card>
-          <Criteria />
+          <Criteria expanded />
         </Card>
       </div>
     </ForcedTheme.Provider>,

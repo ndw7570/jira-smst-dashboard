@@ -4,13 +4,13 @@ import { useDashboard } from "../api/dashboard";
 import { Button } from "../components/ui/Button";
 import { usePeopleParams } from "../pages/people/usePeopleParams";
 import { usePeriod } from "../period/usePeriod";
-import { checkSaveSupport, PDF_CLOSE_MS, pdfFileName, renderPdf, type PdfScope } from "./exportPdf";
+import { checkSaveSupport, PDF_CLOSE_MS, PDF_FAILED, pdfFileName, renderPdf, type PdfScope } from "./exportPdf";
 import { PrintView } from "./PrintView";
 
 type Job = { scope: PdfScope; resolve: (element: HTMLElement) => void };
 
 const SCOPES: { value: PdfScope; label: string; hint: string }[] = [
-  { value: "all", label: "전체", hint: "사람별 현황 · 참여 프로젝트 포함 · 현재 선택한 필터와 검색 기준" },
+  { value: "all", label: "전체", hint: "사람별 현황 (지금 필터 · 검색 그대로)" },
   { value: "sum", label: "요약만", hint: "도구별 사용률 · 활용 현황 · 이름과 이메일 제외" },
 ];
 
@@ -28,6 +28,7 @@ export function PdfMenu() {
   const [scope, setScope] = useState<PdfScope>("all");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
   const busyRef = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -76,6 +77,7 @@ export function PdfMenu() {
     if (busyRef.current || !data) return;
     busyRef.current = true;
     setBusy(true);
+    setFailed(false);
     try {
       show("저장 기능 확인 중");
       checkSaveSupport();
@@ -86,13 +88,15 @@ export function PdfMenu() {
       await nextFrame();
       const doc = await renderPdf(element);
       setJob(null);
-      show("저장 확인 창에서 허용해 주세요");
+      show("저장 확인 창에서 허용");
       await nextFrame();
       doc.save(pdfFileName(Date.now(), scope));
-      show("저장했습니다");
+      show("저장됨");
       closeTimer.current = setTimeout(close, PDF_CLOSE_MS);
     } catch (error) {
-      show(`저장하지 못했습니다. ${reasonOf(error)}`);
+      const reason = reasonOf(error);
+      show(reason === PDF_FAILED ? reason : `${PDF_FAILED} · ${reason}`);
+      setFailed(true);
     } finally {
       setJob(null);
       busyRef.current = false;
@@ -143,6 +147,11 @@ export function PdfMenu() {
           <div role="status" className="min-h-5 text-xs text-gray-600 dark:text-gray-300">
             {message}
           </div>
+          {failed ? (
+            <Button disabled={busy} onClick={() => void save()}>
+              다시 시도
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {job && data ? (

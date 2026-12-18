@@ -20,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-export const networkFailureMessage = "서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요";
+export const networkFailureMessage = "서버에 연결하지 못했습니다";
 
 interface Envelope {
   success: boolean;
@@ -42,7 +42,7 @@ function retryAfterOf(response: Response) {
 export async function unwrap<T>(response: Response): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
   if (!isEnvelope(body)) {
-    throw new ApiError(response.status, "UNKNOWN_RESPONSE", `서버가 알 수 없는 응답을 보냈습니다 (HTTP ${response.status})`);
+    throw new ApiError(response.status, "UNKNOWN_RESPONSE", `알 수 없는 응답 (HTTP ${response.status})`);
   }
   if (!response.ok || !body.success) {
     throw new ApiError(response.status, body.code, body.message, body.errors ?? [], retryAfterOf(response));

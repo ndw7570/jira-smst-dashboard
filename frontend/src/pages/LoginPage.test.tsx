@@ -62,6 +62,21 @@ describe("login page", () => {
     expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
   });
 
+  it("shows a retry button when the Google script fails to load", async () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "client-id.example");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const append = vi.spyOn(document.head, "appendChild").mockImplementation((node) => {
+      queueMicrotask(() => (node as HTMLScriptElement).onerror?.(new Event("error")));
+      return node;
+    });
+    renderAt("/login");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Google 로그인을 불러오지 못했습니다");
+    await user().click(screen.getByRole("button", { name: "다시 시도" }));
+    await waitFor(() => expect(append).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("button", { name: "다시 시도" })).toBeInTheDocument();
+    append.mockRestore();
+  });
+
   it("treats a whitespace-only Google client id as empty", () => {
     vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "   ");
     renderAt("/login");
@@ -108,8 +123,8 @@ describe("login page", () => {
 
   it.each([
     [401, "AUTH_FAILED", "아이디 또는 비밀번호가 맞지 않습니다"],
-    [429, "RATE_LIMITED", "로그인 시도가 많습니다. 1분 뒤 다시 시도하세요"],
-    [401, "TEMP_PASSWORD_EXPIRED", "임시 비밀번호가 만료되었습니다. 관리자에게 재발급을 요청해 주세요"],
+    [429, "RATE_LIMITED", "로그인 시도가 많습니다. 1분 뒤 다시 시도"],
+    [401, "TEMP_PASSWORD_EXPIRED", "임시 비밀번호가 만료됐습니다. 관리자에게 재발급을 요청하세요"],
   ])("shows the message for %i %s", async (status, code, message) => {
     server.use(http.post("*/users/auth/login/", () => fail(status, code)));
     renderAt("/login");
@@ -120,26 +135,26 @@ describe("login page", () => {
   });
 
   it("shows the server message for other failures", async () => {
-    server.use(http.post("*/users/auth/login/", () => fail(500, "SERVER_ERROR", "서버 오류입니다. 잠시 뒤 다시 시도해 주세요.")));
+    server.use(http.post("*/users/auth/login/", () => fail(500, "SERVER_ERROR", "서버 오류")));
     renderAt("/login");
 
     await submitLogin();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류입니다. 잠시 뒤 다시 시도해 주세요.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류");
   });
 
   it("maps Google login error codes to the agreed messages", () => {
     const message = (status: number, code: string, text = "서버 문구") =>
       googleErrorMessage(new ApiError(status, code, text));
-    expect(message(401, "GOOGLE_TOKEN_INVALID")).toBe("로그인을 확인하지 못했습니다. 다시 시도하세요");
+    expect(message(401, "GOOGLE_TOKEN_INVALID")).toBe("로그인을 확인하지 못했습니다");
     expect(message(403, "DOMAIN_NOT_ALLOWED")).toBe("회사 계정으로만 로그인할 수 있습니다");
     expect(message(403, "ACCOUNT_LOCKED")).toBe("잠긴 계정입니다. 관리자에게 문의하세요");
-    expect(message(429, "RATE_LIMITED")).toBe("로그인 시도가 많습니다. 1분 뒤 다시 시도하세요");
-    expect(message(409, "GOOGLE_ACCOUNT_CONFLICT", "같은 아이디의 계정이 이미 있습니다. 관리자에게 문의하세요")).toBe(
-      "같은 아이디의 계정이 이미 있습니다. 관리자에게 문의하세요",
+    expect(message(429, "RATE_LIMITED")).toBe("로그인 시도가 많습니다. 1분 뒤 다시 시도");
+    expect(message(409, "GOOGLE_ACCOUNT_CONFLICT", "이미 있는 아이디입니다")).toBe(
+      "이미 있는 아이디입니다",
     );
-    expect(message(503, "GOOGLE_UNAVAILABLE", "Google 로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요")).toBe(
-      "Google 로그인 서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요",
+    expect(message(503, "GOOGLE_UNAVAILABLE", "Google 로그인에 연결하지 못했습니다")).toBe(
+      "Google 로그인에 연결하지 못했습니다",
     );
   });
 });
@@ -284,11 +299,11 @@ describe("route guard", () => {
     sessionStorage.setItem(refreshKey, "r");
     let up = false;
     server.use(
-      http.get("*/users/me/", () => (up ? ok(operator) : fail(500, "SERVER_ERROR", "서버 오류입니다. 잠시 뒤 다시 시도해 주세요."))),
+      http.get("*/users/me/", () => (up ? ok(operator) : fail(500, "SERVER_ERROR", "서버 오류"))),
     );
     renderAt("/");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류입니다. 잠시 뒤 다시 시도해 주세요.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버 오류");
     up = true;
     await user().click(screen.getByRole("button", { name: "다시 시도" }));
 
@@ -303,7 +318,7 @@ describe("route guard", () => {
     );
     const router = renderAt("/");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요");
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버에 연결하지 못했습니다");
     await user().click(screen.getByRole("button", { name: "로그아웃" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -316,7 +331,7 @@ describe("route guard", () => {
     const router = renderAt("/");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "임시 비밀번호가 만료되었습니다. 관리자에게 재발급을 요청해 주세요",
+      "임시 비밀번호가 만료됐습니다. 관리자에게 재발급을 요청하세요",
     );
     expect(router.state.location.pathname).toBe("/login");
     expect(sessionStorage.getItem(refreshKey)).toBeNull();

@@ -8,7 +8,7 @@ import { renderApp } from "../test/renderApp";
 import { fail, ok, operator, server } from "../test/server";
 
 const PATH = "/?from=2026-12-01&to=2026-12-10";
-const ACCEPTED = "요청했습니다. 20초 안에 시작합니다. 결과는 새로고침으로 확인하세요";
+const ACCEPTED = "요청됨 · 20초 안에 시작";
 
 const asTier = (tier: string) => server.use(http.get("*/users/me/", () => ok({ ...operator, tier })));
 
@@ -46,7 +46,7 @@ describe("collect panel hidden menu", () => {
       serveDashboard();
       renderApp(PATH);
       const area = await panel();
-      await waitFor(() => expect(area).toHaveTextContent("마지막 회차"));
+      await waitFor(() => expect(area).toHaveTextContent("마지막 수집"));
       expect(within(area).queryByRole("button", { name: "수집 관리" })).toBeNull();
       cleanup();
     }
@@ -97,13 +97,13 @@ describe("collect panel 429 lock", () => {
   it("shows the message, disables that tool's item and re-enables it after Retry-After", async () => {
     asTier("master");
     serveDashboard();
-    serveCollect(() => waitResponse("40초 뒤 다시 요청하세요", 40));
+    serveCollect(() => waitResponse("40초 뒤 다시 요청", 40));
     renderApp(PATH);
     const area = await panel();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     await user.click(within(area).getByRole("button", { name: "수집 관리" }));
     await user.click(within(area).getByRole("button", { name: "Jira 전체 수집 다시 시도" }));
-    expect(await within(area).findByText("40초 뒤 다시 요청하세요")).toBeInTheDocument();
+    expect(await within(area).findByText("40초 뒤 다시 요청")).toBeInTheDocument();
     expect(within(area).getByRole("button", { name: "Jira 전체 수집 다시 시도" })).toBeDisabled();
     expect(within(area).getByRole("button", { name: "Smartsheet 전체 수집 다시 시도" })).toBeEnabled();
     act(() => {
@@ -133,7 +133,7 @@ describe("collect panel fill error line", () => {
     serveDashboard();
     renderApp(PATH);
     const area = await panel();
-    await waitFor(() => expect(area).toHaveTextContent("마지막 회차"));
+    await waitFor(() => expect(area).toHaveTextContent("마지막 수집"));
     expect(area).not.toHaveTextContent("활동 채우기 실패");
   });
 });
@@ -144,7 +144,7 @@ describe("overview fill notice", () => {
       buildDashboard(period, { tools: { jira: jiraTool(period, { fill_pending: 3 }), smartsheet: smartsheetTool(period) } }),
     );
     renderApp(PATH);
-    expect(await screen.findByText("Jira 활동 채우는 중 · 3일 남음 (새로고침으로 확인)")).toBeInTheDocument();
+    expect(await screen.findByText("Jira 활동 채우는 중 · 3일 남음")).toBeInTheDocument();
   });
 
   it("is absent when fill_pending is 0", async () => {

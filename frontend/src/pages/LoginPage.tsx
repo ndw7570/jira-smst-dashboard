@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { ApiError } from "../api/envelope";
 import { api, type Tokens } from "../api/client";
 import { returnPath, useAuth, type FromState } from "../auth/AuthProvider";
 import { GoogleButton } from "../auth/GoogleButton";
@@ -15,15 +16,19 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>((location.state as FromState | null)?.notice ?? null);
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const [googleKey, setGoogleKey] = useState(0);
 
   async function enter(path: string, body: unknown, toMessage: (error: unknown) => string) {
     setBusy(true);
     setError(null);
+    setGoogleFailed(false);
     try {
       signIn(await api.post<Tokens>(path, body));
       navigate(returnPath(location.state), { replace: true });
     } catch (caught) {
       setError(toMessage(caught));
+      if (toMessage === googleErrorMessage && caught instanceof ApiError && caught.status === 503) setGoogleFailed(true);
       setBusy(false);
     }
   }
@@ -63,9 +68,24 @@ export function LoginPage() {
         또는
       </div>
       <GoogleButton
+        key={googleKey}
         onCredential={(credential) => void enter("/users/auth/google/", { credential }, googleErrorMessage)}
-        onLoadError={setError}
+        onLoadError={(message) => {
+          setError(message);
+          setGoogleFailed(true);
+        }}
       />
+      {googleFailed ? (
+        <Button
+          onClick={() => {
+            setError(null);
+            setGoogleFailed(false);
+            setGoogleKey((now) => now + 1);
+          }}
+        >
+          다시 시도
+        </Button>
+      ) : null}
     </AuthLayout>
   );
 }

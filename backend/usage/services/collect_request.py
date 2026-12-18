@@ -8,9 +8,9 @@ from usage.models import CollectRequest, CollectRun
 TOOLS = (CollectRun.Tool.JIRA, CollectRun.Tool.SMARTSHEET)
 LOCK_KEYS = {CollectRun.Tool.JIRA: 2113, CollectRun.Tool.SMARTSHEET: 2114}
 REQUEST_GAP = timedelta(seconds=60)
-ALREADY_REQUESTED = "이미 요청돼 있습니다"
-FULL_RUNNING = "전체 수집 중입니다"
-TOO_SOON = "{seconds}초 뒤 다시 요청하세요"
+ALREADY_REQUESTED = "이미 요청됨"
+FULL_RUNNING = "수집 중"
+TOO_SOON = "{seconds}초 뒤 다시 요청"
 
 
 class CollectWait(Exception):

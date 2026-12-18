@@ -105,16 +105,16 @@ class RequestAcceptTests(RequestApiCase):
 class RequestWaitTests(RequestApiCase):
     def test_pending_request_429(self):
         make_request("jira", NOW - timedelta(seconds=10))
-        self.assert_wait(self.post({"tool": "jira"}), "이미 요청돼 있습니다", 50)
+        self.assert_wait(self.post({"tool": "jira"}), "이미 요청됨", 50)
         self.assertEqual(CollectRequest.objects.count(), 1)
 
     def test_pending_request_older_than_a_minute_waits_60(self):
         make_request("jira", NOW - timedelta(minutes=5))
-        self.assert_wait(self.post({"tool": "jira"}), "이미 요청돼 있습니다", 60)
+        self.assert_wait(self.post({"tool": "jira"}), "이미 요청됨", 60)
 
     def test_running_full_429_with_60(self):
         make_run("jira", "full", "running", NOW - timedelta(minutes=2))
-        self.assert_wait(self.post({"tool": "jira"}), "전체 수집 중입니다", 60)
+        self.assert_wait(self.post({"tool": "jira"}), "수집 중", 60)
         self.assertFalse(CollectRequest.objects.exists())
 
     def test_running_incremental_does_not_block(self):
@@ -124,12 +124,12 @@ class RequestWaitTests(RequestApiCase):
     def test_recent_request_429_with_remaining_seconds(self):
         run = make_run("jira", "full", "ok", NOW - timedelta(seconds=15))
         make_request("jira", NOW - timedelta(seconds=20), run=run)
-        self.assert_wait(self.post({"tool": "jira"}), "40초 뒤 다시 요청하세요", 40)
+        self.assert_wait(self.post({"tool": "jira"}), "40초 뒤 다시 요청", 40)
 
     def test_remaining_seconds_at_least_one(self):
         run = make_run("jira", "full", "ok", NOW - timedelta(seconds=30))
         make_request("jira", NOW - timedelta(seconds=59, milliseconds=600), run=run)
-        self.assert_wait(self.post({"tool": "jira"}), "1초 뒤 다시 요청하세요", 1)
+        self.assert_wait(self.post({"tool": "jira"}), "1초 뒤 다시 요청", 1)
 
     def test_after_sixty_seconds_accepted(self):
         run = make_run("jira", "full", "ok", NOW - timedelta(seconds=50))
@@ -138,7 +138,7 @@ class RequestWaitTests(RequestApiCase):
 
     def test_two_fast_clicks_one_row(self):
         self.assertEqual(self.post({"tool": "jira"}).status_code, 202)
-        self.assert_wait(self.post({"tool": "jira"}, now=NOW + timedelta(seconds=1)), "이미 요청돼 있습니다", 59)
+        self.assert_wait(self.post({"tool": "jira"}, now=NOW + timedelta(seconds=1)), "이미 요청됨", 59)
         self.assertEqual(CollectRequest.objects.count(), 1)
 
     def test_insert_waits_for_tool_lock(self):

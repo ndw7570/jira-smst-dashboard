@@ -118,7 +118,7 @@ describe("api client", () => {
 
     await expect(api.get("/api/thing/")).rejects.toMatchObject({
       status: 0,
-      message: "서버에 연결하지 못했습니다. 잠시 뒤 다시 시도하세요",
+      message: "서버에 연결하지 못했습니다",
     });
   });
 
@@ -128,7 +128,7 @@ describe("api client", () => {
 
     await expect(api.get("/api/thing/")).rejects.toMatchObject({
       status: 502,
-      message: "서버가 알 수 없는 응답을 보냈습니다 (HTTP 502)",
+      message: "알 수 없는 응답 (HTTP 502)",
     });
   });
 

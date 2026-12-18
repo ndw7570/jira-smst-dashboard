@@ -7,7 +7,7 @@ import { TOOL_KEYS, TOOL_NAME, type ToolKey } from "../pages/overview/tools";
 import { Card } from "./ui/Card";
 import { Popover } from "./ui/Popover";
 
-const ACCEPTED = "요청했습니다. 20초 안에 시작합니다. 결과는 새로고침으로 확인하세요";
+const ACCEPTED = "요청됨 · 20초 안에 시작";
 
 const RESULT: Record<LastRun["status"], string> = { ok: "성공", failed: "실패", running: "진행 중" };
 
@@ -24,7 +24,7 @@ function Row({ title, state }: { title: string; state: ToolStatus }) {
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
         <dt className="text-gray-500 dark:text-gray-400">기준 시각</dt>
         <dd className="num">{state.at === null ? "-" : stamp(state.at)}</dd>
-        <dt className="text-gray-500 dark:text-gray-400">마지막 회차</dt>
+        <dt className="text-gray-500 dark:text-gray-400">마지막 수집</dt>
         <dd>
           {run ? (
             <>
@@ -32,7 +32,7 @@ function Row({ title, state }: { title: string; state: ToolStatus }) {
               {run.status === "failed" && run.error ? ` · ${run.error}` : ""}
             </>
           ) : (
-            "회차 없음"
+            "기록 없음"
           )}
         </dd>
       </dl>
@@ -47,7 +47,7 @@ function Row({ title, state }: { title: string; state: ToolStatus }) {
 }
 
 function reasonOf(error: unknown) {
-  return error instanceof ApiError ? error.message : "요청하지 못했습니다. 잠시 뒤 다시 시도하세요";
+  return error instanceof ApiError ? error.message : "요청하지 못했습니다";
 }
 
 function CollectMenu({ onMessage }: { onMessage: (text: string) => void }) {

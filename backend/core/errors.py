@@ -36,7 +36,7 @@ for row in (
     ErrorCode("AUTH_REQUIRED", 40101, 401, _("로그인이 필요합니다.")),
     ErrorCode("AUTH_FAILED", 40102, 401, _("인증에 실패했습니다.")),
     ErrorCode("TOKEN_INVALID", 40103, 401, _("토큰이 유효하지 않습니다. 다시 로그인해 주세요.")),
-    ErrorCode("TEMP_PASSWORD_EXPIRED", 40104, 401, _("임시 비밀번호가 만료되었습니다.")),
+    ErrorCode("TEMP_PASSWORD_EXPIRED", 40104, 401, _("임시 비밀번호가 만료됐습니다")),
     ErrorCode("PERMISSION_DENIED", 40301, 403, _("권한이 없습니다.")),
     ErrorCode("PASSWORD_CHANGE_REQUIRED", 40302, 403, _("임시 비밀번호를 먼저 바꿔 주세요.")),
     ErrorCode("SYSTEM_ADMIN_READONLY", 40303, 403, _("시스템 관리자 계정은 업무 데이터를 바꿀 수 없습니다.")),
@@ -46,8 +46,8 @@ for row in (
     ErrorCode("STATE_CONFLICT", 40901, 409, _("지금 상태에서는 할 수 없습니다.")),
     ErrorCode("IN_USE", 40902, 409, _("사용 중이라 할 수 없습니다.")),
     ErrorCode("UNSUPPORTED_MEDIA_TYPE", 41501, 415, _("지원하지 않는 요청 형식입니다.")),
-    ErrorCode("RATE_LIMITED", 42901, 429, _("요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.")),
-    ErrorCode("SERVER_ERROR", 50001, 500, _("서버 오류입니다. 잠시 뒤 다시 시도해 주세요.")),
+    ErrorCode("RATE_LIMITED", 42901, 429, _("요청이 너무 많습니다")),
+    ErrorCode("SERVER_ERROR", 50001, 500, _("서버 오류")),
 ):
     add(row)
 

@@ -65,7 +65,7 @@ async function save(scope: "전체" | "요약만") {
   await userEvent.click(screen.getByRole("radio", { name: new RegExp(`^${scope}`) }));
   const seen = recordStatus();
   await userEvent.click(screen.getByRole("button", { name: "저장" }));
-  await screen.findByText(/저장했습니다|저장하지 못했습니다/);
+  await screen.findByText(/저장됨|PDF를 만들지 못했습니다/);
   return seen;
 }
 
@@ -134,7 +134,7 @@ describe("pdf menu", () => {
     serveDashboard();
     renderApp("/activity");
     const panel = await openMenu();
-    expect(panel).toHaveTextContent("사람별 현황 · 참여 프로젝트 포함 · 현재 선택한 필터와 검색 기준");
+    expect(panel).toHaveTextContent("사람별 현황 (지금 필터 · 검색 그대로)");
     expect(panel).toHaveTextContent("도구별 사용률 · 활용 현황 · 이름과 이메일 제외");
     expect(screen.getByRole("radio", { name: /^전체/ })).toHaveFocus();
     expect(screen.getByRole("button", { name: "취소" })).toBeInTheDocument();
@@ -164,11 +164,11 @@ describe("pdf menu", () => {
     vi.setSystemTime(stamp);
     try {
       await userEvent.click(screen.getByRole("button", { name: "저장" }));
-      await screen.findByText(/저장했습니다|저장하지 못했습니다/);
+      await screen.findByText(/저장됨|PDF를 만들지 못했습니다/);
     } finally {
       vi.useRealTimers();
     }
-    expect(seen).toEqual(["저장 기능 확인 중", "PDF 만드는 중", "저장 확인 창에서 허용해 주세요", "저장했습니다"]);
+    expect(seen).toEqual(["저장 기능 확인 중", "PDF 만드는 중", "저장 확인 창에서 허용", "저장됨"]);
     expect(pdf.saves).toEqual(["Jira_Smartsheet_사용률현황_20270115_1700.pdf"]);
     const [shot] = pdf.shots;
     expect(shot.connected).toBe(true);
@@ -212,7 +212,8 @@ describe("pdf menu", () => {
     serveDashboard();
     renderApp("/");
     await save("전체");
-    expect(screen.getByRole("status")).toHaveTextContent("저장하지 못했습니다. 캔버스 오류");
+    expect(screen.getByRole("status")).toHaveTextContent("PDF를 만들지 못했습니다 · 캔버스 오류");
+    expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
     expect(pdf.saves).toEqual([]);
     expect(screen.getByRole("dialog", { name: "PDF 저장 범위" })).toBeInTheDocument();
     expect(document.querySelector("[data-print-view]")).toBeNull();

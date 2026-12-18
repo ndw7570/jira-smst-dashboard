@@ -59,7 +59,7 @@ function GisButton({ clientId, onCredential, onLoadError }: GoogleButtonProps & 
       })
       .catch((error: unknown) => {
         console.error(error);
-        if (live) callbacks.current.onLoadError("Google 로그인 버튼을 불러오지 못했습니다. ID 로그인을 쓰거나 잠시 뒤 다시 시도하세요");
+        if (live) callbacks.current.onLoadError("Google 로그인을 불러오지 못했습니다");
       });
     return () => {
       live = false;

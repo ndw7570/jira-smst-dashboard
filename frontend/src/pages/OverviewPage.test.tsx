@@ -320,15 +320,15 @@ describe("overview #7 collect panel", () => {
     serveDashboard((period) => buildDashboard(period, { J: jiraState, S: ssState }));
     renderApp(PATH);
     const panel = await region("수집 상태");
-    await waitFor(() => expect(panel).toHaveTextContent("Jira기준 시각2026-12-17 09:20마지막 회차성공 · 2026-12-17 09:20"));
+    await waitFor(() => expect(panel).toHaveTextContent("Jira기준 시각2026-12-17 09:20마지막 수집성공 · 2026-12-17 09:20"));
     expect(panel).toHaveTextContent("Jira 갱신 지연: 마지막 성공 09:00(KST)");
-    expect(panel).toHaveTextContent("Smartsheet기준 시각-마지막 회차실패 · 2026-12-17 09:20 · 토큰 만료");
+    expect(panel).toHaveTextContent("Smartsheet기준 시각-마지막 수집실패 · 2026-12-17 09:20 · 토큰 만료");
   });
 
-  it("says 회차 없음 without a run", async () => {
+  it("says 기록 없음 without a run", async () => {
     open();
     const panel = await region("수집 상태");
-    await waitFor(() => expect(panel).toHaveTextContent("마지막 회차회차 없음"));
+    await waitFor(() => expect(panel).toHaveTextContent("마지막 수집기록 없음"));
   });
 });
 

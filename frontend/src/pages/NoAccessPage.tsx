@@ -7,7 +7,7 @@ export function NoAccessPage() {
 
   return (
     <AuthLayout title="볼 권한이 없습니다">
-      <Hint>이 화면은 운영자 이상 등급만 볼 수 있습니다. 관리자에게 등급을 요청하세요.</Hint>
+      <Hint>관리자에게 운영자 등급을 요청하세요</Hint>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => void signOut()}>
           로그아웃

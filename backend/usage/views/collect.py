@@ -14,7 +14,7 @@ from usage.services.api_time import to_ms
 COLLECT_TOOL_INVALID = errors.add(
     errors.ErrorCode("COLLECT_TOOL_INVALID", 40006, 400, _("tool 은 jira 또는 smartsheet 입니다.")),
 )
-COLLECT_WAIT = errors.add(errors.ErrorCode("COLLECT_WAIT", 42902, 429, _("잠시 뒤 다시 요청하세요.")))
+COLLECT_WAIT = errors.add(errors.ErrorCode("COLLECT_WAIT", 42902, 429, _("다시 요청")))
 
 CollectRequestBody = inline_serializer("UsageCollectFullRequest", {
     "tool": serializers.ChoiceField(choices=collect_request.TOOLS),

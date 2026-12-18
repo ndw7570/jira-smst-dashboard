@@ -208,7 +208,7 @@ describe("AccountsPage create", () => {
     const dialog = await screen.findByRole("dialog", { name: "임시 비밀번호" });
     expect(sent()).toEqual({ login_id: "new@example.com", role: "viewer" });
     expect(within(dialog).getByText(secret)).toBeInTheDocument();
-    expect(dialog).toHaveTextContent("닫으면 다시 볼 수 없습니다");
+    expect(dialog).toHaveTextContent("닫으면 다시 볼 수 없음");
     expect(dialog).toHaveTextContent("7일");
   });
 

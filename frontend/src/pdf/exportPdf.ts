@@ -14,9 +14,11 @@ export function pdfFileName(now: number, scope: PdfScope): string {
   return `Jira_Smartsheet_사용률현황_${stamp}${scope === "sum" ? "_요약" : ""}.pdf`;
 }
 
+export const PDF_FAILED = "PDF를 만들지 못했습니다";
+
 export function checkSaveSupport() {
   if (!("download" in document.createElement("a"))) {
-    throw new Error("이 브라우저에서는 파일 저장을 지원하지 않습니다.");
+    throw new Error("이 브라우저는 파일 저장을 지원하지 않음");
   }
 }
 
@@ -25,7 +27,7 @@ async function loadLibraries() {
     const [h2c, pdf] = await Promise.all([import("html2canvas"), import("jspdf")]);
     return { html2canvas: h2c.default, JsPdf: pdf.jsPDF };
   } catch (error) {
-    throw new Error("PDF 라이브러리를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.", { cause: error });
+    throw new Error(PDF_FAILED, { cause: error });
   }
 }
 
