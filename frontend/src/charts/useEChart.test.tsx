@@ -1,38 +1,8 @@
 import { render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CHART_COLORS, echarts, type ChartOption } from "./echarts";
+import { observers } from "../test/chartDom";
 import { useEChart } from "./useEChart";
-
-const observers: { callback: () => void; disconnected: boolean }[] = [];
-
-class FakeResizeObserver {
-  private entry: { callback: () => void; disconnected: boolean };
-  constructor(callback: () => void) {
-    this.entry = { callback, disconnected: false };
-    observers.push(this.entry);
-  }
-  observe() {}
-  disconnect() {
-    this.entry.disconnected = true;
-  }
-}
-
-const pixels = (value: string) => Number.parseFloat(value) || 0;
-
-beforeEach(() => {
-  observers.length = 0;
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
-    return pixels(this.style.width);
-  });
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
-    return pixels(this.style.height);
-  });
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    font: "",
-    measureText: (text: string) => ({ width: text.length * 7 }),
-  } as unknown as CanvasRenderingContext2D);
-});
 
 afterEach(() => {
   vi.unstubAllGlobals();

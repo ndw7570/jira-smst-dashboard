@@ -1,0 +1,50 @@
+import type { ReclaimReason, ReclaimedAccount } from "./api/dashboard";
+import { shortStamp } from "./lib/format";
+import { addDays, periodDays } from "./period/period";
+
+export function pctHalfUp(part: number, whole: number): number {
+  if (whole === 0) return 0;
+  return Math.floor((part * 200 + whole) / (whole * 2));
+}
+
+export function md(day: string): string {
+  return day.slice(5, 10);
+}
+
+export function mdDot(day: string): string {
+  return md(day).replace("-", ".");
+}
+
+export function agoText(days: number | null): string {
+  if (days === null) return "활동 없음";
+  return days === 0 ? "오늘" : `${days}일 전`;
+}
+
+export function daysAgo(day: string | null, end: string): string {
+  if (day === null) return agoText(null);
+  return agoText(periodDays(day, end) - 1);
+}
+
+export function reclaimDay(item: ReclaimedAccount): string {
+  if (item.changed_at !== null) return shortStamp(Date.parse(item.changed_at));
+  if (item.day === null) return "-";
+  if (item.prev_day === null || addDays(item.prev_day, 1) === item.day) return md(item.day);
+  return `${md(addDays(item.prev_day, 1))} ~ ${md(item.day)} 사이`;
+}
+
+const REASON_KO: Record<ReclaimReason, string> = {
+  deleted: "삭제",
+  inactive: "비활성",
+  unassigned: "배정 해제",
+  declined: "초대 거절",
+  seat_changed: "좌석 변경",
+  other: "기타",
+};
+
+export function reasonKo(reason: ReclaimReason | null): string {
+  return reason === null ? "-" : REASON_KO[reason];
+}
+
+export function fmtNum(value: number | null): string {
+  return value === null ? "-" : value.toLocaleString("ko-KR");
+}
