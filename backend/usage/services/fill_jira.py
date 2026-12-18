@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 
 from django.db import transaction
 
-from usage.models import Activity, CollectRun, JiraIssue, JiraUser
+from usage.models import Activity, CollectRequest, CollectRun, JiraIssue, JiraUser
 from usage.services import accounts, activity
 from usage.services.api_time import kst_day
 from usage.services.upsert_jira import save_issue
@@ -57,9 +57,16 @@ def next_day(now: datetime) -> date | None:
 
 
 def fill_backing_off(now: datetime) -> bool:
+    since = now - FILL_RETRY_AFTER
+    last_request = (
+        CollectRequest.objects.filter(tool=CollectRun.Tool.JIRA).order_by("-requested_at")
+        .values_list("requested_at", flat=True).first()
+    )
+    if last_request is not None and last_request > since:
+        since = last_request
     return CollectRun.objects.filter(
         tool=CollectRun.Tool.JIRA, kind=CollectRun.Kind.FILL, status=CollectRun.Status.FAILED,
-        started_at__gt=now - FILL_RETRY_AFTER,
+        started_at__gt=since,
     ).exists()
 
 

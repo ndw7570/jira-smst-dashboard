@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -77,6 +78,11 @@ class SystemAdminWriteTest(APITestCase):
         )
 
         self.assertNotEqual(res.status_code, 403, res.content)
+
+    def test_a_listed_writable_path_is_open(self):
+        with override_settings(SYSTEM_ADMIN_WRITABLE_PATHS=[BUSINESS]):
+            self.assertNotEqual(self.client.post(BUSINESS, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(f"{BUSINESS}1/", {}, format="json").status_code, 403)
 
 
 class OtherTiersAreUntouchedTest(APITestCase):

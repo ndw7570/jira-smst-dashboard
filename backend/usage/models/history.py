@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -121,4 +122,22 @@ class CollectRun(models.Model):
             models.CheckConstraint(
                 condition=models.Q(status__in=["running", "ok", "failed"]), name="ck_collect_run_status",
             ),
+        ]
+
+
+class CollectRequest(models.Model):
+    Tool = Tool
+
+    tool = models.CharField(max_length=10, choices=Tool.choices)
+    requested_at = models.DateTimeField()
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    run = models.ForeignKey(CollectRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="requests")
+
+    class Meta:
+        db_table = "collect_request"
+        indexes = [models.Index(fields=["tool", "requested_at"], name="ix_collect_request_tool_at")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_collect_request_tool"),
         ]

@@ -7,7 +7,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from usage.models import CollectRun
-from usage.services import cleanup, fill_jira, full_jira, full_smartsheet, incremental
+from usage.services import cleanup, collect_request, fill_jira, full_jira, full_smartsheet, incremental
 from usage.services.http import ApiCallError
 from usage.services.jira_api import JiraApi, jira_http
 from usage.services.settings_view import CONFIG_ERROR_PREFIXES, collect_config, config_error
@@ -59,6 +59,8 @@ def full_backing_off(tool, now):
 
 
 def next_kind(tool, now):
+    if collect_request.has_pending(tool):
+        return CollectRun.Kind.FULL
     if not full_due(tool, now):
         return CollectRun.Kind.INCREMENTAL
     if not full_backing_off(tool, now):
@@ -108,12 +110,21 @@ def collect(tool, kind, http, config, now):
 
 
 def record_config_failure(tool, now, error):
+    with transaction.atomic():
+        collect_request.lock_tool(tool)
+        run = config_failure_run(tool, now, error)
+        collect_request.link_pending(tool, run)
+        return run
+
+
+def config_failure_run(tool, now, error):
     last = CollectRun.objects.filter(tool=tool).order_by("-started_at", "-id").first()
     if last is not None and last.status == CollectRun.Status.FAILED and last.error == error:
         last.finished_at = timezone.now()
         last.save(update_fields=["finished_at"])
         return last
-    kind = CollectRun.Kind.FULL if full_due(tool, now) else CollectRun.Kind.INCREMENTAL
+    full = full_due(tool, now) or collect_request.has_pending(tool)
+    kind = CollectRun.Kind.FULL if full else CollectRun.Kind.INCREMENTAL
     run = CollectRun.objects.create(kind=kind, tool=tool, started_at=now, status=CollectRun.Status.RUNNING)
     return finish(run, CollectRun.Status.FAILED, error=error)
 
@@ -136,7 +147,7 @@ def run_tool(tool, now, config):
     kind = next_kind(tool, now)
     if kind is None:
         return None
-    run = CollectRun.objects.create(kind=kind, tool=tool, started_at=now, status=CollectRun.Status.RUNNING)
+    run = collect_request.create_run(tool, kind, now)
     http = jira_http(config) if tool == CollectRun.Tool.JIRA else smartsheet_http(config)
 
     def work():

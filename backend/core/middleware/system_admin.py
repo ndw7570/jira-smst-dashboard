@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import JsonResponse
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
@@ -42,6 +43,7 @@ class SystemAdminReadOnlyMiddleware:
         if (
             request.method not in SAFE_METHODS
             and not request.path.startswith(OPEN_PREFIXES)
+            and request.path not in getattr(settings, "SYSTEM_ADMIN_WRITABLE_PATHS", ())
             and _is_system_admin(request)
         ):
             return JsonResponse(error_body(CODES["SYSTEM_ADMIN_READONLY"], request, WHY), status=403)
