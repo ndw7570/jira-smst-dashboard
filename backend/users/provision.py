@@ -32,7 +32,7 @@ def make_temp_password() -> str:
 def _guard_login_id(login_id: str) -> str:
     login_id = (login_id or "").strip()
     if not login_id:
-        raise ValidationError({"login_id": "로그인 ID(회사 메일)를 입력해 주세요."})
+        raise ValidationError({"login_id": "로그인 ID(회사 메일)가 비었습니다. 입력하세요"})
     if login_id.lower().startswith("deleted-"):
         raise ValidationError({"login_id": "deleted- 로 시작하는 로그인 ID 는 쓸 수 없습니다."})
     if User.objects.filter(username__iexact=login_id).exists():
@@ -72,7 +72,7 @@ def change_password(user: User, *, current: str, new: str) -> None:
     if not user.check_password(current):
         raise ValidationError({"current_password": "현재 비밀번호가 맞지 않습니다."})
     if current == new:
-        raise ValidationError({"new_password": "지금 쓰는 비밀번호와 다르게 정해 주세요."})
+        raise ValidationError({"new_password": "지금 쓰는 비밀번호와 같습니다. 다른 비밀번호를 정하세요"})
 
     _guard_password(new, user)
     user.set_password(new)

@@ -7,7 +7,7 @@ SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 ADMIN_PREFIX = "/admin/"
 OPEN_ADMIN_PATHS = ("/admin/login/", "/admin/logout/")
 
-WHY = "관리 화면은 읽기 전용입니다. 변경은 감사 기록이 남는 API 로 해 주세요."
+WHY = "관리 화면은 읽기 전용입니다. 변경은 감사 기록이 남는 API 로 하세요"
 
 
 class AdminReadOnlyMiddleware:

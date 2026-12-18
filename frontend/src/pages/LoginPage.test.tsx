@@ -229,7 +229,7 @@ describe("route guard", () => {
     sessionStorage.setItem(refreshKey, "r");
     server.use(
       http.post("*/users/password/", () =>
-        fail(400, "VALIDATION_FAILED", "입력값을 확인해 주세요.", [
+        fail(400, "VALIDATION_FAILED", "입력값이 올바르지 않습니다. 확인하세요", [
           { field: "new_password", code: "password_too_short", message: "비밀번호가 너무 짧습니다." },
         ]),
       ),

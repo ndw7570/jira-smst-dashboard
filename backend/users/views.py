@@ -263,7 +263,7 @@ class TierAssignView(APIView):
     def _guard(actor, target, tier: str) -> None:
         if actor.pk == target.pk:
             raise PermissionDenied(
-                "자기 권한은 바꿀 수 없습니다. 다른 관리자에게 요청해 주세요.",
+                "자기 권한은 바꿀 수 없습니다. 다른 관리자에게 요청하세요",
             )
 
         allowed = tier_svc.grantable_tiers(actor)
@@ -343,7 +343,7 @@ class AccountActiveView(APIView):
     @staticmethod
     def _guard(actor, target) -> None:
         if actor.pk == target.pk:
-            raise PermissionDenied("자기 계정은 잠글 수 없습니다. 다른 관리자에게 요청해 주세요.")
+            raise PermissionDenied("자기 계정은 잠글 수 없습니다. 다른 관리자에게 요청하세요")
         tier_svc.require_can_manage(actor, target)
         if tier_svc.is_master(target):
             raise PermissionDenied("시스템 관리자 계정은 잠글 수 없습니다.")

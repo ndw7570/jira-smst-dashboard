@@ -101,7 +101,7 @@ class LoginSerializer(TokenObtainPairSerializer):
 
         if provision.temp_password_expired(self.user):
             raise AuthenticationFailed(
-                "임시 비밀번호 사용 기한이 지났습니다. 담당자에게 재발급을 요청해 주세요.",
+                "임시 비밀번호 사용 기한이 지났습니다. 담당자에게 재발급을 요청하세요",
                 code="temp_password_expired",
             )
         return data

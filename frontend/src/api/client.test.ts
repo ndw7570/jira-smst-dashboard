@@ -31,12 +31,12 @@ describe("api client", () => {
   });
 
   it("turns a failure envelope into ApiError with status, code and message", async () => {
-    server.use(http.post("*/api/thing/", () => fail(400, "VALIDATION_FAILED", "입력값을 확인해 주세요.")));
+    server.use(http.post("*/api/thing/", () => fail(400, "VALIDATION_FAILED", "입력값이 올바르지 않습니다. 확인하세요")));
     setTokens({ access: "a1", refresh: "r1" });
 
     const error = await api.post("/api/thing/", { x: 1 }).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 400, code: "VALIDATION_FAILED", message: "입력값을 확인해 주세요." });
+    expect(error).toMatchObject({ status: 400, code: "VALIDATION_FAILED", message: "입력값이 올바르지 않습니다. 확인하세요" });
   });
 
   it("refreshes once for three concurrent 401s and stores the rotated refresh", async () => {

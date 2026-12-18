@@ -15,7 +15,7 @@ def removed_username(user) -> str:
 @transaction.atomic
 def delete_account(actor, target) -> None:
     if actor.pk == target.pk:
-        raise PermissionDenied("자기 계정은 지울 수 없습니다. 다른 관리자에게 요청해 주세요.")
+        raise PermissionDenied("자기 계정은 지울 수 없습니다. 다른 관리자에게 요청하세요")
     tier.require_can_manage(actor, target)
     if tier.is_master(target):
         raise PermissionDenied("시스템 관리자 계정은 지울 수 없습니다.")

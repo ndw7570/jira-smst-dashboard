@@ -22,7 +22,7 @@ class TempPasswordGateAuthentication(JWTAuthentication):
         profile = getattr(result[0], "profile", None)
         view = getattr(getattr(request.resolver_match, "func", None), "view_class", None)
         if profile is not None and profile.must_change_password and not getattr(view, "open_with_temp_password", False):
-            raise PermissionDenied("임시 비밀번호를 먼저 바꿔 주세요.", code="password_change_required")
+            raise PermissionDenied("임시 비밀번호를 먼저 바꾸세요", code="password_change_required")
         return result
 
 
