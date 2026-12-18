@@ -90,6 +90,8 @@ def contact_email(cell):
 
 def contacts(cell):
     holder = (cell or {}).get("objectValue") or {}
+    if not isinstance(holder, dict):
+        return [{"email": "", "name": str(holder)}]
     if "values" in holder:
         raw = holder["values"]
     elif holder.get("email"):
