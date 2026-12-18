@@ -70,6 +70,19 @@ describe("day panel #20", () => {
     expect(requests).toEqual([{ tool: "jira", day: "2026-12-09" }]);
   });
 
+  it("gives the focus to 날짜 고르기 after a bar click", async () => {
+    serveDashboard();
+    serveDay();
+    renderApp(PATH);
+    await clickBar("Jira 일별 활동", 8);
+    await screen.findByRole("dialog");
+
+    await closePanel();
+
+    const card = await region("Jira 일별 활동");
+    expect(within(card).getByRole("combobox", { name: "날짜 고르기" })).toHaveFocus();
+  });
+
   it("opens from 날짜 고르기 with active days only, latest first, and gives the focus back", async () => {
     serveDashboard();
     const requests = serveDay();

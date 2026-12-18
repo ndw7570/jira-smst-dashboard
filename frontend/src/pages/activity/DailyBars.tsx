@@ -1,4 +1,4 @@
-import { useCallback, useContext, type ChangeEvent } from "react";
+import { forwardRef, useCallback, useContext, useRef, type ChangeEvent } from "react";
 import type { DayValue } from "../../api/dashboard";
 import { Card } from "../../components/ui/Card";
 import { ErrorBox } from "../../components/ErrorBox";
@@ -17,7 +17,12 @@ interface DailyBarsProps {
   error: string | null;
 }
 
-function DayPicker({ daily, onPick }: { daily: DayValue[]; onPick: (day: string, opener: HTMLElement) => void }) {
+interface DayPickerProps {
+  daily: DayValue[];
+  onPick: (day: string, opener: HTMLElement) => void;
+}
+
+const DayPicker = forwardRef<HTMLSelectElement, DayPickerProps>(function DayPicker({ daily, onPick }, ref) {
   const days = daily
     .filter((item) => item.value > 0)
     .map((item) => item.day)
@@ -28,6 +33,7 @@ function DayPicker({ daily, onPick }: { daily: DayValue[]; onPick: (day: string,
   }
   return (
     <select
+      ref={ref}
       aria-label="날짜 고르기"
       value=""
       onChange={onChange}
@@ -45,12 +51,13 @@ function DayPicker({ daily, onPick }: { daily: DayValue[]; onPick: (day: string,
       ))}
     </select>
   );
-}
+});
 
 export function DailyBars({ tool, daily, error }: DailyBarsProps) {
   const title = `${TOOL_NAME[tool]} 일별 활동`;
   const openPanel = useOpenPanel();
   const printing = useContext(ForcedTheme) !== null;
+  const pickerRef = useRef<HTMLSelectElement>(null);
   const build = useCallback((theme: Theme) => dailyOption(tool, daily ?? [], theme), [tool, daily]);
   const openDay = useCallback(
     (day: string, opener: HTMLElement) => openPanel({ kind: "day", tool, day }, opener),
@@ -60,7 +67,7 @@ export function DailyBars({ tool, daily, error }: DailyBarsProps) {
     (dataIndex: number, chart: HTMLElement) => {
       const item = daily?.[dataIndex];
       if (item === undefined) throw new Error(`no daily bar at ${dataIndex}`);
-      openDay(item.day, chart);
+      openDay(item.day, pickerRef.current ?? chart);
     },
     [daily, openDay],
   );
@@ -71,7 +78,7 @@ export function DailyBars({ tool, daily, error }: DailyBarsProps) {
           <ToolDot tool={tool} />
           {title}
         </h3>
-        {daily === null || printing ? null : <DayPicker daily={daily} onPick={openDay} />}
+        {daily === null || printing ? null : <DayPicker ref={pickerRef} daily={daily} onPick={openDay} />}
       </div>
       {daily === null ? (
         <div className="mt-3">

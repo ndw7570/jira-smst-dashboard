@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { serveDashboard } from "../test/fixtures/dashboard";
+import { buildDashboard, jiraTool, serveDashboard, smartsheetTool } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
 import { PDF_CLOSE_MS, pdfFileName } from "./exportPdf";
 
@@ -108,6 +108,50 @@ describe("pdf contents", () => {
     expect(shot.text).not.toMatch(/사용자 \d\d/);
     expect(shot.text).not.toContain("example.test");
     expect(shot.text).not.toMatch(/user\d\d/);
+  });
+
+  it("full shows 외 n건 under cut tables and no show-all or day picker controls", async () => {
+    serveDashboard((period) => {
+      const jira = jiraTool(period);
+      const tree = Array.from({ length: 7 }, (_, index) => ({
+        id: `j:${index + 1}`,
+        name: `스페이스 ${index + 1}`,
+        value: 70 - index,
+        people: 1,
+        last_days: 0,
+        children: [],
+      }));
+      const reclaimedList = Array.from({ length: 9 }, (_, index) => ({
+        ...jira.reclaim.reclaimed_list[0],
+        name: `회수 ${index + 1}`,
+        email: `gone${index + 1}@example.test`,
+      }));
+      const risk = Array.from({ length: 9 }, (_, index) => ({
+        t: `작업 ${index + 1}`,
+        sh: "시트 가",
+        as: "",
+        ro: "R",
+        desc: "",
+        st: "",
+        m: null,
+      }));
+      return buildDashboard(period, {
+        tools: {
+          jira: jiraTool(period, { tree, quiet: [], reclaim: { ...jira.reclaim, reclaimed_list: reclaimedList } }),
+          smartsheet: smartsheetTool(period),
+        },
+        risk,
+      });
+    });
+    renderApp(`/?${PAST}`);
+    await save("전체");
+    const [shot] = pdf.shots;
+    expect(shot.text).toContain("외 2건");
+    expect(shot.text).toContain("외 4건");
+    expect(shot.text).toContain("외 3건");
+    expect(shot.text).not.toContain("전체 보기");
+    expect(shot.text).not.toContain("접기");
+    expect(shot.text).not.toContain("날짜 고르기");
   });
 
   it("full follows the people filter and search in the URL", async () => {
