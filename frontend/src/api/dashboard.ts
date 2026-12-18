@@ -17,6 +17,12 @@ export interface ToolState {
 
 export interface ToolStatus extends ToolState {
   last_run: LastRun | null;
+  fill_error: FillError | null;
+}
+
+export interface FillError {
+  error: string;
+  at: number;
 }
 
 export type LevelKey = "space" | "project" | "ticket" | "workspace" | "sheet" | "row";
@@ -93,6 +99,7 @@ export interface Tool {
   quiet: QuietUnit[];
   reclaim: Reclaim;
   history_from: string | null;
+  fill_pending: number;
 }
 
 export interface PersonTool {
@@ -171,6 +178,14 @@ export function useToolStates(period: QueryPeriod): { J: ToolStatus; S: ToolStat
   if (!dashboard) return null;
   return { J: dashboard.J, S: dashboard.S };
 }
+
+export interface CollectRequested {
+  tool: "jira" | "smartsheet";
+  requested_at: number;
+}
+
+export const postCollectFull = (tool: CollectRequested["tool"]) =>
+  api.post<CollectRequested>("/api/usage/collect/full/", { tool });
 
 export type DotState = "idle" | "ok" | "stale" | "error";
 

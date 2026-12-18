@@ -80,6 +80,7 @@ export function jiraTool(period: Period, overrides: Partial<Tool> = {}): Tool {
       new_list: [{ name: "사용자 11", email: "user11@example.test", day: shiftDay(period.to, -1) }],
     },
     history_from: "2026-01-01",
+    fill_pending: 0,
     ...overrides,
   };
 }
@@ -138,6 +139,7 @@ export function smartsheetTool(period: Period, overrides: Partial<Tool> = {}): T
       new_list: [],
     },
     history_from: "2026-01-01",
+    fill_pending: 0,
     ...overrides,
   };
 }
@@ -157,7 +159,7 @@ const persons: Person[] = [
   },
 ];
 
-const healthy: ToolStatus = { at: Date.UTC(2026, 11, 17, 0, 20), error: null, stale: null, last_run: null };
+const healthy: ToolStatus = { at: Date.UTC(2026, 11, 17, 0, 20), error: null, stale: null, last_run: null, fill_error: null };
 
 export function buildDashboard(period: Period, overrides: Partial<Dashboard> = {}): Dashboard {
   const days = periodDays(period.from, period.to);

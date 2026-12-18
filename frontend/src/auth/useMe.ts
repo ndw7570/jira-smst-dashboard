@@ -28,6 +28,10 @@ export function useMe() {
   });
 }
 
+export function useIsSystemAdmin() {
+  return useMe().data?.tier === "master";
+}
+
 export function useIsAdmin() {
   const me = useMe();
   return me.data !== undefined && adminTiers.includes(me.data.tier);

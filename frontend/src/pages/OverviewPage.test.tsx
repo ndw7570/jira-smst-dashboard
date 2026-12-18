@@ -181,7 +181,7 @@ describe("overview #5 level table", () => {
     open((period) =>
       buildDashboard(period, {
         tools: { jira: jiraTool(period), smartsheet: null },
-        S: { at: null, error: "Smartsheet 토큰 오류", stale: null, last_run: null },
+        S: { at: null, error: "Smartsheet 토큰 오류", stale: null, last_run: null, fill_error: null },
       }),
     );
     const card = await region("단계별 비교");
@@ -286,12 +286,14 @@ describe("overview #7 collect panel", () => {
       error: null,
       stale: "Jira 갱신 지연: 마지막 성공 09:00(KST)",
       last_run: { kind: "full", status: "ok", started_at: started, finished_at: null, error: null },
+      fill_error: null,
     };
     const ssState: ToolStatus = {
       at: null,
       error: null,
       stale: null,
       last_run: { kind: "full", status: "failed", started_at: started, finished_at: null, error: "토큰 만료" },
+      fill_error: null,
     };
     serveDashboard((period) => buildDashboard(period, { J: jiraState, S: ssState }));
     renderApp(PATH);
@@ -335,7 +337,7 @@ describe("overview #16 errors", () => {
     open((period) =>
       buildDashboard(period, {
         tools: { jira: null, smartsheet: smartsheetTool(period) },
-        J: { at: null, error: "Jira 인증 실패", stale: null, last_run: null },
+        J: { at: null, error: "Jira 인증 실패", stale: null, last_run: null, fill_error: null },
         reclaim_total: { target: null, reclaimed: null, new: null, remaining: null },
       }),
     );
@@ -354,8 +356,8 @@ describe("overview #16 errors", () => {
     open((period) =>
       buildDashboard(period, {
         tools: { jira: null, smartsheet: null },
-        J: { at: null, error: "Jira 인증 실패", stale: null, last_run: null },
-        S: { at: null, error: "Smartsheet 토큰 오류", stale: null, last_run: null },
+        J: { at: null, error: "Jira 인증 실패", stale: null, last_run: null, fill_error: null },
+        S: { at: null, error: "Smartsheet 토큰 오류", stale: null, last_run: null, fill_error: null },
         reclaim_total: { target: null, reclaimed: null, new: null, remaining: null },
       }),
     );

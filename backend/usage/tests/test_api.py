@@ -78,7 +78,7 @@ class DashboardShapeTest(ApiCase):
             "today", "period", "prev", "max_days", "tools", "reclaim_total", "persons", "risk", "J", "S", "site",
         })
         for tool in ("J", "S"):
-            self.assertEqual(set(results[tool]), {"at", "error", "stale", "last_run"})
+            self.assertEqual(set(results[tool]), {"at", "error", "stale", "last_run", "fill_error"})
 
     def test_at_is_latest_ok_start_in_ms_and_site_labels(self):
         succeed(JIRA, SMARTSHEET)
@@ -151,6 +151,42 @@ class LastRunTest(ApiCase):
         CollectRun.objects.update(error="첫 줄 오류\n두 번째 줄 " + "x" * 500)
         error = self.results(DASHBOARD)["J"]["last_run"]["error"]
         self.assertEqual(error, "첫 줄 오류")
+
+
+class FillErrorTest(ApiCase):
+    def fill(self, status, started_at, error=""):
+        return CollectRun.objects.create(
+            tool=JIRA, kind=CollectRun.Kind.FILL, status=status, started_at=started_at, error=error,
+            fill_day=datetime(2026, 12, 16).date(),
+        )
+
+    def test_null_without_fill_runs_and_always_null_for_smartsheet(self):
+        succeed(JIRA, SMARTSHEET)
+        results = self.results(DASHBOARD)
+        self.assertIsNone(results["J"]["fill_error"])
+        self.assertIsNone(results["S"]["fill_error"])
+
+    def test_last_fill_failed_gives_error_and_start_in_ms_without_touching_state(self):
+        succeed(JIRA)
+        failed = self.fill(FAILED, NOW + timedelta(minutes=1), "채우기 오류\n둘째 줄")
+        results = self.results(DASHBOARD, NOW + timedelta(minutes=2))
+        self.assertEqual(results["J"]["fill_error"], {"error": "채우기 오류", "at": int(failed.started_at.timestamp() * 1000)})
+        self.assertEqual(results["J"]["at"], NOW_MS)
+        self.assertIsNone(results["J"]["error"])
+        self.assertIsNone(results["J"]["stale"])
+        self.assertEqual(results["J"]["last_run"]["kind"], "incremental")
+
+    def test_null_when_last_fill_run_is_ok_even_if_an_older_one_failed(self):
+        succeed(JIRA)
+        self.fill(FAILED, NOW + timedelta(minutes=1), "옛 오류")
+        self.fill(OK, NOW + timedelta(minutes=2))
+        self.assertIsNone(self.results(DASHBOARD, NOW + timedelta(minutes=3))["J"]["fill_error"])
+
+    def test_failed_fill_is_present_before_any_collection(self):
+        self.fill(FAILED, NOW, "채우기 오류")
+        results = self.results(DASHBOARD)
+        self.assertEqual(results["J"]["error"], NO_RUN_MESSAGE)
+        self.assertEqual(results["J"]["fill_error"]["error"], "채우기 오류")
 
 
 class SecretTest(ApiCase):

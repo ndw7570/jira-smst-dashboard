@@ -9,6 +9,11 @@ LAST_RUN_FIELDS = {
     "error": serializers.CharField(allow_null=True),
 }
 
+FILL_ERROR_FIELDS = {
+    "error": serializers.CharField(),
+    "at": serializers.IntegerField(),
+}
+
 TOOL_FIELDS = {
     "at": serializers.IntegerField(allow_null=True),
     "error": serializers.CharField(allow_null=True),

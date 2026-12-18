@@ -211,7 +211,7 @@ describe("activity page errors", () => {
     open((period) =>
       buildDashboard(period, {
         tools: { jira: null, smartsheet: smartsheetTool(period) },
-        J: { at: 0, error: "Jira 연결 실패", stale: null, last_run: null },
+        J: { at: 0, error: "Jira 연결 실패", stale: null, last_run: null, fill_error: null },
       }),
     );
     const jira = await region("Jira 일별 활동");
