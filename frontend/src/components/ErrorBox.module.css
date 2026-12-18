@@ -1,8 +1,0 @@
-.box {
-  padding: 12px 14px;
-  border: 1px solid var(--none);
-  border-radius: 8px;
-  color: var(--ink);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}

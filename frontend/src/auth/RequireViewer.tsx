@@ -1,7 +1,8 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { hasSession } from "../api/client";
 import { NoAccessPage } from "../pages/NoAccessPage";
-import styles from "../pages/AuthPage.module.css";
+import { AlertBox, AuthLayout } from "../components/AuthLayout";
+import { Button } from "../components/ui/Button";
 import { useAuth } from "./AuthProvider";
 import { apiErrorLines } from "./messages";
 import { useMe, viewerTiers } from "./useMe";
@@ -9,21 +10,15 @@ import { useMe, viewerTiers } from "./useMe";
 function MeFailed({ lines, retrying, onRetry }: { lines: string[]; retrying: boolean; onRetry: () => void }) {
   const { signOut } = useAuth();
   return (
-    <div className={styles.page}>
-      <section className={styles.card}>
-        <p role="alert" className={styles.error}>
-          {lines.join(" ")}
-        </p>
-        <div className={styles.actions}>
-          <button type="button" className={styles.primary} disabled={retrying} onClick={onRetry}>
-            다시 시도
-          </button>
-          <button type="button" className={styles.secondary} onClick={() => void signOut()}>
-            로그아웃
-          </button>
-        </div>
-      </section>
-    </div>
+    <AuthLayout>
+      <AlertBox>{lines.join(" ")}</AlertBox>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" disabled={retrying} onClick={onRetry}>
+          다시 시도
+        </Button>
+        <Button onClick={() => void signOut()}>로그아웃</Button>
+      </div>
+    </AuthLayout>
   );
 }
 

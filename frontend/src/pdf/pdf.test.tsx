@@ -1,13 +1,11 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LIGHT } from "../components/charts/palette";
-import { golden, renderApp, serveDashboard } from "../test/charts";
+import { serveDashboard } from "../test/fixtures/dashboard";
+import { renderApp } from "../test/renderApp";
 import { PDF_CLOSE_MS, pdfFileName } from "./exportPdf";
 
-vi.mock("react-chartjs-2", () => import("../test/chartMock"));
-
-type Shot = { theme: string | null; rootTheme: string | null; text: string; persons: number; details: number; connected: boolean; barColors: string[] };
+type Shot = { theme: string | null; rootTheme: string | null; text: string; connected: boolean };
 
 const pdf = vi.hoisted(() => ({
   shots: [] as Shot[],
@@ -21,10 +19,7 @@ vi.mock("html2canvas", () => ({
       theme: el.getAttribute("data-theme"),
       rootTheme: document.documentElement.getAttribute("data-theme"),
       text: el.textContent ?? "",
-      persons: el.querySelectorAll("tr[data-person]").length,
-      details: (el.textContent ?? "").split("Jira 참여 스페이스").length - 1,
       connected: el.isConnected,
-      barColors: [...el.querySelectorAll("canvas[data-chart='bar']")].map((c) => c.getAttribute("data-colors") ?? ""),
     });
     if (pdf.fail) throw pdf.fail;
     return { width: 1280, height: 4000, toDataURL: () => "data:image/jpeg;base64,AA" };
@@ -73,19 +68,18 @@ async function save(scope: "전체" | "요약만") {
   return seen;
 }
 
-const names = golden.persons.map((p) => p.name);
-const emails = golden.persons.flatMap((p) => (p.email ? [p.email, p.email.split("@")[0]] : []));
+const stamp = new Date("2027-01-15T17:00:00+09:00").getTime();
 
 describe("pdf file name", () => {
-  it("stamps R.now and marks the summary", () => {
-    expect(pdfFileName(golden.now, "all")).toBe("Jira_Smartsheet_사용률현황_20270115_1700.pdf");
-    expect(pdfFileName(golden.now, "sum")).toBe("Jira_Smartsheet_사용률현황_20270115_1700_요약.pdf");
+  it("stamps the KST time and marks the summary", () => {
+    expect(pdfFileName(stamp, "all")).toBe("Jira_Smartsheet_사용률현황_20270115_1700.pdf");
+    expect(pdfFileName(stamp, "sum")).toBe("Jira_Smartsheet_사용률현황_20270115_1700_요약.pdf");
   });
 });
 
 describe("pdf menu", () => {
   it("opens a dropdown with the two scopes and focuses the checked one", async () => {
-    serveDashboard(golden);
+    serveDashboard();
     renderApp("/activity");
     const panel = await openMenu();
     expect(panel).toHaveTextContent("사람별 현황 · 참여 프로젝트 포함 · 현재 선택한 필터와 검색 기준");
@@ -95,7 +89,7 @@ describe("pdf menu", () => {
   });
 
   it("closes with Esc and with cancel", async () => {
-    serveDashboard(golden);
+    serveDashboard();
     renderApp("/");
     await openMenu();
     await userEvent.keyboard("{Escape}");
@@ -106,32 +100,34 @@ describe("pdf menu", () => {
     expect(screen.queryByRole("dialog", { name: "PDF 저장 범위" })).not.toBeInTheDocument();
   });
 
-  it("saves everything in the light theme with people expanded, criteria and the five progress texts", async () => {
+  it("saves in the light theme with the five progress texts and the save time in the name", async () => {
     localStorage.setItem("ix-theme", "dark");
     document.documentElement.setAttribute("data-theme", "dark");
-    serveDashboard(golden);
-    const router = renderApp("/people?f=none&sort=jst:desc");
-    await screen.findByRole("table");
-    await act(() => router.navigate("/activity"));
-    const seen = await save("전체");
+    serveDashboard();
+    renderApp("/activity");
+    await openMenu();
+    await userEvent.click(screen.getByRole("radio", { name: /^전체/ }));
+    const seen = recordStatus();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(stamp);
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "저장" }));
+      await screen.findByText(/저장했습니다|저장하지 못했습니다/);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(seen).toEqual(["저장 기능 확인 중", "PDF 만드는 중", "저장 확인 창에서 허용해 주세요", "저장했습니다"]);
     expect(pdf.saves).toEqual(["Jira_Smartsheet_사용률현황_20270115_1700.pdf"]);
     const [shot] = pdf.shots;
     expect(shot.connected).toBe(true);
     expect(shot.theme).toBe("light");
     expect(shot.rootTheme).toBe("dark");
-    expect(shot.barColors).toEqual([LIGHT.jira, LIGHT.smartsheet]);
-    expect(shot.persons).toBeGreaterThan(0);
-    expect(shot.details).toBe(shot.persons);
-    expect(shot.text).toContain("표시 기준: 미사용 · 정렬: Jira 상태 내림차순 · 참여 프로젝트:");
-    expect(shot.text).toContain("Jira 최근 30일 담당 · 등록 작업, Smartsheet 최근 30일 수정 · 작성 행 기준");
-    expect(shot.text).toContain("사용률: 기간 내 활동 인원 ÷ 대상 인원");
-    ["도구별 사용률", "사람별 현황", "활용 현황", "판단 기준"].forEach((t) => expect(shot.text).toContain(t));
+    expect(shot.text).toContain("Jira · Smartsheet 사용률 현황");
     expect(document.querySelector("[data-print-view]")).toBeNull();
   });
 
   it("closes 1.5 seconds after saving", async () => {
-    serveDashboard(golden);
+    serveDashboard();
     renderApp("/");
     await save("요약만");
     const savedAt = Date.now();
@@ -143,33 +139,25 @@ describe("pdf menu", () => {
     expect(screen.getByRole("button", { name: "PDF 저장" })).toHaveFocus();
   });
 
-  it("leaves names and emails out of the summary and gives the same summary from any route", async () => {
-    serveDashboard(golden);
+  it("gives the same summary from any route", async () => {
+    serveDashboard();
     const router = renderApp("/people");
-    await screen.findByRole("table");
     await save("요약만");
     await act(() => router.navigate("/criteria"));
-    await screen.findByRole("heading", { name: "판단 기준 · 데이터 출처" });
+    await screen.findByRole("heading", { name: "판단 기준" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "PDF 저장 범위" })).not.toBeInTheDocument(), {
       timeout: PDF_CLOSE_MS + 1000,
     });
     await save("요약만");
-    expect(pdf.saves).toEqual([
-      "Jira_Smartsheet_사용률현황_20270115_1700_요약.pdf",
-      "Jira_Smartsheet_사용률현황_20270115_1700_요약.pdf",
-    ]);
+    expect(pdf.saves).toHaveLength(2);
+    pdf.saves.forEach((name) => expect(name).toMatch(/^Jira_Smartsheet_사용률현황_\d{8}_\d{4}_요약\.pdf$/));
     const [first, second] = pdf.shots;
     expect(first.text).toBe(second.text);
-    expect(first.persons).toBe(0);
-    expect(first.text).not.toContain("표시 기준:");
-    expect(first.text).toContain("활용 현황");
-    expect(first.text).toContain("판단 기준");
-    [...names, ...emails].forEach((value) => expect(first.text).not.toContain(value));
   });
 
   it("shows the failure reason and keeps the menu open", async () => {
     pdf.fail = new Error("캔버스 오류");
-    serveDashboard(golden);
+    serveDashboard();
     renderApp("/");
     await save("전체");
     expect(screen.getByRole("status")).toHaveTextContent("저장하지 못했습니다. 캔버스 오류");

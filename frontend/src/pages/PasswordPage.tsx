@@ -3,7 +3,8 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api, hasSession, type Tokens } from "../api/client";
 import { returnPath, useAuth } from "../auth/AuthProvider";
 import { apiErrorLines } from "../auth/messages";
-import styles from "./AuthPage.module.css";
+import { AlertBox, AuthLayout, Field, Hint } from "../components/AuthLayout";
+import { Button } from "../components/ui/Button";
 
 export function PasswordPage() {
   const { signIn, signOut } = useAuth();
@@ -35,59 +36,49 @@ export function PasswordPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <section className={styles.card}>
-        <span className={styles.brand}>INTERX</span>
-        <h1 className={styles.title}>비밀번호 바꾸기</h1>
-        <p className={styles.hint}>12자 이상, 영문 · 숫자 · 기호 섞기</p>
-        <form className={styles.form} onSubmit={(event) => void submit(event)}>
-          <label className={styles.field}>
-            현재 비밀번호
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              value={current}
-              onChange={(event) => setCurrent(event.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            새 비밀번호
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              value={next}
-              onChange={(event) => setNext(event.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            새 비밀번호 확인
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-            />
-          </label>
-          <button type="submit" className={styles.primary} disabled={busy}>
-            바꾸기
-          </button>
-        </form>
-        <button type="button" className={styles.secondary} onClick={() => void signOut()}>
-          로그아웃
-        </button>
-        {errors.length > 0 ? (
-          <div role="alert" className={styles.error}>
-            <ul>
-              {errors.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </section>
-    </div>
+    <AuthLayout title="비밀번호 바꾸기">
+      <Hint>12자 이상, 영문 · 숫자 · 기호 섞기</Hint>
+      <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
+        <Field
+          label="현재 비밀번호"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={current}
+          onChange={(event) => setCurrent(event.target.value)}
+        />
+        <Field
+          label="새 비밀번호"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={next}
+          onChange={(event) => setNext(event.target.value)}
+        />
+        <Field
+          label="새 비밀번호 확인"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={confirm}
+          onChange={(event) => setConfirm(event.target.value)}
+        />
+        <Button type="submit" variant="primary" className="min-h-10" disabled={busy}>
+          바꾸기
+        </Button>
+      </form>
+      <Button className="min-h-10" onClick={() => void signOut()}>
+        로그아웃
+      </Button>
+      {errors.length > 0 ? (
+        <AlertBox>
+          <ul>
+            {errors.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </AlertBox>
+      ) : null}
+    </AuthLayout>
   );
 }

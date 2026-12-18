@@ -34,4 +34,10 @@ export function fail(status: number, code: string, message = "실패", errors: u
   );
 }
 
-export const server = setupServer(http.get("*/users/me/", () => ok(operator)));
+const notServed = () => fail(503, "NOT_SERVED", "이 시험은 응답을 정하지 않았습니다");
+
+export const server = setupServer(
+  http.get("*/users/me/", () => ok(operator)),
+  http.get("*/api/usage/dashboard/", notServed),
+  http.get("*/api/usage/status/", notServed),
+);

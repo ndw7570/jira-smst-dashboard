@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import styles from "../pages/AuthPage.module.css";
+import { Badge } from "../components/ui/Badge";
+import { Button } from "../components/ui/Button";
 
 const gisSrc = "https://accounts.google.com/gsi/client";
 
@@ -65,16 +66,16 @@ function GisButton({ clientId, onCredential, onLoadError }: GoogleButtonProps & 
     };
   }, [clientId]);
 
-  return <div ref={slot} className={styles.google} aria-label="Google 계정으로 로그인" />;
+  return <div ref={slot} className="flex min-h-10 justify-center" aria-label="Google 계정으로 로그인" />;
 }
 
 export function GoogleButton(props: GoogleButtonProps) {
   const clientId: string = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "").trim();
   if (clientId === "") {
     return (
-      <button type="button" className={styles.secondary} disabled>
-        Google 계정으로 로그인 <span className={styles.badge}>준비 중</span>
-      </button>
+      <Button className="min-h-10 gap-2" disabled>
+        Google 계정으로 로그인 <Badge>준비 중</Badge>
+      </Button>
     );
   }
   return <GisButton clientId={clientId} {...props} />;

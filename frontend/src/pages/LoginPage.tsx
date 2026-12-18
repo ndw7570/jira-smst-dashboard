@@ -4,7 +4,8 @@ import { api, type Tokens } from "../api/client";
 import { returnPath, useAuth, type FromState } from "../auth/AuthProvider";
 import { GoogleButton } from "../auth/GoogleButton";
 import { googleErrorMessage, loginErrorMessage } from "../auth/messages";
-import styles from "./AuthPage.module.css";
+import { AlertBox, AuthLayout, Field, Hint } from "../components/AuthLayout";
+import { Button } from "../components/ui/Button";
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -33,48 +34,38 @@ export function LoginPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <section className={styles.card}>
-        <span className={styles.brand}>INTERX</span>
-        <h1 className={styles.title}>로그인</h1>
-        <form className={styles.form} onSubmit={submit}>
-          <label className={styles.field}>
-            아이디
-            <input
-              name="username"
-              autoComplete="username"
-              required
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-            />
-          </label>
-          <label className={styles.field}>
-            비밀번호
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </label>
-          <button type="submit" className={styles.primary} disabled={busy}>
-            로그인
-          </button>
-        </form>
-        <p className={styles.hint}>비밀번호를 잊었으면 관리자에게 재발급을 요청하세요</p>
-        {error ? (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        ) : null}
-        <div className={styles.divider}>또는</div>
-        <GoogleButton
-          onCredential={(credential) => void enter("/users/auth/google/", { credential }, googleErrorMessage)}
-          onLoadError={setError}
+    <AuthLayout title="로그인">
+      <form className="flex flex-col gap-3" onSubmit={submit}>
+        <Field
+          label="아이디"
+          name="username"
+          autoComplete="username"
+          required
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
         />
-      </section>
-    </div>
+        <Field
+          label="비밀번호"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <Button type="submit" variant="primary" className="min-h-10" disabled={busy}>
+          로그인
+        </Button>
+      </form>
+      <Hint>비밀번호를 잊었으면 관리자에게 재발급을 요청하세요</Hint>
+      {error ? <AlertBox>{error}</AlertBox> : null}
+      <div className="flex items-center gap-3 text-sm text-gray-500 before:flex-1 before:border-t before:border-gray-200 after:flex-1 after:border-t after:border-gray-200 dark:before:border-gray-800 dark:after:border-gray-800">
+        또는
+      </div>
+      <GoogleButton
+        onCredential={(credential) => void enter("/users/auth/google/", { credential }, googleErrorMessage)}
+        onLoadError={setError}
+      />
+    </AuthLayout>
   );
 }

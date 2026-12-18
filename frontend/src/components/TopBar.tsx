@@ -1,114 +1,126 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
 import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
+import { cx, focusRing } from "../lib/cx";
+import { shortStamp } from "../lib/format";
 import { PdfMenu } from "../pdf/PdfMenu";
-import { formatStamp } from "../view/format";
+import { refreshToday, usePeriod } from "../period/usePeriod";
+import { useIsMobile } from "../useLayout";
 import { StatusDot } from "./StatusDot";
 import { ThemeToggle } from "./ThemeToggle";
-import styles from "./TopBar.module.css";
+import { Button } from "./ui/Button";
+import { Popover } from "./ui/Popover";
 
-interface TopBarProps {
-  mobile: boolean;
-}
-
-function Actions() {
-  const dashboard = useDashboard();
-  const ready = dashboard.data !== undefined;
+function RefreshButton() {
+  const dashboard = useDashboard(usePeriod());
   return (
-    <>
-      <button type="button" className={styles.btn} disabled={!ready} onClick={() => void dashboard.refetch()}>
-        새로고침
-      </button>
-      <PdfMenu />
-      <ThemeToggle />
-    </>
+    <Button
+      variant="ghost"
+      disabled={dashboard.data === undefined}
+      onClick={() => {
+        refreshToday();
+        void dashboard.refetch();
+      }}
+    >
+      새로고침
+    </Button>
   );
 }
+
+const menuItemClass = cx(
+  "flex min-h-9 w-full items-center rounded-md px-3 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800",
+  focusRing,
+);
 
 function AccountItems() {
   const { signOut } = useAuth();
   return (
     <>
-      <Link className={styles.btn} to="/password">
+      <Link className={menuItemClass} to="/password">
         비밀번호 바꾸기
       </Link>
-      <button type="button" className={styles.btn} onClick={() => void signOut()}>
+      <button type="button" className={menuItemClass} onClick={() => void signOut()}>
         로그아웃
       </button>
     </>
   );
 }
 
-function UserMenu({ username }: { username: string }) {
+function MenuButton({ label, ariaLabel, children }: { label: string; ariaLabel?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
   return (
-    <div className={styles.tools}>
-      <button type="button" className={styles.btn} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        {username}
-      </button>
+    <div className="relative">
+      <Button
+        ref={ref}
+        variant="ghost"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {label}
+      </Button>
       {open ? (
-        <div className={styles.menu}>
-          <AccountItems />
-        </div>
+        <Popover label={ariaLabel ?? label} anchor={ref} onClose={() => setOpen(false)} className="flex flex-col gap-1">
+          {children}
+        </Popover>
       ) : null}
     </div>
   );
 }
 
 function Status() {
-  const dashboard = useDashboard();
-  const states = useToolStates();
+  const period = usePeriod();
+  const dashboard = useDashboard(period);
+  const states = useToolStates(period);
   const state = dotState(states);
   const at = referenceTime(states);
   let fetchNote = "";
   if (dashboard.data === undefined && dashboard.isFetching) fetchNote = "불러오는 중";
   else if (dashboard.isFetching) fetchNote = "새로고침 중 · 기존 화면 유지";
   return (
-    <span className={styles.status}>
+    <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
       <StatusDot state={state} />
-      <span>{at === null ? "기준 시각 -" : `기준 시각 ${formatStamp(at)}`}</span>
-      {DOT_TAG[state] ? <span className={styles.tag}>{DOT_TAG[state]}</span> : null}
-      {fetchNote ? <span className={styles.tag}>{fetchNote}</span> : null}
+      <span>
+        기준 <b className="num font-semibold text-gray-700 dark:text-gray-200">{at === null ? "-" : shortStamp(at)}</b>
+      </span>
+      {DOT_TAG[state] ? <span className="hidden sm:inline">{DOT_TAG[state]}</span> : null}
+      {fetchNote ? <span className="hidden sm:inline">{fetchNote}</span> : null}
     </span>
   );
 }
 
-export function TopBar({ mobile }: TopBarProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+export function TopBar() {
+  const mobile = useIsMobile();
   const username = useMe().data?.username ?? "";
 
   return (
-    <header className={styles.top}>
-      {mobile ? null : <span className={styles.brand}>INTERX</span>}
-      <h1 className={styles.title}>Jira · Smartsheet 사용률 현황</h1>
-      <Status />
-      {mobile ? (
-        <div className={styles.tools}>
-          <button
-            type="button"
-            className={styles.btn}
-            aria-label="더보기"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            ⋯
-          </button>
-          {menuOpen ? (
-            <div className={styles.menu}>
-              <Actions />
-              <span className={styles.user}>{username}</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3">
+      <span className="hidden text-xs font-extrabold tracking-[.14em] text-gray-500 sm:inline">INTERX</span>
+      <h1 className="text-base font-semibold">Jira · Smartsheet 사용률 현황</h1>
+      <div className="ml-auto flex items-center gap-1">
+        <Status />
+        {mobile ? (
+          <MenuButton label="⋯" ariaLabel="더보기">
+            <RefreshButton />
+            <PdfMenu />
+            <ThemeToggle withLabel />
+            <span className="px-3 py-1 text-xs text-gray-500">{username}</span>
+            <AccountItems />
+          </MenuButton>
+        ) : (
+          <>
+            <RefreshButton />
+            <PdfMenu />
+            <ThemeToggle />
+            <MenuButton label={username}>
               <AccountItems />
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className={styles.tools}>
-          <Actions />
-          <UserMenu username={username} />
-        </div>
-      )}
-    </header>
+            </MenuButton>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

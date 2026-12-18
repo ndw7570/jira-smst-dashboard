@@ -106,25 +106,32 @@ describe("AccountsPage access", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows admins the menu entry in the side nav", async () => {
+  it("shows admins the tab", async () => {
     serve(admin, people);
     await open();
     const side = await screen.findByRole("navigation", { name: "화면" });
     expect(within(side).getByText("계정 관리")).toBeInTheDocument();
   });
 
-  it("shows the bottom tab for admins on mobile", async () => {
+  it("shows the tab to admins on mobile", async () => {
     serve(admin, people);
     await open(375);
-    const tabs = await screen.findByRole("navigation", { name: "화면 탭" });
-    expect(within(tabs).getByText("계정")).toBeInTheDocument();
+    const tabs = await screen.findByRole("navigation", { name: "화면" });
+    expect(await within(tabs).findByText("계정 관리")).toBeInTheDocument();
   });
 
-  it("hides the bottom tab from operators on mobile", async () => {
+  it("hides the tab from operators on mobile", async () => {
     serve(operator);
     await open(375);
-    const tabs = await screen.findByRole("navigation", { name: "화면 탭" });
-    expect(within(tabs).queryByText("계정")).not.toBeInTheDocument();
+    const tabs = await screen.findByRole("navigation", { name: "화면" });
+    expect(within(tabs).queryByText("계정 관리")).not.toBeInTheDocument();
+  });
+
+  it("hides the query period on the accounts screen", async () => {
+    serve(admin, people);
+    await open();
+    await screen.findByRole("heading", { name: "계정 관리" });
+    expect(screen.queryByRole("group", { name: "조회 기간" })).not.toBeInTheDocument();
   });
 });
 

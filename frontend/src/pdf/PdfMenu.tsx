@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDashboard } from "../api/dashboard";
-import topBar from "../components/TopBar.module.css";
-import { lastPeopleView } from "../peopleView";
+import { Button } from "../components/ui/Button";
+import { usePeriod } from "../period/usePeriod";
 import { checkSaveSupport, PDF_CLOSE_MS, pdfFileName, renderPdf, type PdfScope } from "./exportPdf";
-import styles from "./PdfMenu.module.css";
 import { PrintView } from "./PrintView";
 
 type Job = { scope: PdfScope; resolve: (element: HTMLElement) => void };
@@ -21,7 +20,7 @@ function reasonOf(error: unknown) {
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 export function PdfMenu() {
-  const dashboard = useDashboard();
+  const dashboard = useDashboard(usePeriod());
   const data = dashboard.data;
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<PdfScope>("all");
@@ -87,7 +86,7 @@ export function PdfMenu() {
       setJob(null);
       show("저장 확인 창에서 허용해 주세요");
       await nextFrame();
-      doc.save(pdfFileName(data.R.now, scope));
+      doc.save(pdfFileName(Date.now(), scope));
       show("저장했습니다");
       closeTimer.current = setTimeout(close, PDF_CLOSE_MS);
     } catch (error) {
@@ -100,23 +99,22 @@ export function PdfMenu() {
   }
 
   return (
-    <div className={styles.wrap}>
-      <button
+    <div className="relative">
+      <Button
         ref={buttonRef}
-        type="button"
-        className={topBar.btn}
+        variant="ghost"
         disabled={!data}
         aria-expanded={open}
         aria-controls="pdf-panel"
         onClick={toggle}
       >
         PDF 저장
-      </button>
+      </Button>
       {open ? (
-        <div id="pdf-panel" role="dialog" aria-label="PDF 저장 범위" className={styles.panel}>
-          <div className={styles.title}>PDF 저장 범위</div>
+        <div id="pdf-panel" role="dialog" aria-label="PDF 저장 범위" className="absolute right-0 top-full z-40 mt-2 flex w-72 flex-col gap-2 rounded-md border border-gray-200 bg-white p-3 text-sm shadow-md dark:border-gray-800 dark:bg-gray-950">
+          <div className="font-semibold">PDF 저장 범위</div>
           {SCOPES.map((item) => (
-            <label key={item.value} className={styles.option}>
+            <label key={item.value} className="flex items-start gap-2">
               <input
                 ref={scope === item.value ? checkedRef : undefined}
                 type="radio"
@@ -126,27 +124,27 @@ export function PdfMenu() {
                 disabled={busy}
                 onChange={() => setScope(item.value)}
               />
-              <span>
+              <span className="flex flex-col">
                 {item.label}
-                <small>{item.hint}</small>
+                <small className="text-xs text-gray-500 dark:text-gray-400">{item.hint}</small>
               </span>
             </label>
           ))}
-          <div className={styles.actions}>
-            <button type="button" className={topBar.btn} disabled={busy} onClick={close}>
+          <div className="flex justify-end gap-2">
+            <Button disabled={busy} onClick={close}>
               취소
-            </button>
-            <button type="button" className={topBar.btn} disabled={busy} onClick={() => void save()}>
+            </Button>
+            <Button variant="primary" disabled={busy} onClick={() => void save()}>
               저장
-            </button>
+            </Button>
           </div>
-          <div role="status" className={styles.message}>
+          <div role="status" className="min-h-5 text-xs text-gray-600 dark:text-gray-300">
             {message}
           </div>
         </div>
       ) : null}
       {job && data ? (
-        <PrintView data={data} scope={job.scope} people={lastPeopleView()} onReady={job.resolve} />
+        <PrintView scope={job.scope} onReady={job.resolve} />
       ) : null}
     </div>
   );

@@ -1,0 +1,30 @@
+import { useEffect, useRef } from "react";
+import type { Theme } from "../theme";
+import { CHART_THEME_NAME, echarts, type ChartOption } from "./echarts";
+
+type Chart = ReturnType<typeof echarts.init>;
+
+export function useEChart(option: ChartOption, { theme }: { theme: Theme }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<Chart | null>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) throw new Error("useEChart needs its ref on a rendered element");
+    const chart = echarts.init(element, CHART_THEME_NAME[theme], { renderer: "svg" });
+    chartRef.current = chart;
+    const observer = new ResizeObserver(() => chart.resize());
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      chart.dispose();
+      chartRef.current = null;
+    };
+  }, [theme]);
+
+  useEffect(() => {
+    chartRef.current?.setOption(option, { notMerge: true });
+  }, [option, theme]);
+
+  return ref;
+}

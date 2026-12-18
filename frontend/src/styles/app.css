@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"] *):not(:where([data-theme="light"], [data-theme="light"] *)));
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-jira: #2a78d6;
+  --color-jira-1: #86b6ef;
+  --color-jira-3: #184f95;
+  --color-ss: #eb6834;
+  --color-ss-1: #f2966f;
+  --color-ss-3: #a8411a;
+  --color-act: #0ca30c;
+  --color-idle: #d03b3b;
+  --color-other: #c9d0d8;
+}
+
+[data-theme="dark"] {
+  --color-jira: #3987e5;
+  --color-jira-1: #1f5aa8;
+  --color-jira-3: #8dbdf3;
+  --color-ss: #d95926;
+  --color-ss-1: #a3431b;
+  --color-ss-3: #f39a74;
+  --color-act: #22b322;
+  --color-idle: #e05252;
+  --color-other: #6b7280;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --color-jira: #2a78d6;
+  --color-jira-1: #86b6ef;
+  --color-jira-3: #184f95;
+  --color-ss: #eb6834;
+  --color-ss-1: #f2966f;
+  --color-ss-3: #a8411a;
+  --color-act: #0ca30c;
+  --color-idle: #d03b3b;
+  --color-other: #c9d0d8;
+  color-scheme: light;
+}
+
+@layer base {
+  body {
+    @apply min-h-screen bg-gray-50 font-sans text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-50;
+  }
+}
+
+@utility num {
+  @apply font-mono tabular-nums;
+}

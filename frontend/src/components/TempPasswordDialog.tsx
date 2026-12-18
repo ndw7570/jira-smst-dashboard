@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Modal } from "./Modal";
-import styles from "./Modal.module.css";
+import { Button } from "./ui/Button";
+import { Dialog, DialogFooter } from "./ui/Dialog";
 
 interface TempPasswordDialogProps {
   username: string;
@@ -9,12 +9,7 @@ interface TempPasswordDialogProps {
   onClose: () => void;
 }
 
-export function TempPasswordDialog({
-  username,
-  password,
-  days,
-  onClose,
-}: TempPasswordDialogProps) {
+export function TempPasswordDialog({ username, password, days, onClose }: TempPasswordDialogProps) {
   const [copyError, setCopyError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -30,27 +25,27 @@ export function TempPasswordDialog({
   }
 
   return (
-    <Modal title="임시 비밀번호">
-      <p className={styles.note}>{username}</p>
-      <div className={styles.secret}>{password}</div>
-      <p className={styles.note}>
-        이 창을 닫으면 다시 볼 수 없습니다. 지금 복사해 본인에게 전달하세요.{" "}
-        {days}일 안에 로그인해 새 비밀번호로 바꿔야 합니다.
+    <Dialog title="임시 비밀번호">
+      <p className="text-sm text-gray-500 dark:text-gray-400">{username}</p>
+      <div className="break-all rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2.5 font-mono text-base dark:border-gray-700 dark:bg-gray-950">
+        {password}
+      </div>
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        이 창을 닫으면 다시 볼 수 없습니다. 지금 복사해 본인에게 전달하세요. {days}일 안에 로그인해 새 비밀번호로
+        바꿔야 합니다.
       </p>
       {copied ? <p role="status">복사했습니다</p> : null}
       {copyError ? (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className="text-sm">
           {copyError}
         </p>
       ) : null}
-      <div className={styles.actions}>
-        <button type="button" onClick={() => void copy()}>
-          복사
-        </button>
-        <button type="button" className={styles.primary} onClick={onClose}>
+      <DialogFooter>
+        <Button onClick={() => void copy()}>복사</Button>
+        <Button variant="primary" onClick={onClose}>
           닫기
-        </button>
-      </div>
-    </Modal>
+        </Button>
+      </DialogFooter>
+    </Dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import styles from "../pages/AccountsPage.module.css";
+import { inputClass } from "./AuthLayout";
+import { Button } from "./ui/Button";
 
 interface AccountFormProps {
   busy: boolean;
@@ -15,10 +16,11 @@ export function AccountForm({ busy, onCreate }: AccountFormProps) {
   }
 
   return (
-    <form className={styles.form} onSubmit={(event) => void submit(event)}>
-      <label className={styles.field}>
+    <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => void submit(event)}>
+      <label className="flex flex-[1_1_260px] flex-col gap-1 text-sm text-gray-600 dark:text-gray-400">
         로그인 ID (회사 이메일)
         <input
+          className={inputClass}
           type="email"
           required
           autoComplete="off"
@@ -26,10 +28,10 @@ export function AccountForm({ busy, onCreate }: AccountFormProps) {
           onChange={(event) => setLoginId(event.target.value)}
         />
       </label>
-      <button type="submit" className={styles.primary} disabled={busy}>
+      <Button type="submit" variant="primary" className="min-h-10" disabled={busy}>
         계정 만들기
-      </button>
-      <p className={styles.hint}>
+      </Button>
+      <p className="basis-full text-sm text-gray-500 dark:text-gray-400">
         회사 이메일을 아이디로 넣으세요. 나중에 Google 로그인과 같은 계정으로
         이어집니다. 만들면 임시 비밀번호가 한 번만 보입니다.
       </p>
