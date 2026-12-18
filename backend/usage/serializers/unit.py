@@ -27,4 +27,10 @@ UnitResponse = inline_serializer("UsageUnit", {
     }, many=True),
     "outsiders": serializers.IntegerField(),
     "children": serializers.JSONField(),
+    "last_day": serializers.DateField(allow_null=True),
+    "last_persons": inline_serializer("UsageUnitLastPerson", {
+        "name": serializers.CharField(),
+        "email": serializers.CharField(),
+        "count": serializers.IntegerField(),
+    }, many=True),
 })

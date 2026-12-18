@@ -1,9 +1,12 @@
 import re
+from collections import defaultdict
 
-from usage.models import JiraProject, SsSheet, SsWorkspace
+from django.db.models import Max
+
+from usage.models import Activity, JiraProject, SsSheet, SsWorkspace
 from usage.services.judge import person_key
 from usage.services.period import Period
-from usage.services.persons import account_people
+from usage.services.persons import account_people, counted_people
 from usage.services.tool_summary import ToolFacts, labelled, summarize_tool
 
 UNIT_ID = re.compile(r"([jws]):(\d{1,18}|other)")
@@ -77,6 +80,27 @@ def unit_persons(tool: str, participants: dict[str, set[int]], facts: ToolFacts)
     return sorted(views, key=lambda view: (-view["count"], view["name"], view["email"]))
 
 
+def unit_activity(tool: str, kind: str, node_id: str):
+    raw = node_id.split(":")[1]
+    if kind != "workspace":
+        return Activity.objects.filter(tool=tool, unit_id=int(raw))
+    sheets = SsSheet.objects.filter(workspace__isnull=True) if raw == "other" else SsSheet.objects.filter(
+        workspace_id=int(raw),
+    )
+    return Activity.objects.filter(tool=tool, unit_id__in=sheets.values("id"))
+
+
+def last_activity(tool: str, kind: str, node_id: str, p: Period, facts: ToolFacts) -> tuple[str | None, list[dict]]:
+    rows = unit_activity(tool, kind, node_id).filter(day__lte=p.end)
+    last = rows.aggregate(last=Max("day"))["last"]
+    if last is None:
+        return None, []
+    participants: dict[str, set[int]] = defaultdict(set)
+    for user_key, item_id in rows.filter(day=last).values_list("user_key", "item_id"):
+        participants[user_key].add(item_id)
+    return last.isoformat(), counted_people(tool, participants, facts.accounts)
+
+
 def unit_detail(node_id: str, p: Period) -> dict:
     tool, kind = parse_unit_id(node_id)
     result, facts = summarize_tool(tool, p)
@@ -90,6 +114,7 @@ def unit_detail(node_id: str, p: Period) -> dict:
     participants = {
         key: hits for key, owned in facts.items_by_key.items() if (hits := owned & unit_items)
     }
+    last_day, last_persons = last_activity(tool, kind, node_id, p, facts)
     return {
         "id": node_id,
         "name": node["name"],
@@ -103,4 +128,6 @@ def unit_detail(node_id: str, p: Period) -> dict:
         "persons": unit_persons(tool, participants, facts),
         "outsiders": len(participants.keys() - facts.accounts),
         "children": node["children"],
+        "last_day": last_day,
+        "last_persons": last_persons,
     }

@@ -25,6 +25,16 @@ def account_people(tool: str, keys: frozenset[str]) -> dict[str, tuple[str, str]
     return {key: (names.get(key) or "", key.lower()) for key in keys}
 
 
+def counted_people(tool: str, participants: dict[str, set[int]], listed: frozenset[str]) -> list[dict]:
+    groups: dict[str, dict] = {}
+    for key, (name, email) in sorted(account_people(tool, frozenset(participants.keys() & listed)).items()):
+        group = groups.setdefault(person_key(email, name) or f"u:{key}", {"name": "", "email": email, "items": set()})
+        group["name"] = group["name"] or name or key
+        group["items"] |= participants[key]
+    views = [{"name": g["name"], "email": g["email"], "count": len(g["items"])} for g in groups.values()]
+    return sorted(views, key=lambda view: (-view["count"], view["name"], view["email"]))
+
+
 def cell(keys: list[str], facts: ToolFacts) -> dict:
     items = set().union(*(facts.items_by_key.get(key, set()) for key in keys))
     lasts = [facts.last_by_key[key] for key in keys if key in facts.last_by_key]
