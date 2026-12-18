@@ -27,8 +27,8 @@ const node = (id: string, name: string, value: number, people: number, last_days
 const jira: Tool = jiraTool(period, {
   tree: [node("j:1", "가", 25, 4, 0), node("j:2", "나", 15, 2, 9)],
   quiet: [
-    { id: "j:3", name: "다", last_day: null },
-    { id: "j:4", name: "라", last_day: "2026-11-30" },
+    { id: "j:3", name: "다", last_day: null, workspace: null },
+    { id: "j:4", name: "라", last_day: "2026-11-30", workspace: null },
   ],
 });
 
@@ -37,7 +37,7 @@ const smartsheet: Tool = smartsheetTool(period, {
     node("w:1", "워크 가", 70, 5, 1, [node("s:1", "시트 가", 60, 5, 1), node("s:3", "시트 다", 10, 1, 4)]),
     node("w:other", "기타", 5, 1, 2, [node("s:4", "시트 라", 5, 1, 2)]),
   ],
-  quiet: [{ id: "s:2", name: "시트 나", last_day: "2026-12-05" }],
+  quiet: [{ id: "s:2", name: "시트 나", last_day: "2026-12-05", workspace: "워크 나" }],
 });
 
 const ids = (rows: ProjectRow[]) => rows.map((row) => row.id);
@@ -53,13 +53,13 @@ describe("project rows", () => {
     ]);
   });
 
-  it("Smartsheet: sheets under each workspace with the workspace name, quiet sheets without one", () => {
+  it("Smartsheet: sheets under each workspace with the workspace name, quiet sheets with theirs", () => {
     const rows = projectRows(smartsheet, "s", period.to);
     expect(rows.map((row) => [row.id, row.workspace, row.items])).toEqual([
       ["s:1", "워크 가", 60],
       ["s:3", "워크 가", 10],
       ["s:4", "기타", 5],
-      ["s:2", null, 0],
+      ["s:2", "워크 나", 0],
     ]);
     expect(rows[3].lastDays).toBe(5);
   });
@@ -76,7 +76,7 @@ describe("project rows", () => {
     const rows = projectRows(smartsheet, "s", period.to);
     expect(ids(sortProjects(rows, null))).toEqual(["s:1", "s:3", "s:4", "s:2"]);
     expect(ids(sortProjects(rows, { column: "items", direction: "asc" }))).toEqual(["s:2", "s:4", "s:3", "s:1"]);
-    expect(ids(sortProjects(rows, { column: "ws", direction: "desc" }))).toEqual(["s:1", "s:3", "s:4", "s:2"]);
+    expect(ids(sortProjects(rows, { column: "ws", direction: "desc" }))).toEqual(["s:2", "s:1", "s:3", "s:4"]);
     expect(ids(sortProjects(rows, { column: "ws", direction: "asc" }))).toEqual(["s:4", "s:1", "s:3", "s:2"]);
     const jiraRows = projectRows(jira, "j", period.to);
     expect(ids(sortProjects(jiraRows, { column: "last", direction: "asc" }))).toEqual(["j:4", "j:2", "j:1", "j:3"]);

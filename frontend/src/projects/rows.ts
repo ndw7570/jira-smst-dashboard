@@ -74,7 +74,7 @@ export function projectRows(tool: Tool, kind: ProjectTool, end: string): Project
     ...tool.quiet.map((unit) => ({
       id: unit.id,
       name: unit.name,
-      workspace: null,
+      workspace: unit.workspace,
       people: 0,
       items: 0,
       lastDays: unit.last_day === null ? null : periodDays(unit.last_day, end) - 1,

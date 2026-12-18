@@ -61,7 +61,7 @@ export function jiraTool(period: Period, overrides: Partial<Tool> = {}): Tool {
       { id: "j:1", name: "스페이스 가", value: 25 },
       { id: "j:2", name: "스페이스 나", value: 15 },
     ],
-    quiet: [{ id: "j:3", name: "스페이스 다", last_day: null }],
+    quiet: [{ id: "j:3", name: "스페이스 다", last_day: null, workspace: null }],
     reclaim: {
       target: 3,
       reclaimed: 1,
@@ -122,7 +122,7 @@ export function smartsheetTool(period: Period, overrides: Partial<Tool> = {}): T
     ],
     daily: dailyOf(period, [4, 1, 0, 6]),
     top: [{ id: "s:1", name: "시트 가", value: 60 }],
-    quiet: [{ id: "s:2", name: "시트 나", last_day: shiftDay(period.from, -5) }],
+    quiet: [{ id: "s:2", name: "시트 나", last_day: shiftDay(period.from, -5), workspace: "워크스페이스 나" }],
     reclaim: {
       target: 2,
       reclaimed: 1,

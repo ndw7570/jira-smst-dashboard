@@ -85,6 +85,7 @@ export interface QuietUnit {
   id: string;
   name: string;
   last_day: string | null;
+  workspace: string | null;
 }
 
 export interface Tool {

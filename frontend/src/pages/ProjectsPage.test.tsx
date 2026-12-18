@@ -96,7 +96,7 @@ describe("projects tab #22", () => {
     expect(await headers()).toEqual(["시트", "워크스페이스", "참여자", "활동 건수", "최근 활동"]);
     expect(await rowTexts()).toEqual([["시트 가", "워크스페이스 가", "5명", "60", "1일 전"]]);
     await userEvent.click(screen.getByRole("button", { name: "전체 2" }));
-    expect((await rowTexts())[1]).toEqual(["시트 나", "-", "0명", "0", "14일 전"]);
+    expect((await rowTexts())[1]).toEqual(["시트 나", "워크스페이스 나", "0명", "0", "14일 전"]);
   });
 
   it("searches by name and writes q", async () => {

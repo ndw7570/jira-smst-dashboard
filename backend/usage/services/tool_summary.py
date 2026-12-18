@@ -202,7 +202,8 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
     quiet = sorted(
         (
             {"id": unit.node_id, "name": unit.name,
-             "last_day": unit_last[u].isoformat() if u in unit_last else None}
+             "last_day": unit_last[u].isoformat() if u in unit_last else None,
+             "workspace": unit.group[1] if unit.group else None}
             for u, unit in units.items()
             if unit.alive and u not in period_units
         ),
