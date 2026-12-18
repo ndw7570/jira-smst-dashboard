@@ -1,0 +1,38 @@
+from datetime import datetime
+
+from django.conf import settings
+
+from usage.models import CollectRun
+from usage.services import reclaim, status
+from usage.services.period import Period
+from usage.services.persons import build_persons
+from usage.services.risk import risk_rows
+from usage.services.tool_summary import summarize_tool
+
+TOOLS = {"jira": ("J", CollectRun.Tool.JIRA), "smartsheet": ("S", CollectRun.Tool.SMARTSHEET)}
+
+
+def summarize(p: Period, now: datetime) -> dict:
+    states = {}
+    tools = {}
+    facts = {}
+    for tool, (state_key, run_tool) in TOOLS.items():
+        states[state_key] = status.tool_state(run_tool, now)
+        if states[state_key]["error"]:
+            tools[tool] = facts[tool] = None
+            continue
+        result, facts[tool] = summarize_tool(tool, p)
+        result["reclaim"] = reclaim.tool_reclaim(tool, p, facts[tool])
+        tools[tool] = result
+    return {
+        "today": p.today.isoformat(),
+        "period": {"from": p.start.isoformat(), "to": p.end.isoformat(), "days": p.days},
+        "prev": {"from": p.prev_start.isoformat(), "to": p.prev_end.isoformat()},
+        "max_days": settings.DASHBOARD_MAX_DAYS,
+        "tools": tools,
+        "reclaim_total": reclaim.reclaim_total(tools),
+        "persons": build_persons(p, facts),
+        "risk": None if tools["smartsheet"] is None else risk_rows(),
+        **states,
+        "site": status.site_labels(),
+    }

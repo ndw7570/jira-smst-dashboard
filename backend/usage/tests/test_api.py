@@ -72,10 +72,12 @@ class PermissionTest(ApiCase):
 
 
 class DashboardShapeTest(ApiCase):
-    def test_dashboard_has_tool_states_and_site_only(self):
+    def test_dashboard_has_period_tools_and_tool_states(self):
         succeed(JIRA, SMARTSHEET)
         results = self.results(DASHBOARD)
-        self.assertEqual(set(results), {"J", "S", "site"})
+        self.assertEqual(set(results), {
+            "today", "period", "prev", "max_days", "tools", "reclaim_total", "persons", "risk", "J", "S", "site",
+        })
         for tool in ("J", "S"):
             self.assertEqual(set(results[tool]), {"at", "error", "stale", "last_run"})
 

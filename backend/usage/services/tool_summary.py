@@ -27,6 +27,7 @@ class ToolFacts:
     last_by_key: dict[str, date]
     items_by_key: dict[str, set[int]]
     units_by_key: dict[str, dict[int, int]]
+    item_units: dict[int, int]
     unit_names: dict[int, str]
 
 
@@ -225,6 +226,7 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         last_by_key=last_by_key,
         items_by_key=dict(items_by_key),
         units_by_key=units_by_key,
+        item_units=item_unit,
         unit_names={unit_id: units[unit_id].name for unit_id in unit_values},
     )
     return result, facts

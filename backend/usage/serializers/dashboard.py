@@ -23,7 +23,29 @@ def tool_state(name, with_last_run):
     return inline_serializer(name, fields)
 
 
+TOTAL_FIELDS = ("target", "reclaimed", "new", "remaining")
+
 DashboardResponse = inline_serializer("UsageDashboard", {
+    "today": serializers.DateField(),
+    "period": inline_serializer("UsagePeriod", {
+        "from": serializers.DateField(),
+        "to": serializers.DateField(),
+        "days": serializers.IntegerField(),
+    }),
+    "prev": inline_serializer("UsagePrevPeriod", {
+        "from": serializers.DateField(),
+        "to": serializers.DateField(),
+    }),
+    "max_days": serializers.IntegerField(),
+    "tools": inline_serializer("UsageTools", {
+        "jira": serializers.JSONField(allow_null=True),
+        "smartsheet": serializers.JSONField(allow_null=True),
+    }),
+    "reclaim_total": inline_serializer("UsageReclaimTotal", {
+        name: serializers.IntegerField(allow_null=True) for name in TOTAL_FIELDS
+    }),
+    "persons": serializers.JSONField(),
+    "risk": serializers.JSONField(allow_null=True),
     "J": tool_state("UsageDashboardJira", True),
     "S": tool_state("UsageDashboardSmartsheet", True),
     "site": inline_serializer("UsageSite", {
