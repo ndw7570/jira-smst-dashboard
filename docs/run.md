@@ -11,9 +11,7 @@ Jira · Smartsheet 사용 현황 대시보드 v0.0.2 를 Docker Compose 로 띄�
 
 ## 1. 준비물
 
-- 이미지 이름은 전체 레지스트리 경로(`docker.io/library/...`)로 적었다. 짧은 이름을 풀지 못하는 서버(Podman 등)에서도 받을 수 있게 하려는 것이다.
-
-- Docker Desktop(또는 Docker Engine) 과 Docker Compose v2
+- PC 는 Docker Desktop, 서버는 Docker Engine 과 Docker Compose v2(`docker compose`, 띄어 쓴 명령). Podman 과 옛 `docker-compose` v1 은 쓰지 않는다
 - 실제 수집 전 승인: **보안부서(전용 계정)** · **CPIO(보관 기간)**. 승인 전에는 합성 데이터로만 시험한다. 운영 데이터를 테스트에 쓰지 않는다.
 
 ## 2. `.env` 만들기
@@ -30,7 +28,7 @@ cp .env.example .env
 | 2) Django | `DJANGO_SECRET_KEY` 는 `python -c "import secrets; print(secrets.token_urlsafe(50))"` 로 만든다. `CSRF_TRUSTED_ORIGINS` 는 브라우저 주소(`http://localhost:<FRONTEND_PORT>`)와 같아야 한다 |
 | 3) 첫 시스템 관리자 | 4절 참고. 비워 두면 만들지 않는다 |
 | 4) Jira | 처음엔 비워 둔다(7절). `api.atlassian.com/ex/jira/<cloudId>` 주소를 쓰면 `JIRA_SITE_LABEL` 에 화면에 보일 사이트 이름을 꼭 적는다 |
-| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`). 시트 · 워크스페이스 이름 최신화와 트리맵 워크스페이스 단계에 쓴다 |
+| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`). 시트 · 워크스페이스 이름 최신화와 트리맵 워크스페이스 단계에 쓴다. 비우면 모든 시트가 「기타」 로 가서 시트 수가 0 으로 보인다 |
 | 6) Google 로그인 | 9절. 비우면 Google 버튼이 「준비 중」 으로 보인다 |
 | 7) 수집 | `COLLECT_INTERVAL_SEC` 는 양의 정수(초), `COLLECT_DAILY_AT` 은 `HH:MM` 두 자리(`03:00`, `3:00` 은 안 됨). `ACTIVITY_BACKFILL_DAYS` 는 첫 전체 수집 때 활동을 거슬러 채우는 일수(1 이상 정수, 비우면 30) |
 | 8) 포트 | 10절 |
