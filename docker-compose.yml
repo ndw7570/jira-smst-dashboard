@@ -27,7 +27,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      test: ["CMD", "python", "/app/docker/healthcheck.py"]
       interval: 10s
       timeout: 5s
       retries: 12
