@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from django.db import transaction
 
 from usage.models import Activity, CollectRequest, CollectRun, JiraIssue, JiraUser
-from usage.services import accounts, activity
+from usage.services import accounts, activity, interrupted
 from usage.services.api_time import kst_day
 from usage.services.upsert_jira import save_issue
 
@@ -64,10 +64,11 @@ def fill_backing_off(now: datetime) -> bool:
     )
     if last_request is not None and last_request > since:
         since = last_request
-    return CollectRun.objects.filter(
+    failures = CollectRun.objects.filter(
         tool=CollectRun.Tool.JIRA, kind=CollectRun.Kind.FILL, status=CollectRun.Status.FAILED,
         started_at__gt=since,
-    ).exists()
+    )
+    return interrupted.exclude_from(failures).exists()
 
 
 def fill_person(api, account_id: str, day: date) -> int:

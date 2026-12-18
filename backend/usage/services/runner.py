@@ -7,7 +7,9 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from usage.models import CollectRun
-from usage.services import cleanup, collect_request, fill_jira, full_jira, full_smartsheet, incremental
+from usage.services import (
+    cleanup, collect_request, fill_jira, full_jira, full_smartsheet, incremental, interrupted,
+)
 from usage.services.http import ApiCallError
 from usage.services.jira_api import JiraApi, jira_http
 from usage.services.settings_view import CONFIG_ERROR_PREFIXES, collect_config, config_error
@@ -55,7 +57,7 @@ def full_backing_off(tool, now):
     )
     for prefix in CONFIG_ERROR_PREFIXES:
         recent_failures = recent_failures.exclude(error__startswith=prefix)
-    return recent_failures.exists()
+    return interrupted.exclude_from(recent_failures).exists()
 
 
 def next_kind(tool, now):
@@ -179,6 +181,7 @@ def run_once(now):
     if not try_lock():
         return None
     try:
+        interrupted.close_stale(now)
         config = collect_config()
         runs = [run for run in (run_tool(tool, now, config) for tool in TOOLS) if run is not None]
         fill = run_fill(now, config)

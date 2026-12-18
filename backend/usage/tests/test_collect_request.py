@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest import mock
 
+from django.conf import settings
 from django.db import OperationalError, connection, transaction
 from django.test import override_settings
 from rest_framework.test import APIClient
@@ -61,6 +62,18 @@ class RequestPermissionTests(RequestApiCase):
         self.assertEqual(response.status_code, 405)
         self.assertEqual(response.json()["code"], "METHOD_NOT_ALLOWED")
         self.assertFalse(CollectRequest.objects.exists())
+
+
+class FrameExceptionTests(RequestApiCase):
+    def test_only_the_full_collect_path_is_writable_for_a_system_admin(self):
+        self.assertEqual(settings.SYSTEM_ADMIN_WRITABLE_PATHS, [FULL_REQUEST])
+        self.assertEqual(self.post({"tool": "jira"}).status_code, 202)
+        for path in ("/api/usage/collect/", "/api/usage/collect/full/1/", "/api/usage/settings/"):
+            for call in (self.client.post, self.client.patch, self.client.put, self.client.delete):
+                with self.subTest(path=path, method=call.__name__):
+                    response = call(path, {}, format="json")
+                    self.assertEqual(response.status_code, 403, response.content)
+                    self.assertEqual(response.json()["code"], "SYSTEM_ADMIN_READONLY")
 
 
 class RequestAcceptTests(RequestApiCase):
@@ -273,3 +286,55 @@ class RequestCleanupTests(PostgresTestCase):
         user.delete()
         request.refresh_from_db()
         self.assertEqual((request.run_id, request.requested_by_id), (None, None))
+
+
+@collect_settings
+@without_fill
+class InterruptedRunTests(PostgresTestCase):
+    def cycle(self, now):
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run"),                 mock.patch.object(runner.full_smartsheet, "run", return_value=None):
+            return runner.run_once(now)
+
+    def test_running_full_is_closed_then_admin_request_is_accepted(self):
+        old = make_run("jira", "full", "running", NOW - timedelta(minutes=5))
+        admin = bearer(person("sys", Tier.SYSTEM_ADMIN))
+        with mock.patch("django.utils.timezone.now", return_value=NOW):
+            self.assertEqual(admin.post(FULL_REQUEST, {"tool": "jira"}, format="json").status_code, 429)
+        CollectRequest.objects.all().delete()
+        self.cycle(NOW)
+        old.refresh_from_db()
+        self.assertEqual((old.status, old.error), ("failed", "수집기 재시작으로 중단"))
+        self.assertIsNotNone(old.finished_at)
+        with mock.patch("django.utils.timezone.now", return_value=NOW + timedelta(seconds=20)):
+            self.assertEqual(admin.post(FULL_REQUEST, {"tool": "jira"}, format="json").status_code, 202)
+
+    def test_interrupted_full_does_not_back_off_and_full_runs_same_cycle(self):
+        make_run("jira", "full", "running", NOW - timedelta(minutes=5))
+        make_run("smartsheet", "full", "running", NOW - timedelta(minutes=5))
+        runs = self.cycle(NOW)
+        self.assertEqual(
+            sorted((run.tool, run.kind, run.status) for run in runs),
+            [("jira", "full", "ok"), ("smartsheet", "full", "ok")],
+        )
+
+    def test_run_started_at_this_cycle_is_not_closed(self):
+        run = make_run("jira", "incremental", "running", NOW)
+        self.cycle(NOW)
+        run.refresh_from_db()
+        self.assertEqual(run.status, "running")
+
+    def test_real_failure_still_backs_off(self):
+        make_run("jira", "full", "ok", NOW - timedelta(days=1))
+        make_run("smartsheet", "full", "ok", NOW - timedelta(days=1))
+        make_run("jira", "full", "failed", NOW - timedelta(minutes=5))
+        self.assertTrue(runner.full_backing_off("jira", NOW))
+
+
+@collect_settings
+class InterruptedFillTests(PostgresTestCase):
+    def test_interrupted_fill_does_not_back_off(self):
+        jira_full_ok(NOW - timedelta(days=2))
+        make_run("jira", "fill", "running", NOW - timedelta(minutes=5))
+        runs = run_cycle(two_people_remote())
+        filled = [run for run in runs if run.kind == "fill"]
+        self.assertEqual([run.status for run in filled], ["ok"])
