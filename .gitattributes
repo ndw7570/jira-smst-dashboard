@@ -1,1 +1,2 @@
 backend/docker/*.sh text eol=lf
+scripts/*.sh text eol=lf

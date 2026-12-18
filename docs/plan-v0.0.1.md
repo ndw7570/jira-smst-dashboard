@@ -5,3 +5,4 @@
 - 출발점: `C:\ai-cortex\agent\projects\P021-jira-smst-dashboard\plan\specs\v0.0.1\bridge.md`
 - 개념 한 장: `C:\ai-cortex\agent\projects\P021-jira-smst-dashboard\plan\specs\v0.0.1\concept.md`
 - 기능: `C:\ai-cortex\agent\projects\P021-jira-smst-dashboard\plan\specs\v0.0.1\features\`
+- 화면 모양: [design-v0.0.1.md](design-v0.0.1.md) (디자인 시스템, 기획과 따로 버전 관리)

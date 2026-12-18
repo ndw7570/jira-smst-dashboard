@@ -51,10 +51,10 @@ docker compose up -d --build
 둘 중 하나.
 
 - `.env` 3묶음(`DJANGO_SUPERUSER_USERNAME` · `DJANGO_SUPERUSER_EMAIL` · `DJANGO_SUPERUSER_PASSWORD`)을 채우고 띄운다. 이미 있으면 건너뛴다. 만든 뒤에는 비워도 된다.
-- 띄운 뒤 직접 만든다.
+- 띄운 뒤 직접 만든다. 저장소 루트에서 실행하고, 아이디(회사 이메일)는 생략하면 물어본다. 비밀번호는 화면에서 입력받으므로 명령 기록 · `.env` 에 남지 않는다. docker 권한이 없는 계정이면 `sudo` 를 붙인다.
 
 ```sh
-docker compose exec web python manage.py createsuperuser
+sh scripts/create-superuser.sh <아이디>
 ```
 
 비밀번호는 12자 이상, 영문 대소문자 · 숫자 · 기호를 섞는다.
