@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -40,6 +40,10 @@ function subscribe(onChange: () => void) {
   };
 }
 
+export const ForcedTheme = createContext<Theme | null>(null);
+
 export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, currentTheme);
+  const forced = useContext(ForcedTheme);
+  const current = useSyncExternalStore(subscribe, currentTheme);
+  return forced ?? current;
 }

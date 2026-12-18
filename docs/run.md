@@ -1,6 +1,6 @@
 # 실행 방법 (로컬 · 사내 서버 공통)
 
-Jira · Smartsheet 사용 현황 대시보드 v0.0.1 을 Docker Compose 로 띄우는 순서다. 서비스는 넷이다.
+Jira · Smartsheet 사용 현황 대시보드 v0.0.2 를 Docker Compose 로 띄우는 순서다. 서비스는 넷이다.
 
 | 서비스 | 하는 일 | 밖에서 여는 포트 |
 |---|---|---|
@@ -10,6 +10,8 @@ Jira · Smartsheet 사용 현황 대시보드 v0.0.1 을 Docker Compose 로 띄�
 | `frontend` | nginx + React 화면, `/api` · `/users` 를 `web` 으로 넘김 | `${FRONTEND_PORT}` |
 
 ## 1. 준비물
+
+- 이미지 이름은 전체 레지스트리 경로(`docker.io/library/...`)로 적었다. 짧은 이름을 풀지 못하는 서버(Podman 등)에서도 받을 수 있게 하려는 것이다.
 
 - Docker Desktop(또는 Docker Engine) 과 Docker Compose v2
 - 실제 수집 전 승인: **보안부서(전용 계정)** · **CPIO(보관 기간)**. 승인 전에는 합성 데이터로만 시험한다. 운영 데이터를 테스트에 쓰지 않는다.
@@ -88,6 +90,8 @@ docker compose exec web python manage.py check_connections
 ## 7. 수집 확인
 
 수집기는 첫 회차에 도구마다 전체 수집을 하고, 그 뒤 20초마다 증분, 매일 `COLLECT_DAILY_AT`(KST) 뒤 첫 회차에 전체 수집을 한다. 전체 수집이 실패하면 그 도구는 30분 동안 전체 수집을 다시 하지 않고(그 사이 증분만), 30분 뒤 다시 시도한다.
+
+첫 전체 수집에서는 Jira 직접 수정 보완(`updatedBy`)을 `ACTIVITY_BACKFILL_DAYS` 일만큼 거슬러 채운다. 호출 수는 대략 `사람 수 x 일수` 라서 첫 회차는 몇 분 걸릴 수 있다. 이 동안 개요 · 사람별 현황의 Jira 수치는 채워지는 중이다. 조회 기간은 `DASHBOARD_MAX_DAYS` 까지 고를 수 있지만, 채운 기록이 없는 앞쪽 날짜는 화면 위쪽 안내(「YYYY-MM-DD 이후 활동만」)로 보인다.
 
 ```sh
 docker compose logs -f collector

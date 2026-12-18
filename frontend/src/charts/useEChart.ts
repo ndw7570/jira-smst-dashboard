@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import type { Theme } from "../theme";
+import { useContext, useEffect, useRef } from "react";
+import { ForcedTheme, type Theme } from "../theme";
 import { CHART_THEME_NAME, echarts, type ChartOption } from "./echarts";
 
 type Chart = ReturnType<typeof echarts.init>;
@@ -7,6 +7,7 @@ type Chart = ReturnType<typeof echarts.init>;
 export function useEChart(option: ChartOption, { theme }: { theme: Theme }) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<Chart | null>(null);
+  const printing = useContext(ForcedTheme) !== null;
 
   useEffect(() => {
     const element = ref.current;
@@ -23,8 +24,8 @@ export function useEChart(option: ChartOption, { theme }: { theme: Theme }) {
   }, [theme]);
 
   useEffect(() => {
-    chartRef.current?.setOption(option, { notMerge: true });
-  }, [option, theme]);
+    chartRef.current?.setOption(printing ? { ...option, animation: false } : option, { notMerge: true });
+  }, [option, theme, printing]);
 
   return ref;
 }

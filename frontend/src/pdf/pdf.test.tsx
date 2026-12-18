@@ -5,7 +5,7 @@ import { serveDashboard } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
 import { PDF_CLOSE_MS, pdfFileName } from "./exportPdf";
 
-type Shot = { theme: string | null; rootTheme: string | null; text: string; connected: boolean };
+type Shot = { theme: string | null; rootTheme: string | null; text: string; connected: boolean; charts: number };
 
 const pdf = vi.hoisted(() => ({
   shots: [] as Shot[],
@@ -20,6 +20,7 @@ vi.mock("html2canvas", () => ({
       rootTheme: document.documentElement.getAttribute("data-theme"),
       text: el.textContent ?? "",
       connected: el.isConnected,
+      charts: el.querySelectorAll("[data-chart]").length,
     });
     if (pdf.fail) throw pdf.fail;
     return { width: 1280, height: 4000, toDataURL: () => "data:image/jpeg;base64,AA" };
@@ -74,6 +75,57 @@ describe("pdf file name", () => {
   it("stamps the KST time and marks the summary", () => {
     expect(pdfFileName(stamp, "all")).toBe("Jira_Smartsheet_사용률현황_20270115_1700.pdf");
     expect(pdfFileName(stamp, "sum")).toBe("Jira_Smartsheet_사용률현황_20270115_1700_요약.pdf");
+  });
+});
+
+const PAST = "from=2026-11-01&to=2026-11-10";
+
+describe("pdf contents", () => {
+  it("full: header with the query period, overview, people, activity and criteria in light", async () => {
+    const requests = serveDashboard();
+    renderApp(`/activity?${PAST}`);
+    await save("전체");
+    expect(requests.every((asked) => asked.from === "2026-11-01" && asked.to === "2026-11-10")).toBe(true);
+    const [shot] = pdf.shots;
+    expect(shot.text).toContain("2026.11.01 - 2026.11.10 (10일)");
+    for (const heading of ["개요", "사람별 현황", "활용 현황", "판단 기준"]) expect(shot.text).toContain(heading);
+    expect(shot.text).toContain("사용자 01");
+    expect(shot.charts).toBeGreaterThanOrEqual(2);
+    expect(shot.theme).toBe("light");
+  });
+
+  it("summary: no names and no emails, no people section", async () => {
+    serveDashboard();
+    renderApp(`/people?${PAST}`);
+    await save("요약만");
+    const [shot] = pdf.shots;
+    expect(shot.text).toContain("2026.11.01 - 2026.11.10 (10일)");
+    expect(shot.text).toContain("개요");
+    expect(shot.text).toContain("활용 현황");
+    expect(shot.text).toContain("판단 기준");
+    expect(shot.text).not.toContain("사람별 현황");
+    expect(shot.text).not.toMatch(/사용자 \d\d/);
+    expect(shot.text).not.toContain("example.test");
+    expect(shot.text).not.toMatch(/user\d\d/);
+  });
+
+  it("full follows the people filter and search in the URL", async () => {
+    serveDashboard();
+    renderApp(`/people?${PAST}&q=${encodeURIComponent("사용자 02")}`);
+    await save("전체");
+    const [shot] = pdf.shots;
+    expect(shot.text).toContain("사용자 02");
+    expect(shot.text).not.toContain("사용자 01");
+  });
+
+  it("uses the changed period right away without a second period", async () => {
+    const requests = serveDashboard();
+    const router = renderApp(`/activity?${PAST}`);
+    await screen.findByRole("heading", { name: "활용 현황" });
+    await act(() => router.navigate("/activity?from=2026-10-01&to=2026-10-05"));
+    await waitFor(() => expect(requests.at(-1)).toEqual({ from: "2026-10-01", to: "2026-10-05" }));
+    await save("요약만");
+    expect(pdf.shots[0].text).toContain("2026.10.01 - 2026.10.05 (5일)");
   });
 });
 

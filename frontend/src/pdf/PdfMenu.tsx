@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDashboard } from "../api/dashboard";
 import { Button } from "../components/ui/Button";
+import { usePeopleParams } from "../pages/people/usePeopleParams";
 import { usePeriod } from "../period/usePeriod";
 import { checkSaveSupport, PDF_CLOSE_MS, pdfFileName, renderPdf, type PdfScope } from "./exportPdf";
 import { PrintView } from "./PrintView";
@@ -22,6 +23,7 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
 export function PdfMenu() {
   const dashboard = useDashboard(usePeriod());
   const data = dashboard.data;
+  const { filter, query, sort } = usePeopleParams();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<PdfScope>("all");
   const [busy, setBusy] = useState(false);
@@ -144,7 +146,7 @@ export function PdfMenu() {
         </div>
       ) : null}
       {job && data ? (
-        <PrintView scope={job.scope} onReady={job.resolve} />
+        <PrintView data={data} scope={job.scope} people={{ filter, query, sort }} onReady={job.resolve} />
       ) : null}
     </div>
   );
