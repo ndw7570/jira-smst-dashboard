@@ -1,8 +1,10 @@
+import re
 from collections import Counter
 from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
+from django.db.models import Min
 
 from usage.models import AccountDay, AccountEvent, Activity
 from usage.services import accounts, reclaim, summary
@@ -24,15 +26,19 @@ SEAT_FIELDS = ("seats", "unused", "freed", "reused", "freed_total")
 IDLE_BINS = (("1-30", 30), ("31-60", 60), ("61-90", 90))
 MASK_KOREAN = "○○"
 MASK_OTHER = "***"
+NO_NAME = "이름 없음"
+NOTE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def mask(name: str | None) -> str:
     text = (name or "").strip()
-    if not text:
-        return MASK_KOREAN
+    if not text or not text[0].isalpha():
+        return NO_NAME
     first = text[0]
-    korean = "가" <= first <= "힣" or "ㄱ" <= first <= "ㆎ"
-    return first + (MASK_KOREAN if korean else MASK_OTHER)
+    if first.upper() == first.lower():
+        return first + MASK_KOREAN
+    second = text[1] if len(text) > 1 and text[1].isalpha() else ""
+    return (first + second).upper() + MASK_OTHER
 
 
 def percent(part: int | None, whole: int | None) -> int | None:
@@ -308,6 +314,39 @@ def money_view(seats: dict, tools: dict) -> dict | None:
     }
 
 
+def latest(values: list[date | None]) -> date | None:
+    if not values or None in values:
+        return None
+    return max(values)
+
+
+def first_saved_day(tool: str) -> date | None:
+    return AccountDay.objects.filter(tool=tool).aggregate(first=Min("day"))["first"]
+
+
+def note_day(note: str | None) -> date | None:
+    found = NOTE_DATE.search(note or "")
+    return date.fromisoformat(found.group()) if found else None
+
+
+def since_entry(start: date | None, ready: date | None) -> dict | None:
+    if start is None or ready is None:
+        return None
+    return {"from": start.isoformat(), "since": ready.isoformat()}
+
+
+def since_view(present: list[str], reclaims: list[dict]) -> dict:
+    record = latest([first_saved_day(tool) for tool in present])
+    activity = latest([accounts.history_from(tool) for tool in present])
+    reclaim_days = [note_day(block["note"]) for block in reclaims if block["target"] is None]
+    return {
+        "months": since_entry(record, record and next_month(record.replace(day=1))),
+        "events": since_entry(record, record and record + timedelta(days=1)),
+        "reclaim": since_entry(record, max(reclaim_days) if reclaim_days and None not in reclaim_days else None),
+        "review": since_entry(activity, activity and activity + timedelta(days=REVIEW_AFTER)),
+    }
+
+
 def reclaim_total_view(total: dict) -> dict:
     return {**total, "rate": percent(total["reclaimed"], total["target"])}
 
@@ -344,4 +383,8 @@ def build(now: datetime) -> dict:
         "money": money_view(seats, tools),
         "J": {field: result["J"][field] for field in STATE_FIELDS},
         "S": {field: result["S"][field] for field in STATE_FIELDS},
+        "since": since_view(
+            [tool for tool in TOOLS if result["tools"][tool] is not None],
+            [result["tools"][tool]["reclaim"] for tool in TOOLS if result["tools"][tool] is not None],
+        ),
     }

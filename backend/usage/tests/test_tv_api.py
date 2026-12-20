@@ -16,9 +16,9 @@ TV = "/api/usage/tv/"
 DASHBOARD = "/api/usage/dashboard/"
 TOP_KEYS = {
     "today", "period", "prev", "tools", "total", "events", "persons", "reclaim_total", "reclaimed_list",
-    "seats", "money", "J", "S",
+    "seats", "money", "J", "S", "since",
 }
-MASKED = re.compile(r"^(.(○○|\*\*\*)|○○)$")
+MASKED = re.compile(r"^([가-힣]○○|[A-Z]{2}\*\*\*|이름 없음)$")
 PRICES = {"TV_SHOW_MONEY": True, "TV_SEAT_PRICE_JIRA": 15000, "TV_SEAT_PRICE_SMARTSHEET": 20000}
 
 
@@ -45,10 +45,23 @@ class MaskTest(SimpleTestCase):
     def test_mask_shapes(self):
         self.assertEqual(mask("김민준"), "김○○")
         self.assertEqual(mask("  이서연 "), "이○○")
-        self.assertEqual(mask("John Smith"), "J***")
-        self.assertEqual(mask("a@x.test"), "a***")
-        self.assertEqual(mask(""), "○○")
-        self.assertEqual(mask(None), "○○")
+        self.assertEqual(mask("hong.gd"), "HO***")
+        self.assertEqual(mask("_svc"), "이름 없음")
+        self.assertEqual(mask("Lee"), "LE***")
+        self.assertEqual(mask("John Smith"), "JO***")
+        self.assertEqual(mask("9f2c-0001"), "이름 없음")
+        self.assertEqual(mask("712020:abc"), "이름 없음")
+        self.assertEqual(mask("  "), "이름 없음")
+        self.assertEqual(mask(""), "이름 없음")
+        self.assertEqual(mask(None), "이름 없음")
+
+    def test_mask_never_leaks_a_second_non_letter(self):
+        self.assertEqual(mask("a@x.test"), "A***")
+        self.assertEqual(mask("j.kim"), "J***")
+
+    def test_mask_uncased_scripts_keep_one_letter(self):
+        self.assertEqual(mask("山田"), "山○○")
+        self.assertEqual(mask("ㄱ나"), "ㄱ○○")
 
 
 class TvCase(ApiCase):
@@ -242,3 +255,44 @@ class TvMoneyTest(TvCase):
         )
         self.assertEqual(len(money["months"]), 6)
         self.assertEqual(money["months"][-1], {"month": "2026-12", "value": 45000})
+
+
+@override_settings(ACTIVITY_BACKFILL_DAYS=30)
+class TvSinceTest(TvCase):
+    def test_before_any_collection_every_since_is_null(self):
+        since = self.tv_results()["since"]
+        self.assertEqual(since, {"months": None, "events": None, "reclaim": None, "review": None})
+
+    def test_short_history_gives_since_dates(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        since = self.tv_results()["since"]
+        self.assertEqual(since["months"], {"from": "2026-12-01", "since": "2027-01-01"})
+        self.assertEqual(since["events"], {"from": "2026-12-01", "since": "2026-12-02"})
+        self.assertEqual(since["reclaim"], {"from": "2026-12-01", "since": "2026-12-02"})
+        self.assertEqual(since["review"], {"from": "2026-11-01", "since": "2027-01-30"})
+
+    def test_record_start_is_the_later_tool(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table(first_run_day=date(2026, 10, 1), list_from=date(2026, 11, 1))
+        make_ss_table()
+        since = self.tv_results()["since"]
+        self.assertEqual(since["months"], {"from": "2026-12-01", "since": "2027-01-01"})
+        self.assertEqual(since["review"], {"from": "2026-11-01", "since": "2027-01-30"})
+
+    def test_reclaim_since_is_null_when_reclaim_is_counted(self):
+        succeed(JIRA)
+        make_jira_table(first_run_day=date(2026, 10, 1), list_from=date(2026, 11, 1))
+        results = self.tv_results()
+        self.assertIsNotNone(results["tools"]["jira"]["reclaim"]["target"])
+        self.assertIsNone(results["since"]["reclaim"])
+        self.assertEqual(results["since"]["months"], {"from": "2026-11-01", "since": "2026-12-01"})
+        self.assertEqual(results["since"]["review"], {"from": "2026-09-01", "since": "2026-11-30"})
+
+    def test_tool_without_saved_list_makes_record_dates_null(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        since = self.tv_results()["since"]
+        self.assertIsNone(since["months"])
+        self.assertIsNone(since["events"])
