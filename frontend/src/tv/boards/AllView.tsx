@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { midRow, monthTotals, overall, seatSum } from "../parts";
+import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, reviewPending, seatSum, sinceOr, sinceText } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
 import { EventFlow } from "./EventFlow";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -47,6 +47,22 @@ function Big({ value, unit, label, color = C.ink }: { value: string; unit?: stri
         {unit ? <small style={{ fontSize: 24, color: C.sub, fontWeight: 500, marginLeft: 4 }}>{unit}</small> : null}
       </span>
       <span style={LAB}>{label}</span>
+    </div>
+  );
+}
+
+function UsageNumber({ value, label, diff, color = C.ink }: { value: number | null; label: string; diff: ReactNode; color?: string }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", minWidth: 0, containerType: "inline-size" }}>
+      <span
+        data-big
+        className="tv-usage-number"
+        style={{ fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color, whiteSpace: "nowrap", overflow: "hidden" }}
+      >
+        {fmt(value)}
+      </span>
+      <span style={LAB}>{label}</span>
+      <span style={LAB}>{diff}</span>
     </div>
   );
 }
@@ -125,15 +141,26 @@ function Accounts({ tv }: { tv: Tv }) {
 
 function Usage({ tv }: { tv: Tv }) {
   const all = overall(tv);
+  const jira = tv.tools.jira;
+  const ss = tv.tools.smartsheet;
   const present = TOOLS.filter((key) => tv.tools[key] !== null);
   const days = present.length ? tv.tools[present[0]]!.daily.map((d) => d.day) : [];
   return (
     <Cell span={5} n={2} title="사용량 현황" note="최근 30일">
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
-        <Big value={fmt(all?.items ?? null)} label={<>활동 건수 <Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp /></>} />
-        <Big value={fmt(tv.tools.jira?.items ?? null)} label="Jira 티켓" color={C.jiraSoft} />
-        <Big value={fmt(tv.tools.smartsheet?.items ?? null)} label="Smartsheet 행" color={C.ssSoft} />
-        <Big value={fmt(all?.per_person ?? null)} unit="건" label="1인당 활동" />
+      <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 24 }}>
+        <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp />} />
+        <UsageNumber
+          value={jira?.items ?? null}
+          label="Jira 티켓"
+          color={C.jiraSoft}
+          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp />}
+        />
+        <UsageNumber
+          value={ss?.items ?? null}
+          label="Smartsheet 행"
+          color={C.ssSoft}
+          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp />}
+        />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", marginTop: 6 }}>
         {present.length ? (
@@ -164,7 +191,9 @@ function Money({ tv }: { tv: Tv }) {
           <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적 · 1년이면 ${year.num}${year.unit}`} color={C.okSoft} />
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-          <VBars values={tv.money.months.map((m) => m.value)} labels={tv.money.months.map((m) => monthLabel(m.month))} colors={C.vio} font={22} format={manwon} />
+          <MonthsOr tv={tv} values={tv.money.months.map((m) => m.value)} labels={tv.money.months.map((m) => m.month)} font={22} big={48} format={manwon}>
+            <VBars values={tv.money.months.map((m) => m.value)} labels={tv.money.months.map((m) => monthLabel(m.month))} colors={C.vio} font={22} format={manwon} />
+          </MonthsOr>
         </div>
       </Cell>
     );
@@ -179,7 +208,9 @@ function Money({ tv }: { tv: Tv }) {
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
         {months.values.length ? (
-          <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.vio} font={22} />
+          <MonthsOr tv={tv} values={months.values} labels={months.labels} font={22} big={48}>
+            <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.vio} font={22} />
+          </MonthsOr>
         ) : (
           <Waiting font={24}>수집 전입니다</Waiting>
         )}
@@ -189,11 +220,13 @@ function Money({ tv }: { tv: Tv }) {
 }
 
 function Events({ tv }: { tv: Tv }) {
+  const pending = eventsPending(tv);
   return (
     <Cell span={5} n={3} title="변동 현황" note="생성 → 수정 → 삭제 · 리본 굵기 = 건수">
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <EventFlow totals={tv.events.totals} byTool={null} pool={overall(tv)?.accounts ?? null} width={700} height={310} font={24} small={22} />
       </div>
+      {pending ? <div style={{ ...LAB, textAlign: "center" }}>{sinceText(pending)}</div> : null}
     </Cell>
   );
 }
@@ -201,6 +234,7 @@ function Events({ tv }: { tv: Tv }) {
 function Reclaim({ tv }: { tv: Tv }) {
   const motion = useMotion();
   const r = tv.reclaim_total;
+  const since = tv.since.reclaim;
   const months = monthTotals(tv, "reclaimed_months");
   const span = Math.max(1, r.target ?? 0, (r.reclaimed ?? 0) + (r.remaining ?? 0));
   const width = (value: number | null) => `${((value ?? 0) / span) * 100}%`;
@@ -212,19 +246,27 @@ function Reclaim({ tv }: { tv: Tv }) {
   return (
     <Cell span={4} n={6} title="회수 목록" note="직전 30일 미사용 → 최근 30일">
       <div style={{ display: "flex", gap: 26 }}>
-        <Big value={fmt(r.reclaimed)} unit="명 회수" label={`회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} color="#86efac" />
-        <Big value={fmt(r.remaining)} unit="명" label="남은 대상" color="#fca5a5" />
-        <Big value={fmt(r.new)} unit="명" label="신규" color={C.jiraSoft} />
+        <Big value={sinceOr(r.reclaimed, since)} unit={r.reclaimed === null && since ? "회수" : "명 회수"} label={`회수율 ${sinceOr(r.rate, since, (v) => (v === null ? "-" : `${v}%`))}`} color="#86efac" />
+        <Big value={sinceOr(r.remaining, since)} unit={r.remaining === null && since ? undefined : "명"} label="남은 대상" color="#fca5a5" />
+        <Big value={sinceOr(r.new, since)} unit={r.new === null && since ? undefined : "명"} label="신규" color={C.jiraSoft} />
       </div>
-      <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-        {bar(r.target, C.rest, `회수 대상 ${fmt(r.target)}명`)}
-        <div style={{ display: "flex", gap: 6 }}>
-          {bar(r.reclaimed, C.ok, `회수 ${fmt(r.reclaimed)}`, "#052e16")}
-          {bar(r.remaining, C.bad, `남은 대상 ${fmt(r.remaining)}`)}
+      {r.target === null && since ? (
+        <div style={{ ...LAB, marginTop: 10, whiteSpace: "normal" }}>{sinceText(since)}</div>
+      ) : (
+        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+          {bar(r.target, C.rest, `회수 대상 ${fmt(r.target)}명`)}
+          <div style={{ display: "flex", gap: 6 }}>
+            {bar(r.reclaimed, C.ok, `회수 ${fmt(r.reclaimed)}`, "#052e16")}
+            {bar(r.remaining, C.bad, `남은 대상 ${fmt(r.remaining)}`)}
+          </div>
         </div>
-      </div>
+      )}
       <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-        {months.values.length ? <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.ok} font={22} /> : null}
+        {months.values.length ? (
+          <MonthsOr tv={tv} values={months.values} labels={months.labels} font={22} big={48}>
+            <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.ok} font={22} />
+          </MonthsOr>
+        ) : null}
       </div>
     </Cell>
   );
@@ -237,6 +279,8 @@ const BIN_COLOR = ["#fde68a", "#fbbf24", "#f97316", "#ef4444", "#991b1b"];
 function Persons({ tv }: { tv: Tv }) {
   const p = tv.persons;
   const total = p.used + p.unused;
+  const review = reviewPending(tv);
+  const labels = BIN_LABEL.map((label, i) => (BIN_KEYS[i] === "90+" && review ? mmdd(review.since) : label));
   return (
     <Cell span={3} n={5} title="개인별 현황" note="이름 가림">
       <div style={{ display: "flex", gap: 22 }}>
@@ -250,7 +294,7 @@ function Persons({ tv }: { tv: Tv }) {
       </div>
       <div style={LAB}>미사용 기간 분포 (명, 일)</div>
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <VBars values={BIN_KEYS.map((key) => p.idle_bins[key])} labels={BIN_LABEL} colors={BIN_COLOR} font={22} />
+        <VBars values={BIN_KEYS.map((key) => p.idle_bins[key])} labels={labels} colors={BIN_COLOR} font={22} />
       </div>
     </Cell>
   );

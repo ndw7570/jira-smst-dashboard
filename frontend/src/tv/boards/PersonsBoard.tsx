@@ -19,10 +19,6 @@ function Status({ cell }: { cell: TvCell | null }) {
 const right: CSSProperties = { ...cellPad, textAlign: "right" };
 const head: CSSProperties = { ...cellPad, fontSize: 28, color: C.sub, fontWeight: 500 };
 
-function unitCount(row: { j: TvCell | null; s: TvCell | null }) {
-  return (row.j?.units.length ?? 0) + (row.s?.units.length ?? 0);
-}
-
 export function PersonsBoard({ tv }: { tv: Tv }) {
   const p = tv.persons;
   const total = p.used + p.unused;
@@ -67,7 +63,6 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
                   </th>
                   <th style={head}>최근 활동</th>
                   <th style={{ ...head, textAlign: "right" }}>활동 행</th>
-                  <th style={{ ...head, textAlign: "right" }}>맡은 프로젝트</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,7 +79,6 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
                     </td>
                     <td style={{ ...cellPad, color: C.sub }}>{last(row.s)}</td>
                     <td style={right}>{row.s ? fmt(row.s.count) : ""}</td>
-                    <td style={{ ...right, color: C.sub }}>{fmt(unitCount(row))}</td>
                   </tr>
                 ))}
               </tbody>

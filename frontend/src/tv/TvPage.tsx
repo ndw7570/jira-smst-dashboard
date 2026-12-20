@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/envelope";
 import { useTv, type Tv } from "../api/tv";
 import { AccountsBoard } from "./boards/AccountsBoard";
@@ -94,6 +94,18 @@ function ModeSwitch({ all, onChange }: { all: boolean; onChange: (all: boolean) 
   );
 }
 
+function WebButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{ all: "unset", cursor: "pointer", padding: "6px 22px", fontSize: 28, color: C.sub, border: `2px solid ${C.line}`, borderRadius: 14 }}
+    >
+      웹 화면
+    </button>
+  );
+}
+
 function Message({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div role="alert" style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24 }}>
@@ -168,6 +180,8 @@ export function TvPage() {
   const params = useMemo(() => parseTvParams(search), [search]);
   const tv = useTv();
   const reduced = useReducedMotion();
+  const navigate = useNavigate();
+  const openWeb = useCallback(() => navigate("/"), [navigate]);
 
   const order = useMemo(
     () => (params.fixed !== null ? Array.from({ length: BOARD_COUNT }, (_, i) => i + 1) : params.boards),
@@ -236,10 +250,11 @@ export function TvPage() {
         setPaused((value) => !value);
       } else if (event.key.toLowerCase() === "f") toggleFullscreen();
       else if (event.key.toLowerCase() === "a") switchMode(!all);
+      else if (event.key.toLowerCase() === "w") openWeb();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, switchMode, all]);
+  }, [go, switchMode, all, openWeb]);
 
   const board = order[pos] ?? order[0];
   const data = shutOut(tv.error) ? undefined : tv.data;
@@ -263,6 +278,7 @@ export function TvPage() {
           {blocked ? null : (
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 28, fontSize: 28, color: C.sub, whiteSpace: "nowrap" }}>
               <ModeSwitch all={all} onChange={switchMode} />
+              <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
               <Clock />
             </div>
@@ -298,7 +314,7 @@ export function TvPage() {
                 </span>
               </>
             )}
-            <span style={{ marginLeft: all ? "auto" : 0 }}>A 순환 ↔ 합본 · ← → 넘기기 · 스페이스 멈춤 · F 전체 화면</span>
+            <span style={{ marginLeft: all ? "auto" : 0 }}>A 순환 ↔ 합본 · ← → 넘기기 · 스페이스 멈춤 · F 전체 화면 · W 웹 화면</span>
           </footer>
         )}
         {data ? <StaleBand updatedAt={tv.dataUpdatedAt} hasData={hasData} /> : null}

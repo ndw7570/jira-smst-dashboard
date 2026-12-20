@@ -1,6 +1,6 @@
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Card, Donut, Gauge, Legend, Waiting } from "../charts";
-import { BoardHead, boardStyle, midRow, overall } from "../parts";
+import { BoardHead, MonthsOr, boardStyle, midRow, monthTotals, overall } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fmt, growX, monthLabel, useMotion } from "../theme";
 
 function ratio(part: number, whole: number) {
@@ -67,6 +67,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
   ];
   const seatTools = TOOLS.filter((key) => tv.tools[key] !== null);
   const labels = seatTools.length ? tv.tools[seatTools[0]]!.seat_months.map((m) => monthLabel(m.month)) : [];
+  const totals = monthTotals(tv, "seat_months");
   return (
     <section style={boardStyle} aria-label="계정 현황">
       <BoardHead n={1} title="계정 현황" note="좌석 중 몇 명이 쓰고 있나" />
@@ -103,7 +104,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
         </Card>
         <Card title="월별 좌석 수" note={labels.length ? `${labels[0]} → ${labels[labels.length - 1]}` : undefined}>
           {seatTools.length ? (
-            <>
+            <MonthsOr tv={tv} values={totals.values} labels={totals.labels} font={28} big={96}>
               <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
                 <Area
                   width={600}
@@ -114,7 +115,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
                 />
               </div>
               <Legend font={28} items={seatTools.map((key) => ({ label: TOOL_LABEL[key], color: TOOL_COLOR[key] }))} />
-            </>
+            </MonthsOr>
           ) : (
             <Waiting font={28}>수집 전입니다</Waiting>
           )}

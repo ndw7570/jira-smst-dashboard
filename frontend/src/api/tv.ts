@@ -37,6 +37,13 @@ export interface TvTool extends TvHeadline {
   };
 }
 
+export interface TvSinceSlot {
+  from: string;
+  since: string;
+}
+
+export type TvSinceKey = "months" | "events" | "reclaim" | "review";
+
 export type KindCounts = Record<TvKind, number>;
 
 export interface TvCell {
@@ -98,6 +105,7 @@ export interface Tv {
   money: TvMoney | null;
   J: ToolState;
   S: ToolState;
+  since: Record<TvSinceKey, TvSinceSlot | null>;
 }
 
 export const TV_REFRESH_MS = 20_000;

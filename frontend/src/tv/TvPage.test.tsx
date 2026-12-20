@@ -1,10 +1,11 @@
+import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../router";
-import { buildTv, serveTv, syntheticMoney } from "../test/fixtures/tv";
+import { buildTv, serveTv, shortHistoryTv, syntheticMoney } from "../test/fixtures/tv";
 import { fail, ok, server } from "../test/server";
 import { setViewport } from "../test/viewport";
 import { parseTvParams } from "./params";
@@ -376,6 +377,110 @@ describe("boards", () => {
     for (let i = 0; i < 5; i += 1) press("ArrowRight");
     press("a");
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
+  });
+});
+
+function loneDashes(root: Element) {
+  return Array.from(root.querySelectorAll("*"))
+    .filter((element) => element.children.length === 0 && element.textContent?.trim() === "-")
+    .map((element) => element.tagName);
+}
+
+describe("round 2", () => {
+  it("has a 웹 화면 button next to the mode switch that goes to /", async () => {
+    serveTv();
+    const router = openTv();
+    await screen.findByTestId("tv-board");
+    const web = screen.getByRole("button", { name: "웹 화면" });
+    expect(screen.getByRole("group", { name: "화면 방식" }).nextElementSibling).toBe(web);
+    fireEvent.click(web);
+    await waitFor(() => expect(router.state.location.pathname).not.toBe("/tv"));
+    expect(screen.queryByTestId("tv-stage")).not.toBeInTheDocument();
+  });
+
+  it("goes to / with the W key", async () => {
+    serveTv();
+    const router = openTv();
+    await screen.findByTestId("tv-board");
+    const seen: string[] = [];
+    const stop = router.subscribe((state) => seen.push(state.location.pathname));
+    press("w");
+    await waitFor(() => expect(seen[0]).toBe("/"));
+    stop();
+  });
+
+  it.each([
+    [1, "기록 시작 12-16 · 01-01 부터 보입니다"],
+    [3, "기록 시작 12-16 · 12-17 부터 보입니다"],
+    [4, "기록 시작 12-16 · 01-01 부터 보입니다"],
+    [6, "기록 시작 12-16 · 01-15 부터 보입니다"],
+    [6, "기록 시작 12-16 · 01-01 부터 보입니다"],
+  ])("board %i says when a short history fills in: %s", async (n, text) => {
+    serveTv(shortHistoryTv);
+    openTv(`/tv?board=${n}`);
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent(text);
+    expect(loneDashes(stage())).toEqual([]);
+  });
+
+  it("the combined view shows since text, the 90+ date and no lone dash with a short history", async () => {
+    serveTv(shortHistoryTv);
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    expect(within(all).getByRole("region", { name: "변동 현황" })).toHaveTextContent("기록 시작 12-16 · 12-17 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "좌석 정리" })).toHaveTextContent("기록 시작 12-16 · 01-01 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "개인별 현황" })).toHaveTextContent("03-16");
+    expect(loneDashes(stage())).toEqual([]);
+    expect(smallFonts(stage(), 22)).toEqual([]);
+  });
+
+  it("board 1 shows the single month value instead of a line", async () => {
+    serveTv(shortHistoryTv);
+    openTv("/tv?board=1");
+    const card = await screen.findByTestId("month-single");
+    expect(card).toHaveTextContent("22");
+    expect(card).toHaveTextContent("12월");
+    expect(card.querySelector("polyline")).toBeNull();
+  });
+
+  it.each([1, 3, 4, 6])("board %i keeps fonts at 28px or more with a short history", async (n) => {
+    serveTv(shortHistoryTv);
+    openTv(`/tv?board=${n}`);
+    await screen.findByTestId("tv-board");
+    expect(smallFonts(stage(), 28)).toEqual([]);
+  });
+
+  it("does not show since text once the history is long enough", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    expect(stage()).not.toHaveTextContent("부터 보입니다");
+  });
+
+  it("puts the three usage numbers of the combined view in a fixed 3-column grid that can shrink", async () => {
+    serveTv(() => buildTv({ total: { ...buildTv().total!, items: 6564 } }));
+    openTv("/tv?view=all");
+    const usage = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "사용량 현황" });
+    const grid = within(usage).getByTestId("usage-numbers");
+    expect(grid.style.gridTemplateColumns).toBe("repeat(3, minmax(0, 1fr))");
+    expect(grid.style.columnGap || grid.style.gap).toBe("24px");
+    expect(grid.children).toHaveLength(3);
+    for (const cell of Array.from(grid.children) as HTMLElement[]) {
+      expect(cell.style.minWidth).toBe("0px");
+      expect(cell.style.containerType).toBe("inline-size");
+      expect(cell.querySelector("[data-big]")).toHaveClass("tv-usage-number");
+    }
+    const tvCss = readFileSync(`${process.cwd()}/src/tv/tv.css`, "utf-8");
+    expect(tvCss).toMatch(/\.tv-usage-number \{[^}]*font-size: 48px;[^}]*font-size: clamp\(32px, 24cqi, 60px\);/);
+    expect(grid.children[0]).toHaveTextContent("6,564");
+  });
+
+  it("board 5 has no 맡은 프로젝트 column", async () => {
+    serveTv();
+    openTv("/tv?board=5");
+    await screen.findByTestId("tv-board");
+    expect(stage()).not.toHaveTextContent("맡은 프로젝트");
   });
 });
 

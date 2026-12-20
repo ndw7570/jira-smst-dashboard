@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { KindCounts, Tv, TvHeadline, TvKind, TvSeats, TvToolKey } from "../api/tv";
+import type { KindCounts, Tv, TvHeadline, TvKind, TvSeats, TvSinceSlot, TvToolKey } from "../api/tv";
 import { reasonKo } from "../format";
-import { C, TOOL_LABEL, TOOLS } from "./theme";
+import { C, TOOL_LABEL, TOOLS, fmt, monthLabel } from "./theme";
 
 export function BoardHead({ n, title, note, children }: { n: number; title: string; note: string; children?: ReactNode }) {
   return (
@@ -68,6 +68,70 @@ export function monthTotals(tv: Tv, pick: "seat_months" | "unused_months" | "rec
     return parts.every((v) => v === null) ? null : parts.reduce<number>((sum, v) => sum + (v ?? 0), 0);
   });
   return { labels: base.map((point) => point.month), values };
+}
+
+export const mmdd = (day: string) => day.slice(5);
+
+export function sinceText(slot: TvSinceSlot) {
+  return `기록 시작 ${mmdd(slot.from)} · ${mmdd(slot.since)} 부터 보입니다`;
+}
+
+export function monthsPending(tv: Tv) {
+  const slot = tv.since.months;
+  return slot && slot.since > tv.today ? slot : null;
+}
+
+export function eventsPending(tv: Tv) {
+  const slot = tv.since.events;
+  return slot && slot.since > tv.period.from ? slot : null;
+}
+
+export function reviewPending(tv: Tv) {
+  const slot = tv.since.review;
+  return slot && slot.since > tv.today ? slot : null;
+}
+
+export function sinceOr(value: number | null, slot: TvSinceSlot | null, format: (value: number | null) => string = fmt) {
+  return value === null && slot ? `${mmdd(slot.since)} 부터` : format(value);
+}
+
+function singleMonth(tv: Tv, values: (number | null)[], labels: string[]) {
+  const filled = values.flatMap((value, i) => (value === null ? [] : [i]));
+  if (values.length === 0 || (filled.length > 1 && !monthsPending(tv))) return null;
+  const i = filled.length ? filled[filled.length - 1] : values.length - 1;
+  return { month: labels[i], value: values[i] };
+}
+
+export function MonthsOr({
+  tv,
+  values,
+  labels,
+  font,
+  big,
+  format = fmt,
+  children,
+}: {
+  tv: Tv;
+  values: (number | null)[];
+  labels: string[];
+  font: number;
+  big: number;
+  format?: (value: number | null) => string;
+  children: ReactNode;
+}) {
+  const single = singleMonth(tv, values, labels);
+  if (!single) return <>{children}</>;
+  const slot = monthsPending(tv);
+  return (
+    <div
+      data-testid="month-single"
+      style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center", minWidth: 0 }}
+    >
+      <b style={{ fontSize: big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{format(single.value)}</b>
+      <span style={{ fontSize: font, color: C.sub }}>{monthLabel(single.month)}</span>
+      {slot ? <span style={{ fontSize: font, color: C.sub }}>{sinceText(slot)}</span> : null}
+    </div>
+  );
 }
 
 export const KIND_LABEL: Record<TvKind, string> = { added: "생성", changed: "수정", removed: "삭제" };

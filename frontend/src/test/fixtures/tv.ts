@@ -95,6 +95,12 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
     money: null,
     J: { at: Date.UTC(2026, 11, 17, 0, 20), error: null, stale: null },
     S: { at: Date.UTC(2026, 11, 17, 0, 20), error: null, stale: null },
+    since: {
+      months: { from: "2026-06-01", since: "2026-07-01" },
+      events: { from: "2026-06-01", since: "2026-06-02" },
+      reclaim: null,
+      review: { from: "2026-05-01", since: "2026-07-30" },
+    },
     ...overrides,
   };
 }
@@ -108,4 +114,38 @@ export function serveTv(build: () => Tv = () => buildTv()) {
     }),
   );
   return requests;
+}
+
+export function shortHistoryTv(): Tv {
+  const base = buildTv();
+  const pending = { target: null, reclaimed: null, new: null, remaining: 3, note: "이 길이(30일)는 시작일 2027-01-15 부터 표시", rate: null };
+  const young = (source: TvTool): TvTool => ({
+    ...source,
+    seat_months: source.seat_months.map((m, i) => ({ month: m.month, value: i === 5 ? source.accounts : null })),
+    unused_months: source.unused_months.map((m, i) => ({ month: m.month, value: i === 5 ? source.unused : null })),
+    reclaimed_months: source.reclaimed_months.map((m) => ({ month: m.month, value: 0 })),
+    reclaim: pending,
+  });
+  const seats = (s: NonNullable<Tv["seats"]["jira"]>) => ({ ...s, freed: null, reused: null, freed_total: 0 });
+  return {
+    ...base,
+    tools: { jira: young(base.tools.jira!), smartsheet: young(base.tools.smartsheet!) },
+    events: {
+      totals: kinds(0, 0, 0),
+      by_tool: { jira: kinds(0, 0, 0), smartsheet: kinds(0, 0, 0) },
+      prev: kinds(0, 0, 0),
+      daily: base.events.daily.map((d) => ({ day: d.day, ...kinds(0, 0, 0) })),
+      recent: [],
+    },
+    persons: { ...base.persons, review: 0, idle_bins: { "1-30": 0, "31-60": 0, "61-90": 0, "90+": 0, none: 5 } },
+    reclaim_total: { target: null, reclaimed: null, new: null, remaining: 6, rate: null },
+    reclaimed_list: [],
+    seats: { jira: seats(base.seats.jira!), smartsheet: seats(base.seats.smartsheet!), total: seats(base.seats.total!) },
+    since: {
+      months: { from: "2026-12-16", since: "2027-01-01" },
+      events: { from: "2026-12-16", since: "2026-12-17" },
+      reclaim: { from: "2026-12-16", since: "2027-01-15" },
+      review: { from: "2026-12-16", since: "2027-03-16" },
+    },
+  };
 }
