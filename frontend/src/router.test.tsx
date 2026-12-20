@@ -2,7 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
 import { describe, expect, it } from "vitest";
-import { serveDashboard } from "./test/fixtures/dashboard";
+import { buildDashboard, serveDashboard } from "./test/fixtures/dashboard";
+import { serveTv } from "./test/fixtures/tv";
 import { renderApp } from "./test/renderApp";
 import { ok, operator, server } from "./test/server";
 
@@ -106,5 +107,27 @@ describe("app shell", () => {
     renderApp("/", 375);
     expect(await screen.findByRole("navigation", { name: "화면" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "조회 기간" })).toBeInTheDocument();
+  });
+});
+
+describe("TV button", () => {
+  it("shows 「TV」 in the top bar and opens /tv in the same tab", async () => {
+    serveDashboard();
+    serveTv();
+    const router = renderApp("/");
+    const bar = await screen.findByRole("banner");
+    const link = await within(bar).findByRole("link", { name: "TV" });
+    expect(link).not.toHaveAttribute("target");
+    await userEvent.click(link);
+    expect(router.state.location.pathname).toBe("/tv");
+    expect(await screen.findByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
+  });
+
+  it("hides 「TV」 when the dashboard says tv_enabled is false", async () => {
+    serveDashboard((period) => buildDashboard(period, { tv_enabled: false }));
+    renderApp("/");
+    const bar = await screen.findByRole("banner");
+    await waitFor(() => expect(bar).toHaveTextContent("기준 12-17 09:20"));
+    expect(within(bar).queryByRole("link", { name: "TV" })).not.toBeInTheDocument();
   });
 });

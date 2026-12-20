@@ -78,6 +78,22 @@ function MenuButton({ label, ariaLabel, children }: { label: string; ariaLabel?:
   );
 }
 
+function TvLink() {
+  const enabled = useDashboard(usePeriod()).data?.tv_enabled === true;
+  if (!enabled) return null;
+  return (
+    <Link
+      to="/tv"
+      className={cx(
+        "inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800",
+        focusRing,
+      )}
+    >
+      TV
+    </Link>
+  );
+}
+
 function Status() {
   const period = usePeriod();
   const dashboard = useDashboard(period);
@@ -113,6 +129,7 @@ export function TopBar() {
           <MenuButton label="⋯" ariaLabel="더보기">
             <RefreshButton />
             <PdfMenu />
+            <TvLink />
             <ThemeToggle withLabel />
             <span className="px-3 py-1 text-xs text-gray-500">{username}</span>
             <AccountItems />
@@ -121,6 +138,7 @@ export function TopBar() {
           <>
             <RefreshButton />
             <PdfMenu />
+            <TvLink />
             <ThemeToggle />
             <MenuButton label={username}>
               <AccountItems />

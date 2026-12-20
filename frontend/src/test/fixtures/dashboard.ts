@@ -179,6 +179,7 @@ export function buildDashboard(period: Period, overrides: Partial<Dashboard> = {
     J: healthy,
     S: healthy,
     site: { jira: "example-jira", smartsheet: "예시 플랜" },
+    tv_enabled: true,
     ...overrides,
   };
 }

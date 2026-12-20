@@ -149,6 +149,7 @@ export interface Dashboard {
   J: ToolStatus;
   S: ToolStatus;
   site: { jira: string; smartsheet: string };
+  tv_enabled: boolean;
 }
 
 export interface QueryPeriod {
