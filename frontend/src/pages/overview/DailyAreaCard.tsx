@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CHART_COLORS } from "../../charts/echarts";
 import { Card } from "../../components/ui/Card";
-import { fmtNum, pctHalfUp } from "../../format";
+import { fmtNum } from "../../format";
 import { useTheme } from "../../theme";
 import { useOpenPanel } from "../../unit/unitPanelContext";
 import { Legend } from "./Legend";
@@ -15,38 +15,6 @@ const PLOT_W = W - PAD.l - PAD.r;
 const PLOT_H = H - PAD.t - PAD.b;
 
 const slash = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
-
-function Ring({ tool, used, accounts }: { tool: ToolKey; used: number; accounts: number }) {
-  const colors = CHART_COLORS[useTheme()];
-  const size = 72;
-  const stroke = 8;
-  const radius = (size - stroke) / 2;
-  const round = 2 * Math.PI * radius;
-  const rate = pctHalfUp(used, accounts);
-  const center = size / 2;
-  return (
-    <svg role="img" aria-label={`${TOOL_NAME[tool]} 사용률 ${rate}%`} width={size} height={size}>
-      <circle cx={center} cy={center} r={radius} fill="none" stroke={colors.grid} strokeWidth={stroke} />
-      <circle
-        cx={center}
-        cy={center}
-        r={radius}
-        fill="none"
-        stroke={tool === "jira" ? colors.jira : colors.ss}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={`${(round * rate) / 100} ${round}`}
-        transform={`rotate(-90 ${center} ${center})`}
-      />
-      <text x={center} y={center + 1} textAnchor="middle" fontSize={17} fontWeight={800} fill={colors.text}>
-        {rate}%
-      </text>
-      <text x={center} y={center + 13} textAnchor="middle" fontSize={8} fill={colors.muted}>
-        {TOOL_NAME[tool]}
-      </text>
-    </svg>
-  );
-}
 
 export function DailyAreaCard({ tools }: { tools: Tools }) {
   const colors = CHART_COLORS[useTheme()];
@@ -150,13 +118,6 @@ export function DailyAreaCard({ tools }: { tools: Tools }) {
           )}
         </div>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-4">
-        {TOOL_KEYS.map((tool) => {
-          const data = tools[tool];
-          return data ? <Ring key={tool} tool={tool} used={data.used} accounts={data.accounts} /> : null;
-        })}
-        <p className="text-xs text-gray-500 dark:text-gray-400">사용률 = 기간 안 활동한 계정 ÷ 계정</p>
-      </div>
     </Card>
   );
 }

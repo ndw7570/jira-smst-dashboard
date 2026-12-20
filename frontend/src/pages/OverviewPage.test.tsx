@@ -82,8 +82,99 @@ describe("overview #23 number cards", () => {
     renderApp(PATH);
     expect(await region("계정 · 두 도구")).toHaveTextContent("22사용 14 · 미사용 8");
     const rate = await region("사용률");
-    await waitFor(() => expect(rate).toHaveTextContent(/^사용률64%-$/));
-    expect(await region("활동 건수")).toHaveTextContent(/^활동 건수100-$/);
+    await waitFor(() => expect(rate).toHaveTextContent(/^사용률64%-67%/));
+    expect(await region("활동 건수")).toHaveTextContent(/^활동 건수100-Jira/);
+  });
+});
+
+const BIG = (period: Period) =>
+  buildDashboard(period, {
+    tools: {
+      jira: jiraTool(period, { accounts: 115, used: 77, unused: 38, items: 4122, per_person: 54 }),
+      smartsheet: smartsheetTool(period, { accounts: 45, used: 15, unused: 30, items: 2442, per_person: 163 }),
+    },
+  });
+
+const partWidth = (card: HTMLElement, tool: string) =>
+  (card.querySelector(`[data-part="${tool}"]`) as HTMLElement | null)?.style.width ?? null;
+
+describe("overview #23 Jira : Smartsheet compare strips", () => {
+  it("splits the accounts bar by account count with both numbers", async () => {
+    open(BIG);
+    const card = await region("계정 · 두 도구");
+    const strip = within(card).getByRole("group", { name: "계정 도구별" });
+    expect(strip).toHaveTextContent("Jira 115Smartsheet 45");
+    expect(partWidth(card, "jira")).toBe(`${(115 / 160) * 100}%`);
+    expect(partWidth(card, "smartsheet")).toBe(`${(45 / 160) * 100}%`);
+  });
+
+  it("puts two usage rings with 사용 ÷ 계정 lines in the rate card", async () => {
+    open(BIG);
+    const card = await region("사용률");
+    expect(card).toHaveTextContent(/^사용률58%/);
+    expect(within(card).getByRole("img", { name: "Jira 사용률 67%" })).toBeInTheDocument();
+    expect(within(card).getByRole("img", { name: "Smartsheet 사용률 33%" })).toBeInTheDocument();
+    expect(card).toHaveTextContent("사용 ÷ 계정Jira 77/115Smartsheet 15/45");
+  });
+
+  it("draws two trend lines on one scale and splits the activity bar into tickets and rows", async () => {
+    open(BIG);
+    const card = await region("활동 건수");
+    const spark = within(card).getByRole("img", { name: "활동 추세 Jira · Smartsheet" });
+    expect(spark.querySelectorAll("polyline")).toHaveLength(2);
+    expect(spark.querySelector('[data-series="jira"]')).not.toBeNull();
+    expect(spark.querySelector('[data-series="smartsheet"]')).not.toBeNull();
+    expect(card).toHaveTextContent("Jira 4,122 티켓Smartsheet 2,442 행");
+    expect(partWidth(card, "jira")).toBe(`${(4122 / 6564) * 100}%`);
+  });
+
+  it("shows per-person bars from per_person with the bigger one bold and 100% long", async () => {
+    open(BIG);
+    const card = await region("1인당 활동");
+    expect(card).toHaveTextContent("Jira54건Smartsheet163건");
+    expect(within(card).getByText("163건")).toHaveClass("font-extrabold");
+    expect(within(card).getByText("54건")).not.toHaveClass("font-extrabold");
+    expect(partWidth(card, "smartsheet")).toBe("100%");
+    expect(partWidth(card, "jira")).toBe(`${(54 / 163) * 100}%`);
+  });
+
+  it("shows per-tool deltas in a tooltip when the strip is hovered or focused", async () => {
+    open((period) =>
+      buildDashboard(period, {
+        tools: {
+          jira: jiraTool(period, period.from === PREV.from ? { items: 30 } : {}),
+          smartsheet: smartsheetTool(period, period.from === PREV.from ? { items: 70 } : {}),
+        },
+      }),
+    );
+    const card = await region("활동 건수");
+    const strip = within(card).getByRole("group", { name: "활동 건수 도구별" });
+    expect(within(card).queryByRole("tooltip")).not.toBeInTheDocument();
+    await userEvent.hover(strip);
+    await waitFor(() =>
+      expect(within(card).getByRole("tooltip")).toHaveTextContent("직전 10일 대비Jira ▲ 10Smartsheet ▼ 10"),
+    );
+    await userEvent.unhover(strip);
+    expect(within(card).queryByRole("tooltip")).not.toBeInTheDocument();
+    strip.focus();
+    expect(await within(card).findByRole("tooltip")).toHaveTextContent("Jira ▲ 10");
+    expect(strip).toHaveAttribute("aria-describedby", within(card).getByRole("tooltip").id);
+  });
+
+  it("keeps the strips readable when one tool is not collected", async () => {
+    open((period) => buildDashboard(period, { tools: { jira: null, smartsheet: smartsheetTool(period) } }));
+    const accounts = await region("계정 · 두 도구");
+    expect(accounts).toHaveTextContent("Jira -Smartsheet 10");
+    expect(partWidth(accounts, "jira")).toBeNull();
+    expect(partWidth(accounts, "smartsheet")).toBe("100%");
+    const rate = await region("사용률");
+    expect(within(rate).getByRole("img", { name: "Jira 사용률 -" })).toBeInTheDocument();
+    expect(rate).toHaveTextContent("Jira -Smartsheet 6/10");
+    const perPerson = await region("1인당 활동");
+    expect(perPerson).toHaveTextContent("Jira-Smartsheet10건");
+    expect(within(perPerson).getByText("10건")).toHaveClass("font-extrabold");
+    const spark = within(await region("활동 건수")).getByRole("img", { name: "활동 추세 Jira · Smartsheet" });
+    expect(spark.querySelectorAll("polyline")).toHaveLength(1);
   });
 });
 
@@ -106,12 +197,11 @@ describe("overview #24 two-tool cross", () => {
 });
 
 describe("overview #25 daily area", () => {
-  it("draws both series with the usage rings and opens the day panel of the bigger tool", async () => {
+  it("draws both series without rings and opens the day panel of the bigger tool", async () => {
     open();
     const card = await region("일별 활동");
-    expect(within(card).getByRole("img", { name: "Jira 사용률 67%" })).toBeInTheDocument();
-    expect(within(card).getByRole("img", { name: "Smartsheet 사용률 60%" })).toBeInTheDocument();
-    expect(card).toHaveTextContent("사용률 = 기간 안 활동한 계정 ÷ 계정");
+    expect(within(card).queryByRole("img", { name: /사용률/ })).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent("사용률");
     await userEvent.click(within(card).getByRole("button", { name: "12/1 Jira 3 · Smartsheet 4" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("12월 1일 (화) Smartsheet 활동");
   });
