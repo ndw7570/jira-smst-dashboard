@@ -20,7 +20,7 @@ function lastText(tool: PersonTool | null, end: string): string {
 function ToolCells({ tool, end }: { tool: PersonTool | null; end: string }) {
   return (
     <>
-      <TableCell className={cx(tool === null && "text-gray-400 dark:text-gray-500")}>{statusText(tool)}</TableCell>
+      <TableCell className={cx(tool === null && "text-ink-3")}>{statusText(tool)}</TableCell>
       <TableCell>{lastText(tool, end)}</TableCell>
       <TableCell className="num text-right">{tool === null ? "-" : fmtNum(tool.count)}</TableCell>
     </>
@@ -30,11 +30,11 @@ function ToolCells({ tool, end }: { tool: PersonTool | null; end: string }) {
 function Units({ tool, kind }: { tool: PersonTool | null; kind: ToolKey }) {
   return (
     <div className="min-w-0 flex-1">
-      <h4 className="mb-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{UNIT_LABEL[kind]}</h4>
+      <h4 className="mb-1 text-xs font-semibold text-ink-3">{UNIT_LABEL[kind]}</h4>
       {tool === null ? (
-        <p className="text-sm text-gray-400">계정 없음</p>
+        <p className="text-sm text-ink-3">계정 없음</p>
       ) : tool.units.length === 0 ? (
-        <p className="text-sm text-gray-400">활동 없음</p>
+        <p className="text-sm text-ink-3">활동 없음</p>
       ) : (
         <ul aria-label={`${TOOL_NAME[kind]} 단위별 건수`} className="flex flex-col gap-0.5 text-sm">
           {tool.units.map(([unit, count]) => (
@@ -75,12 +75,12 @@ export function PersonRow({
             aria-expanded={open}
             aria-controls={open ? detailId : undefined}
             onClick={onToggle}
-            className="flex items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+            className="flex items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true">{open ? "▾" : "▸"}</span>
             <span>
               <span className="block font-medium">{person.name}</span>
-              <span className="block text-xs text-gray-500 dark:text-gray-400">{person.email.split("@")[0]}</span>
+              <span className="block text-xs text-ink-3">{person.email.split("@")[0]}</span>
             </span>
           </button>
         </TableCell>
@@ -88,7 +88,7 @@ export function PersonRow({
       </TableRow>
       {open ? (
         <TableRow id={detailId}>
-          <TableCell colSpan={tool === "both" ? 7 : 4} className="bg-gray-50 dark:bg-gray-950">
+          <TableCell colSpan={tool === "both" ? 7 : 4} className="bg-page">
             <div className="flex flex-col gap-4 whitespace-normal sm:flex-row">
               {showJira ? <Units tool={person.j} kind="jira" /> : null}
               {showSmartsheet ? <Units tool={person.s} kind="smartsheet" /> : null}

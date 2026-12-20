@@ -19,10 +19,10 @@ function Fields({ risk, today }: { risk: Risk; today: string }) {
     ["설명", <span className="whitespace-pre-wrap">{orDash(risk.desc)}</span>],
   ];
   return (
-    <ul aria-label="리스크 칸" className="divide-y divide-gray-100 text-sm dark:divide-gray-800">
+    <ul aria-label="리스크 칸" className="divide-y divide-line text-sm">
       {fields.map(([label, value]) => (
         <li key={label} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-3 py-2">
-          <span className="text-gray-500 dark:text-gray-400">{label}</span>
+          <span className="text-ink-3">{label}</span>
           <span className="min-w-0 break-words">{value}</span>
         </li>
       ))}

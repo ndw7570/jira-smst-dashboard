@@ -27,7 +27,7 @@ function Bars({ tool, top }: { tool: ToolKey; top: TopUnit[] }) {
             aria-haspopup="dialog"
             className={cx(
               "grid w-full grid-cols-[minmax(0,9rem)_minmax(0,1fr)_3.5rem] items-center gap-2 rounded px-1 py-1 text-left text-sm",
-              "cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800",
+              "cursor-pointer hover:bg-surface-2",
               focusRing,
             )}
             onClick={(event) => openUnit({ id: item.id, name: item.name }, event.currentTarget)}
@@ -66,7 +66,7 @@ export function TopBars({ tool, top, error }: TopBarsProps) {
           <ErrorBox reason={error ?? ""} />
         </div>
       ) : top.length === 0 ? (
-        <p className="mt-3 py-10 text-center text-sm text-gray-400">해당 데이터 없음</p>
+        <p className="mt-3 py-10 text-center text-sm text-ink-3">해당 데이터 없음</p>
       ) : (
         <Bars tool={tool} top={top} />
       )}

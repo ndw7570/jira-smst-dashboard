@@ -120,7 +120,7 @@ export function PdfMenu() {
         PDF 저장
       </Button>
       {open ? (
-        <div id="pdf-panel" role="dialog" aria-label="PDF 저장 범위" className="absolute right-0 top-full z-40 mt-2 flex w-72 flex-col gap-2 rounded-md border border-gray-200 bg-white p-3 text-sm shadow-md dark:border-gray-800 dark:bg-gray-950">
+        <div id="pdf-panel" role="dialog" aria-label="PDF 저장 범위" className="absolute right-0 top-full z-40 mt-2 flex w-72 flex-col gap-2 rounded-md border border-line bg-surface p-3 text-sm shadow-md">
           <div className="font-semibold">PDF 저장 범위</div>
           {SCOPES.map((item) => (
             <label key={item.value} className="flex items-start gap-2">
@@ -135,7 +135,7 @@ export function PdfMenu() {
               />
               <span className="flex flex-col">
                 {item.label}
-                <small className="text-xs text-gray-500 dark:text-gray-400">{item.hint}</small>
+                <small className="text-xs text-ink-3">{item.hint}</small>
               </span>
             </label>
           ))}
@@ -147,7 +147,7 @@ export function PdfMenu() {
               저장
             </Button>
           </div>
-          <div role="status" className="min-h-5 text-xs text-gray-600 dark:text-gray-300">
+          <div role="status" className="min-h-5 text-xs text-ink-2">
             {message}
           </div>
           {failed ? (

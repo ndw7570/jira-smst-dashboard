@@ -22,9 +22,9 @@ function Row({ title, state }: { title: string; state: ToolStatus }) {
     <div className="min-w-0">
       <h4 className="text-sm font-semibold">{title}</h4>
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-        <dt className="text-gray-500 dark:text-gray-400">기준 시각</dt>
+        <dt className="text-ink-3">기준 시각</dt>
         <dd className="num">{state.at === null ? "-" : stamp(state.at)}</dd>
-        <dt className="text-gray-500 dark:text-gray-400">마지막 수집</dt>
+        <dt className="text-ink-3">마지막 수집</dt>
         <dd>
           {run ? (
             <>
@@ -37,11 +37,11 @@ function Row({ title, state }: { title: string; state: ToolStatus }) {
         </dd>
       </dl>
       {state.fill_error ? (
-        <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">
+        <p className="mt-1 text-xs text-ink-2">
           활동 채우기 실패 <span className="num">{shortStamp(state.fill_error.at)}</span> · {state.fill_error.error}
         </p>
       ) : null}
-      {state.stale ? <p className="mt-1 text-xs text-yellow-700 dark:text-yellow-300">{state.stale}</p> : null}
+      {state.stale ? <p className="mt-1 text-xs text-warn-ink">{state.stale}</p> : null}
     </div>
   );
 }
@@ -89,7 +89,7 @@ function CollectMenu({ onMessage }: { onMessage: (text: string) => void }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((now) => !now)}
-        className="rounded px-1.5 text-base leading-none text-gray-400 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-gray-600 dark:hover:text-gray-400"
+        className="rounded px-1.5 text-base leading-none text-ink-faint hover:text-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         ⋯
       </button>
@@ -102,7 +102,7 @@ function CollectMenu({ onMessage }: { onMessage: (text: string) => void }) {
                   type="button"
                   disabled={sending || locked[tool]}
                   onClick={() => void request(tool)}
-                  className="w-full rounded px-2 py-1.5 text-left hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent dark:hover:bg-gray-800"
+                  className="w-full rounded px-2 py-1.5 text-left hover:bg-surface-2 disabled:text-ink-3 disabled:hover:bg-transparent"
                 >
                   {TOOL_NAME[tool]} 전체 수집 다시 시도
                 </button>
@@ -121,11 +121,11 @@ export function CollectPanel({ states }: { states: { J: ToolStatus; S: ToolStatu
   return (
     <Card role="region" aria-label="수집 상태">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300">수집 상태</h3>
+        <h3 className="text-sm font-medium text-ink-2">수집 상태</h3>
         {systemAdmin ? <CollectMenu onMessage={setMessage} /> : null}
       </div>
       {message ? (
-        <p role="status" className="mt-2 text-xs text-gray-600 dark:text-gray-300">
+        <p role="status" className="mt-2 text-xs text-ink-2">
           {message}
         </p>
       ) : null}
@@ -135,7 +135,7 @@ export function CollectPanel({ states }: { states: { J: ToolStatus; S: ToolStatu
           <Row title="Smartsheet" state={states.S} />
         </div>
       ) : (
-        <p className="mt-3 text-sm text-gray-400">불러오는 중</p>
+        <p className="mt-3 text-sm text-ink-3">불러오는 중</p>
       )}
     </Card>
   );

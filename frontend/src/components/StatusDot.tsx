@@ -2,9 +2,9 @@ import type { DotState } from "../api/dashboard";
 import { cx } from "../lib/cx";
 
 const DOT_COLOR: Record<DotState, string> = {
-  idle: "bg-gray-300 dark:bg-gray-600",
+  idle: "bg-ink-faint",
   ok: "bg-act",
-  stale: "bg-yellow-500",
+  stale: "bg-warn",
   error: "bg-idle",
 };
 

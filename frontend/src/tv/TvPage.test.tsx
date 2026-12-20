@@ -584,6 +584,13 @@ describe("stage", () => {
     expect(stage().style.transform).toBe(transform);
   });
 
+  it("puts the stage under the tv token surface", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-board");
+    expect(stage().closest('[data-surface="tv"]')).not.toBeNull();
+  });
+
   it("fills the width with ?fit=fill", async () => {
     serveTv();
     openTv("/tv?fit=fill", { size: [2560, 1080] });

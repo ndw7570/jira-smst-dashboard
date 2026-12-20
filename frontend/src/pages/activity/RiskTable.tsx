@@ -42,15 +42,15 @@ export function RiskTable({ risk, toolMissing, error, today }: RiskTableProps) {
         </div>
       ) : (
         <>
-          <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+          <p className="mt-3 text-sm text-ink-3">
             리스크 표시 작업{" "}
-            <span data-testid="risk-count" className="num text-lg font-semibold text-gray-900 dark:text-gray-50">
+            <span data-testid="risk-count" className="num text-lg font-semibold text-ink">
               {risk === null ? "-" : fmtNum(risk.length)}
             </span>
             건
           </p>
           {risk === null ? null : rows.length === 0 ? (
-            <p className="mt-3 py-6 text-center text-sm text-gray-400">해당 없음</p>
+            <p className="mt-3 py-6 text-center text-sm text-ink-3">해당 없음</p>
           ) : (
             <TableRoot className="mt-2">
               <Table>

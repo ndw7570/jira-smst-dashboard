@@ -58,21 +58,21 @@ export function Criteria({ expanded = false }: { expanded?: boolean }) {
     <div className="flex flex-col gap-4">
       {CRITERIA.map((group) => (
         <section key={group.title} aria-label={group.title}>
-          <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400">{group.title}</h3>
-          <dl className="divide-y divide-gray-200 dark:divide-gray-800">
+          <h3 className="text-xs font-semibold text-ink-3">{group.title}</h3>
+          <dl className="divide-y divide-line">
             {group.terms.map(({ term, line, more }) => (
               <div key={term} className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
                 <dt className="font-semibold">{term}</dt>
-                <dd className="text-sm text-gray-700 dark:text-gray-300">
+                <dd className="text-sm text-ink-2">
                   {more ? (
                     <details open={expanded} className="group">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
                         <span>{line}</span>
-                        <span aria-hidden className="text-gray-400 group-open:rotate-180">
+                        <span aria-hidden className="text-ink-faint group-open:rotate-180">
                           ⌄
                         </span>
                       </summary>
-                      <p className="mt-1 text-gray-500 dark:text-gray-400">{more}</p>
+                      <p className="mt-1 text-ink-3">{more}</p>
                     </details>
                   ) : (
                     <p>{line}</p>

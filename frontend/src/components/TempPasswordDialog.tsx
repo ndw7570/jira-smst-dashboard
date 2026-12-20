@@ -26,12 +26,12 @@ export function TempPasswordDialog({ username, password, days, onClose }: TempPa
 
   return (
     <Dialog title="임시 비밀번호">
-      <p className="text-sm text-gray-500 dark:text-gray-400">{username}</p>
-      <div className="break-all rounded-md border border-dashed border-gray-300 bg-gray-50 px-3 py-2.5 font-mono text-base dark:border-gray-700 dark:bg-gray-950">
+      <p className="text-sm text-ink-3">{username}</p>
+      <div className="break-all rounded-md border border-dashed border-line-strong bg-page px-3 py-2.5 font-mono text-base">
         {password}
       </div>
-      <p className="text-sm text-gray-500 dark:text-gray-400">닫으면 다시 볼 수 없음. 복사해 본인에게 전달하세요</p>
-      <p className="text-sm text-gray-500 dark:text-gray-400">{days}일 안에 로그인해 새 비밀번호로 바꾸세요</p>
+      <p className="text-sm text-ink-3">닫으면 다시 볼 수 없음. 복사해 본인에게 전달하세요</p>
+      <p className="text-sm text-ink-3">{days}일 안에 로그인해 새 비밀번호로 바꾸세요</p>
       {copied ? <p role="status">복사됨</p> : null}
       {copyError ? (
         <p role="alert" className="text-sm">

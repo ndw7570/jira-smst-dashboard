@@ -23,7 +23,7 @@ const Table = forwardRef<HTMLTableElement, TableHTMLAttributes<HTMLTableElement>
   ({ className, ...props }, forwardedRef) => (
     <table
       ref={forwardedRef}
-      className={cx("w-full caption-bottom border-b", "border-gray-200 dark:border-gray-800", className)}
+      className={cx("w-full caption-bottom border-b", "border-line", className)}
       {...props}
     />
   ),
@@ -43,8 +43,8 @@ const TableHeaderCell = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLTa
       ref={forwardedRef}
       className={cx(
         "border-b px-3 py-2.5 text-left text-xs font-semibold",
-        "text-gray-700 dark:text-gray-300",
-        "border-gray-200 dark:border-gray-800",
+        "text-ink-2",
+        "border-line",
         className,
       )}
       {...props}
@@ -58,7 +58,7 @@ const TableBody = forwardRef<HTMLTableSectionElement, HTMLAttributes<HTMLTableSe
   ({ className, ...props }, forwardedRef) => (
     <tbody
       ref={forwardedRef}
-      className={cx("divide-y", "divide-gray-200 dark:divide-gray-800", className)}
+      className={cx("divide-y", "divide-line", className)}
       {...props}
     />
   ),
@@ -86,7 +86,7 @@ const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLTableCel
   ({ className, ...props }, forwardedRef) => (
     <td
       ref={forwardedRef}
-      className={cx("px-3 py-2.5 text-sm", "text-gray-700 dark:text-gray-300", className)}
+      className={cx("px-3 py-2.5 text-sm", "text-ink-2", className)}
       {...props}
     />
   ),

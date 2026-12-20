@@ -30,8 +30,8 @@ const TabNavigationLink = forwardRef<HTMLAnchorElement, TabNavigationLinkProps>(
         cx(
           "-mb-px flex shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-all",
           isActive
-            ? "border-gray-900 text-gray-900 dark:border-gray-50 dark:text-gray-50"
-            : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:hover:border-gray-500 dark:hover:text-gray-300",
+            ? "border-ink text-ink"
+            : "border-transparent text-ink-3 hover:border-line-strong hover:text-ink-2",
           focusRing,
           className,
         )

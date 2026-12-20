@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Dashboard } from "../api/dashboard";
 import { Criteria } from "../components/Criteria";
@@ -18,8 +18,13 @@ import { filterPersons, sortPersons, toolColumns, type PersonFilter, type SortCo
 import { periodDays } from "../period/period";
 import { ProjectsTable } from "../pages/projects/ProjectsTable";
 import { filterProjects, projectRows, sortProjects, type ProjectFilter, type ProjectSort, type ProjectTool } from "../projects/rows";
+import { color, palette, type ColorToken } from "../styles/tokens";
 import { ForcedTheme } from "../theme";
 import type { PdfScope } from "./exportPdf";
+
+const LIGHT_TOKENS = Object.fromEntries(
+  (Object.keys(color) as ColorToken[]).map((token) => [color[token].slice("var(".length, -1), palette.light[token]]),
+) as CSSProperties;
 
 export interface PeopleView {
   tool: ToolChoice;
@@ -75,7 +80,7 @@ function People({ data, people }: { data: Dashboard; people: PeopleView }) {
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={heads.length} className="py-8 text-center text-gray-500">
+                <TableCell colSpan={heads.length} className="py-8 text-center text-ink-3">
                   해당 인원 없음
                 </TableCell>
               </TableRow>
@@ -161,16 +166,17 @@ export function PrintView({ data, scope, people, projects, onReady }: PrintViewP
       <div
         ref={ref}
         data-theme="light"
+        style={LIGHT_TOKENS}
         data-print-view={scope}
         aria-hidden="true"
-        className="fixed top-0 -left-[10000px] flex w-[1280px] flex-col gap-4 bg-gray-50 p-8 text-gray-900"
+        className="fixed top-0 -left-[10000px] flex w-320 flex-col gap-4 bg-page p-8 text-ink"
       >
         <header className="flex items-end justify-between">
           <div>
-            <div className="text-xs font-extrabold tracking-[.14em] text-gray-500">INTERX</div>
+            <div className="text-xs font-extrabold tracking-[.14em] text-ink-3">INTERX</div>
             <h1 className="text-xl font-semibold">Jira · Smartsheet 사용률 현황</h1>
           </div>
-          <div className="num text-sm text-gray-600">
+          <div className="num text-sm text-ink-2">
             {dotted(from)} - {dotted(to)} ({periodDays(from, to)}일)
           </div>
         </header>

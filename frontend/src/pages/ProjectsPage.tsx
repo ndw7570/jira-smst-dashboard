@@ -44,7 +44,7 @@ export function ProjectsPage() {
         {dashboard.isError ? (
           <ErrorBox reason={reasonOf(dashboard.error)} />
         ) : (
-          <p className="text-sm text-gray-400">불러오는 중</p>
+          <p className="text-sm text-ink-3">불러오는 중</p>
         )}
       </section>
     );
@@ -80,7 +80,7 @@ export function ProjectsPage() {
           placeholder="이름 검색"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-w-48 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="min-w-48 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm"
         />
       </div>
       {toolData === null ? (

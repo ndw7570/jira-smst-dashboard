@@ -9,8 +9,8 @@ import type { Tools } from "./overviewMath";
 import { TOOL_KEYS, TOOL_NAME, type ToolKey } from "./tools";
 
 const BAR = { jira: "bg-jira", smartsheet: "bg-ss" } as const;
-const MUTED = "text-gray-500 dark:text-gray-400";
-const INK = "text-gray-900 dark:text-gray-50";
+const MUTED = "text-ink-3";
+const INK = "text-ink";
 
 export type ToolPick = (tool: Tool) => number;
 
@@ -65,7 +65,7 @@ export function CompareStrip({
       aria-label={`${label} 도구별`}
       aria-describedby={open ? tipId : undefined}
       tabIndex={0}
-      className={cx("relative mt-auto pt-3 outline-none focus-visible:ring-2 focus-visible:ring-blue-600", className)}
+      className={cx("relative mt-auto pt-3 outline-none focus-visible:ring-2 focus-visible:ring-focus", className)}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
@@ -78,7 +78,7 @@ export function CompareStrip({
           role="tooltip"
           className={cx(
             "pointer-events-none absolute bottom-full left-0 z-10 mb-1 rounded-md border px-2 py-1 text-xs whitespace-nowrap shadow-sm",
-            "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900",
+            "border-line bg-surface",
             INK,
           )}
         >
@@ -111,7 +111,7 @@ export function SplitBar({ tools, pick, suffix }: { tools: Tools; pick: ToolPick
   const sum = TOOL_KEYS.reduce((total, tool) => total + (value(tool) ?? 0), 0);
   return (
     <>
-      <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800">
+      <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-sm bg-surface-2">
         {TOOL_KEYS.map((tool) => {
           const part = value(tool) ?? 0;
           return part === 0 ? null : (

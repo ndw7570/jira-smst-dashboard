@@ -9,6 +9,7 @@ import {
 } from "echarts/components";
 import * as echarts from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
+import { font, palette } from "../styles/tokens";
 import type { Theme } from "../theme";
 
 echarts.use([BarChart, GridComponent, TooltipComponent, AriaComponent, SVGRenderer]);
@@ -33,38 +34,26 @@ export interface ChartColors {
   surface: string;
 }
 
-export const CHART_COLORS: Record<Theme, ChartColors> = {
-  light: {
-    jira: "#2a78d6",
-    jira1: "#86b6ef",
-    jira3: "#184f95",
-    ss: "#eb6834",
-    ss1: "#f2966f",
-    ss3: "#a8411a",
-    act: "#0ca30c",
-    idle: "#d03b3b",
-    other: "#c9d0d8",
-    text: "#111827",
-    muted: "#6b7280",
-    grid: "#e5e7eb",
-    surface: "#ffffff",
-  },
-  dark: {
-    jira: "#3987e5",
-    jira1: "#1f5aa8",
-    jira3: "#8dbdf3",
-    ss: "#d95926",
-    ss1: "#a3431b",
-    ss3: "#f39a74",
-    act: "#22b322",
-    idle: "#e05252",
-    other: "#6b7280",
-    text: "#f9fafb",
-    muted: "#9ca3af",
-    grid: "#374151",
-    surface: "#111827",
-  },
-};
+function chartColors(theme: Theme): ChartColors {
+  const p = palette[theme];
+  return {
+    jira: p.jira,
+    jira1: p.jira1,
+    jira3: p.jira3,
+    ss: p.ss,
+    ss1: p.ss1,
+    ss3: p.ss3,
+    act: p.act,
+    idle: p.idle,
+    other: p.other,
+    text: p.ink,
+    muted: p.ink3,
+    grid: p.line,
+    surface: p.surface,
+  };
+}
+
+export const CHART_COLORS: Record<Theme, ChartColors> = { light: chartColors("light"), dark: chartColors("dark") };
 
 function themeOf(colors: ChartColors) {
   const axis = {
@@ -76,7 +65,7 @@ function themeOf(colors: ChartColors) {
   return {
     color: [colors.jira, colors.ss],
     backgroundColor: "transparent",
-    textStyle: { color: colors.text, fontFamily: '"Pretendard Variable", Pretendard, system-ui, sans-serif' },
+    textStyle: { color: colors.text, fontFamily: font.fontSans },
     categoryAxis: axis,
     valueAxis: axis,
     tooltip: {

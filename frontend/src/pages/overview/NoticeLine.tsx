@@ -20,7 +20,7 @@ export function NoticeLine({ tools, from }: NoticeLineProps) {
   const lines = TOOL_KEYS.flatMap((tool) => noticesOf(tool, tools[tool], from));
   if (lines.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-gray-100 px-3 py-2 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-2">
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}

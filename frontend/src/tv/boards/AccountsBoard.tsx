@@ -12,7 +12,7 @@ function rateText(rate: number | null) {
 }
 
 function Change({ label, diff, goodUp }: { label: string; diff: number; goodUp: boolean }) {
-  const color = diff === 0 ? C.sub : diff > 0 === goodUp ? C.ok : C.bad;
+  const color = diff === 0 ? C.ink3 : diff > 0 === goodUp ? C.ok : C.bad;
   return (
     <span>
       {label} <span style={{ color }}>{diff === 0 ? "같음" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}명`}</span>
@@ -31,7 +31,7 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
     <div style={{ display: "flex", alignItems: "center", gap: 24, flex: 1 }}>
       <Gauge ratio={ratio(data.used, data.accounts)} color={color} size={200} width={18} big={rateText(data.used_rate)} small={TOOL_LABEL[tool]} bigSize={44} smallSize={28} />
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: C.sub }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: C.ink3 }}>
           {[
             ["사용", data.used],
             ["미사용", data.unused],
@@ -45,14 +45,14 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
         </div>
         <div style={{ display: "flex", height: 34, borderRadius: 10, overflow: "hidden", gap: 3, background: C.track }}>
           <i style={{ width: `${(ratio(data.used, data.accounts) ?? 0) * 100}%`, background: color, ...growX(motion) }} />
-          <i style={{ width: `${(ratio(data.unused, data.accounts) ?? 0) * 100}%`, background: C.dim, ...growX(motion) }} />
+          <i style={{ width: `${(ratio(data.unused, data.accounts) ?? 0) * 100}%`, background: C.inkFaint, ...growX(motion) }} />
         </div>
-        <div style={{ fontSize: 28, color: C.sub, display: "flex", flexWrap: "wrap", columnGap: 18 }}>
+        <div style={{ fontSize: 28, color: C.ink3, display: "flex", flexWrap: "wrap", columnGap: 18 }}>
           <span>직전 30일 대비</span>
           <Change label="사용" diff={data.used - data.prev.used} goodUp />
           <Change label="미사용" diff={data.unused - data.prev.unused} goodUp={false} />
         </div>
-        {data.accounts_note ? <div style={{ fontSize: 28, color: C.warnSoft }}>{data.accounts_note}</div> : null}
+        {data.accounts_note ? <div style={{ fontSize: 28, color: C.warnInk }}>{data.accounts_note}</div> : null}
       </div>
     </div>
   );
@@ -63,7 +63,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
   const segments = [
     { value: tv.tools.jira?.used ?? 0, color: C.jira },
     { value: tv.tools.smartsheet?.used ?? 0, color: C.ss },
-    { value: all?.unused ?? 0, color: C.rest },
+    { value: all?.unused ?? 0, color: C.other },
   ];
   const seatTools = TOOLS.filter((key) => tv.tools[key] !== null);
   const labels = seatTools.length ? tv.tools[seatTools[0]]!.seat_months.map((m) => monthLabel(m.month)) : [];
@@ -79,7 +79,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
                 <text x={160} y={160} textAnchor="middle" fontSize={80} fontWeight={800} fill={C.ink}>
                   {rateText(all.used_rate)}
                 </text>
-                <text x={160} y={204} textAnchor="middle" fontSize={28} fill={C.sub}>
+                <text x={160} y={204} textAnchor="middle" fontSize={28} fill={C.ink3}>
                   {fmt(all.used)} / {fmt(all.accounts)} 좌석 사용
                 </text>
               </Donut>
@@ -88,7 +88,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
                 items={[
                   { label: "Jira 사용", color: C.jira },
                   { label: "Smartsheet 사용", color: C.ss },
-                  { label: "미사용", color: C.rest },
+                  { label: "미사용", color: C.other },
                 ]}
               />
             </div>

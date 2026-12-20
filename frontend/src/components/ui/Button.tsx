@@ -10,25 +10,17 @@ const buttonVariants = tv({
   ],
   variants: {
     variant: {
-      primary: [
-        "border-transparent",
-        "text-white dark:text-white",
-        "bg-jira hover:bg-jira-3 dark:hover:bg-jira-1",
-        "disabled:opacity-50",
-      ],
+      primary: ["border-transparent", "bg-accent text-on-accent hover:bg-accent-hover", "disabled:opacity-50"],
       secondary: [
-        "border-gray-300 dark:border-gray-700",
-        "text-gray-900 dark:text-gray-50",
-        "bg-white dark:bg-gray-950",
-        "hover:bg-gray-50 dark:hover:bg-gray-900/60",
-        "disabled:text-gray-400 dark:disabled:text-gray-600",
+        "border-line-strong",
+        "bg-surface text-ink hover:bg-surface-2",
+        "disabled:text-ink-faint",
       ],
       ghost: [
         "shadow-none",
         "border-transparent",
-        "text-gray-700 dark:text-gray-200",
-        "bg-transparent hover:bg-gray-100 dark:hover:bg-gray-800/80",
-        "disabled:text-gray-400 dark:disabled:text-gray-600",
+        "bg-transparent text-ink-2 hover:bg-surface-2",
+        "disabled:text-ink-faint",
       ],
     },
   },

@@ -26,11 +26,11 @@ export function OverviewPage() {
       <h2 className="text-xl font-semibold">개요</h2>
       {data === undefined && dashboard.isError ? <ErrorBox reason={reasonOf(dashboard.error)} /> : null}
       {data !== undefined && refetchError !== null ? (
-        <div role="alert" className="rounded-lg bg-yellow-50 px-4 py-3 text-sm dark:bg-yellow-400/10">
+        <div role="alert" className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3 text-sm text-warn-ink">
           데이터를 불러오지 못했습니다. {reasonOf(refetchError)} 기존 화면 유지
         </div>
       ) : null}
-      {data === undefined && !dashboard.isError ? <p className="text-sm text-gray-400">불러오는 중</p> : null}
+      {data === undefined && !dashboard.isError ? <p className="text-sm text-ink-3">불러오는 중</p> : null}
       {data ? <Body data={data} /> : null}
       <CollectPanel states={states} />
     </section>

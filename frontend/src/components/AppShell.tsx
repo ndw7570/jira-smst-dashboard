@@ -16,7 +16,7 @@ function PeriodError({ message, onReset }: { message: string; onReset: () => voi
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm dark:border-gray-800 dark:bg-gray-900"
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm"
     >
       <span>{message}</span>
       <Button variant="primary" onClick={onReset}>
@@ -53,7 +53,7 @@ export function AppShell() {
     <TabMemoryContext.Provider value={memory}>
       <UnitPanelProvider>
         <div className="min-h-screen">
-          <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-800 dark:bg-gray-950/90">
+          <header className="sticky top-0 z-20 border-b border-line bg-page/90 backdrop-blur">
             <div className="px-6">
               <TopBar />
               <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">

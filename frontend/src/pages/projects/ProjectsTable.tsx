@@ -37,13 +37,13 @@ function Cells({ tool, row }: { tool: ProjectTool; row: ProjectRow }) {
         {row.name}
       </TableCell>
       {tool === "s" ? (
-        <TableCell className={cx("max-w-48 truncate", row.workspace === null && "text-gray-400")}>
+        <TableCell className={cx("max-w-48 truncate", row.workspace === null && "text-ink-3")}>
           {row.workspace ?? "-"}
         </TableCell>
       ) : null}
       <TableCell className="num text-right">{fmtNum(row.people)}명</TableCell>
       <TableCell className="num text-right">{fmtNum(row.items)}</TableCell>
-      <TableCell className={cx(row.quiet && "text-gray-500 dark:text-gray-400")}>{lastText(row)}</TableCell>
+      <TableCell className={cx(row.quiet && "text-ink-3")}>{lastText(row)}</TableCell>
     </>
   );
 }
@@ -83,7 +83,7 @@ export function ProjectsTable({ tool, rows, sort = null, onSort, onOpen }: Proje
         <TableBody>
           {rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={width} className="py-8 text-center text-gray-500">
+              <TableCell colSpan={width} className="py-8 text-center text-ink-3">
                 해당 없음
               </TableCell>
             </TableRow>

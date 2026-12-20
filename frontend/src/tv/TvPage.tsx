@@ -78,7 +78,7 @@ function ModeSwitch({ all, onChange }: { all: boolean; onChange: (all: boolean) 
         cursor: "pointer",
         padding: "6px 22px",
         fontSize: 28,
-        color: on ? C.bg : C.sub,
+        color: on ? C.page : C.ink3,
         background: on ? C.ink : "transparent",
         fontWeight: on ? 700 : 400,
       }}
@@ -99,7 +99,7 @@ function WebButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      style={{ all: "unset", cursor: "pointer", padding: "6px 22px", fontSize: 28, color: C.sub, border: `2px solid ${C.line}`, borderRadius: 14 }}
+      style={{ all: "unset", cursor: "pointer", padding: "6px 22px", fontSize: 28, color: C.ink3, border: `2px solid ${C.line}`, borderRadius: 14 }}
     >
       웹 화면
     </button>
@@ -111,7 +111,7 @@ function Message({ title, lines }: { title: string; lines: string[] }) {
     <div role="alert" style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24 }}>
       <h2 style={{ fontSize: 72, margin: 0 }}>{title}</h2>
       {lines.map((line) => (
-        <p key={line} style={{ fontSize: 36, color: C.sub, margin: 0 }}>
+        <p key={line} style={{ fontSize: 36, color: C.ink3, margin: 0 }}>
           {line}
         </p>
       ))}
@@ -137,7 +137,7 @@ function shutOut(error: unknown) {
 function Stage({ fill, children }: { fill: boolean; children: ReactNode }) {
   const scale = useStageScale(fill);
   return (
-    <div style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: C.page, overflow: "hidden" }}>
+    <div data-surface="tv" style={{ position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: C.backdrop, overflow: "hidden" }}>
       <div
         data-testid="tv-stage"
         style={{
@@ -148,7 +148,7 @@ function Stage({ fill, children }: { fill: boolean; children: ReactNode }) {
           overflow: "hidden",
           transform: `scale(${scale})`,
           transformOrigin: "center center",
-          background: C.bg,
+          background: C.page,
           color: C.ink,
           fontSize: 32,
           fontFamily: '"Pretendard Variable", Pretendard, system-ui, sans-serif',
@@ -273,10 +273,10 @@ export function TvPage() {
         <header style={{ display: "flex", alignItems: "center", gap: 28, height: 64, flex: "none" }}>
           <h1 style={{ fontSize: 40, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
             Jira · Smartsheet 사용 현황
-            <small style={{ fontSize: 28, fontWeight: 500, color: C.sub, marginLeft: 14 }}>최근 30일 · 직전 30일과 비교</small>
+            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14 }}>최근 30일 · 직전 30일과 비교</small>
           </h1>
           {blocked ? null : (
-            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 28, fontSize: 28, color: C.sub, whiteSpace: "nowrap" }}>
+            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 28, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
@@ -286,7 +286,7 @@ export function TvPage() {
         </header>
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
         {blocked ? null : (
-          <footer style={{ height: 40, flex: "none", display: "flex", alignItems: "center", gap: 22, fontSize: 28, color: C.sub, whiteSpace: "nowrap" }}>
+          <footer style={{ height: 40, flex: "none", display: "flex", alignItems: "center", gap: 22, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
             {all ? (
               <span>
                 <b style={{ color: C.ink }}>합본</b> · 한 화면 대시보드 · 20초 갱신

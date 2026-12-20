@@ -43,7 +43,7 @@ function Stats({ unit }: { unit: Unit }) {
 
 function Persons({ persons, end }: { persons: UnitPerson[]; end: string }) {
   const { visible, controlsId, toggle } = useShowAll(persons, SHOWN_PERSONS);
-  if (persons.length === 0) return <p className="text-sm text-gray-400">이 기간에 활동한 사람 없음</p>;
+  if (persons.length === 0) return <p className="text-sm text-ink-3">이 기간에 활동한 사람 없음</p>;
   return (
     <>
       <TableRoot>
@@ -117,10 +117,10 @@ function Statuses({ statuses }: { statuses: TreeNode[] }) {
 }
 
 function QuietBody({ unit }: { unit: Unit }) {
-  if (unit.last_day === null) return <p className="text-sm text-gray-500 dark:text-gray-400">활동 기록 없음</p>;
+  if (unit.last_day === null) return <p className="text-sm text-ink-3">활동 기록 없음</p>;
   return (
     <>
-      <p className="num text-sm text-gray-700 dark:text-gray-200">
+      <p className="num text-sm text-ink-2">
         기간 활동 없음 · 마지막 활동 {unit.last_day}({daysAgo(unit.last_day, unit.period.to)})
       </p>
       <Section title="그날 활동한 사람">

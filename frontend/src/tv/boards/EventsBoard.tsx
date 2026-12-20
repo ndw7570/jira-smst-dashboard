@@ -19,7 +19,7 @@ export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height:
         ))}
       </div>
       {days.length ? (
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: font, color: C.sub, marginTop: 6 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: font, color: C.ink3, marginTop: 6 }}>
           <span>{dayLabel(days[0].day)}</span>
           <span>{dayLabel(days[Math.floor(days.length / 2)].day)}</span>
           <span>{dayLabel(days[days.length - 1].day)}</span>
@@ -58,7 +58,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
               <tbody>
                 {recent.map((row, i) => (
                   <tr key={i}>
-                    <td style={{ ...cellPad, color: C.sub }}>{dayLabel(row.day)}</td>
+                    <td style={{ ...cellPad, color: C.ink3 }}>{dayLabel(row.day)}</td>
                     <td style={cellPad}>
                       <ToolTag tool={row.tool} font={28} />
                     </td>
@@ -66,7 +66,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
                       <KindTag kind={row.kind} font={28} />
                     </td>
                     <td style={cellPad}>{row.name}</td>
-                    <td style={{ ...cellPad, color: C.sub, width: "100%", maxWidth: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <td style={{ ...cellPad, color: C.ink3, width: "100%", maxWidth: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
                       {row.reason ? reasonText(row.reason) : ""}
                     </td>
                   </tr>
@@ -78,7 +78,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
           )}
           <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", gap: 12, margin: "auto 0 10px", paddingTop: 14 }}>
             날짜별 변동
-            <span style={{ fontSize: 28, color: C.sub, fontWeight: 400, marginLeft: "auto" }}>초록 생성 · 노랑 수정 · 빨강 삭제</span>
+            <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>초록 생성 · 노랑 수정 · 빨강 삭제</span>
           </div>
           <EventStrip tv={tv} font={28} height={48} />
         </Card>

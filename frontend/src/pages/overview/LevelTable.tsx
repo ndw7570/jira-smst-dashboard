@@ -27,7 +27,7 @@ function accountsOf(tool: Tool | null): Pair {
 function Side({ pair }: { pair: Pair }) {
   if (pair === null) {
     return (
-      <TableCell colSpan={3} className="text-right text-gray-400">
+      <TableCell colSpan={3} className="text-right text-ink-3">
         데이터 없음
       </TableCell>
     );
@@ -43,7 +43,7 @@ function Side({ pair }: { pair: Pair }) {
     <>
       <TableCell className="num text-right">{fmtNum(pair.total)}</TableCell>
       <TableCell className="num text-right">{fmtNum(pair.active)}</TableCell>
-      <TableCell className="num text-right text-gray-500">{pctHalfUp(pair.active, pair.total)}%</TableCell>
+      <TableCell className="num text-right text-ink-3">{pctHalfUp(pair.active, pair.total)}%</TableCell>
     </>
   );
 }
@@ -70,11 +70,11 @@ export function LevelTable({ tools }: LevelTableProps) {
   return (
     <Card role="region" aria-label="단계별 비교">
       <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300">단계별 비교</h3>
-        <span className="text-xs text-gray-400">전체 · 활동 · 비율</span>
+        <h3 className="text-sm font-medium text-ink-2">단계별 비교</h3>
+        <span className="text-xs text-ink-3">전체 · 활동 · 비율</span>
       </div>
       <TableRoot>
-        <Table className="min-w-[520px]">
+        <Table className="min-w-130">
           <TableHead>
             <TableRow>
               <TableHeaderCell colSpan={3} className="text-right">
@@ -104,7 +104,7 @@ export function LevelTable({ tools }: LevelTableProps) {
               <TableCell className="text-center">계정</TableCell>
               <Side pair={accountsOf(tools.smartsheet)} />
             </TableRow>
-            <TableRow className="border-t-2 border-gray-300 font-semibold dark:border-gray-600">
+            <TableRow className="border-t-2 border-line-strong font-semibold">
               <Side pair={itemsOf(tools.jira, "ticket")} />
               <TableCell className="text-center font-semibold">티켓 : 행 활동</TableCell>
               <Side pair={itemsOf(tools.smartsheet, "row")} />

@@ -14,7 +14,7 @@ function Dialog({ title, onEscape, children }: DialogProps) {
   useModalFocus(dialogRef, { onEscape });
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-scrim p-4">
       <div
         ref={dialogRef}
         role="dialog"
@@ -22,12 +22,12 @@ function Dialog({ title, onEscape, children }: DialogProps) {
         aria-label={title}
         className={cx(
           "flex w-full max-w-md flex-col gap-3 rounded-lg border p-6 shadow-lg",
-          "border-gray-200 dark:border-gray-800",
-          "bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-50",
+          "border-line",
+          "bg-surface text-ink",
           focusRing,
         )}
       >
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h3>
+        <h3 className="text-lg font-semibold text-ink">{title}</h3>
         {children}
       </div>
     </div>,

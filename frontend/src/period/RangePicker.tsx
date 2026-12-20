@@ -23,7 +23,7 @@ function pickDay(draft: Range, day: string): Range {
 
 const inputClass = cx(
   "w-32 rounded-md border px-2 py-1.5 font-mono text-sm tabular-nums",
-  "border-gray-300 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50",
+  "border-line-strong bg-surface text-ink",
   focusRing,
 );
 
@@ -33,21 +33,21 @@ const calendarClasses = {
   month: "space-y-3 p-1",
   month_caption: "flex h-8 items-center justify-center font-medium",
   nav: "absolute inset-x-1 top-1 flex items-center justify-between",
-  button_previous: cx("flex size-7 items-center justify-center rounded-sm border border-gray-300 dark:border-gray-700", focusRing),
-  button_next: cx("flex size-7 items-center justify-center rounded-sm border border-gray-300 dark:border-gray-700", focusRing),
-  chevron: "size-4 fill-gray-600 dark:fill-gray-400",
+  button_previous: cx("flex size-7 items-center justify-center rounded-sm border border-line-strong", focusRing),
+  button_next: cx("flex size-7 items-center justify-center rounded-sm border border-line-strong", focusRing),
+  chevron: "size-4 fill-ink-2",
   month_grid: "w-full border-collapse",
-  weekday: "w-9 pb-1 text-center text-xs font-medium text-gray-400 dark:text-gray-500",
+  weekday: "w-9 pb-1 text-center text-xs font-medium text-ink-3",
   day: "relative p-0 text-center",
   day_button: cx(
-    "size-9 rounded-sm text-sm text-gray-900 hover:bg-gray-200 dark:text-gray-50 dark:hover:bg-gray-700",
-    "disabled:text-gray-300 disabled:line-through disabled:hover:bg-transparent dark:disabled:text-gray-700",
+    "size-9 rounded-sm text-sm text-ink hover:bg-surface-2",
+    "disabled:text-ink-3 disabled:line-through disabled:hover:bg-transparent",
     focusRing,
   ),
   today: "font-semibold",
-  selected: "[&>button]:bg-jira [&>button]:text-white",
-  range_middle: "[&>button]:bg-gray-100! [&>button]:text-gray-900! dark:[&>button]:bg-gray-800! dark:[&>button]:text-gray-50!",
-  outside: "text-gray-400",
+  selected: "[&>button]:bg-accent [&>button]:text-on-accent",
+  range_middle: "[&>button]:bg-surface-2! [&>button]:text-ink!",
+  outside: "text-ink-3",
   hidden: "invisible",
 };
 
@@ -67,7 +67,7 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-400">
+        <label className="flex flex-col gap-1 text-xs text-ink-2">
           시작일
           <input
             className={inputClass}
@@ -78,10 +78,10 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
             onChange={(event) => setDraft({ ...draft, from: event.target.value.trim() })}
           />
         </label>
-        <span className="pb-2 text-gray-400" aria-hidden="true">
+        <span className="pb-2 text-ink-3" aria-hidden="true">
           ~
         </span>
-        <label className="flex flex-col gap-1 text-xs text-gray-600 dark:text-gray-400">
+        <label className="flex flex-col gap-1 text-xs text-ink-2">
           종료일
           <input
             className={inputClass}
@@ -103,7 +103,7 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
         onSelect={(_range, picked) => setDraft(pickDay(draft, toIso(picked)))}
         classNames={calendarClasses}
       />
-      <p className={cx("text-xs", ready ? "text-gray-500" : "text-gray-700 dark:text-gray-300")} aria-live="polite">
+      <p className={cx("text-xs", ready ? "text-ink-3" : "text-ink-2")} aria-live="polite">
         {problem ?? `최대 ${maxDays}일 · 오늘 이후 날짜는 고를 수 없습니다`}
       </p>
       <div className="flex justify-end gap-2">

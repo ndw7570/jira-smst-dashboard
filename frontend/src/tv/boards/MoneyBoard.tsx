@@ -50,7 +50,7 @@ export function Waterfall({
   const slot = (width - 20) / count;
   const bw = Math.min(150, slot * 0.68);
   const x = (i: number) => 10 + slot * i + (slot - bw) / 2;
-  const color = (kind: Step["kind"]) => (kind === "base" ? C.dim : kind === "minus" ? C.bad : C.ok);
+  const color = (kind: Step["kind"]) => (kind === "base" ? C.inkFaint : kind === "minus" ? C.bad : C.ok);
   const sign = (kind: Step["kind"]) => (kind === "minus" ? "−" : kind === "plus" ? "+" : "");
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} data-testid="waterfall" style={{ flex: "none" }}>
@@ -62,27 +62,27 @@ export function Waterfall({
               x2={x(i)}
               y1={y(bar.kind === "plus" ? bar.low : bar.high)}
               y2={y(bar.kind === "plus" ? bar.low : bar.high)}
-              stroke={C.dim}
+              stroke={C.inkFaint}
               strokeDasharray="8 8"
               strokeWidth={2}
             />
           ) : null}
           <rect x={x(i)} y={y(bar.high)} width={bw} height={Math.max(4, y(bar.low) - y(bar.high))} rx={10} fill={color(bar.kind)} />
-          <text x={x(i) + bw / 2} y={y(bar.high) - 14} textAnchor="middle" fontSize={font} fontWeight={800} fill={bar.kind === "minus" ? C.badSoft : bar.kind === "plus" ? C.okSoft : C.ink}>
+          <text x={x(i) + bw / 2} y={y(bar.high) - 14} textAnchor="middle" fontSize={font} fontWeight={800} fill={bar.kind === "minus" ? C.badInk : bar.kind === "plus" ? C.okInk : C.ink}>
             {bar.value === null ? empty : `${sign(bar.kind)}${format(bar.value)}`}
           </text>
-          <text x={x(i) + bw / 2} y={height - 10} textAnchor="middle" fontSize={font} fill={C.sub}>
+          <text x={x(i) + bw / 2} y={height - 10} textAnchor="middle" fontSize={font} fill={C.ink3}>
             {bar.label}
           </text>
         </g>
       ))}
       {end ? (
         <g>
-          <rect x={x(bars.length)} y={y(end.value ?? 0)} width={bw} height={Math.max(4, y(0) - y(end.value ?? 0))} rx={10} fill={C.vio} />
+          <rect x={x(bars.length)} y={y(end.value ?? 0)} width={bw} height={Math.max(4, y(0) - y(end.value ?? 0))} rx={10} fill={C.money} />
           <text x={x(bars.length) + bw / 2} y={y(end.value ?? 0) - 14} textAnchor="middle" fontSize={font} fontWeight={800} fill={C.ink}>
             {end.value === null ? empty : format(end.value)}
           </text>
-          <text x={x(bars.length) + bw / 2} y={height - 10} textAnchor="middle" fontSize={font} fill={C.sub}>
+          <text x={x(bars.length) + bw / 2} y={height - 10} textAnchor="middle" fontSize={font} fill={C.ink3}>
             {end.label}
           </text>
         </g>
@@ -126,7 +126,7 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
   return (
     <section style={boardStyle} aria-label="돈">
       <BoardHead n={4} title="돈" note="새는 돈 · 아낀 돈 · 새로 안 산 돈">
-        <span style={{ marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, background: "#3b2f0b", color: C.warnSoft, fontWeight: 600 }}>
+        <span style={{ marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, background: C.warnSoft, color: C.warnInk, fontWeight: 600 }}>
           설정한 단가 기준
         </span>
       </BoardHead>
@@ -144,7 +144,7 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
         </Card>
         <Card title="월별 좌석 비용" note="단위 만원">
           <MonthsOr tv={tv} values={money.months.map((m) => m.value)} labels={money.months.map((m) => m.month)} font={28} big={96} format={manwon}>
-            <VBars values={money.months.map((m) => m.value)} labels={money.months.map((m) => monthLabel(m.month))} colors={C.vio} font={28} format={manwon} />
+            <VBars values={money.months.map((m) => m.value)} labels={money.months.map((m) => monthLabel(m.month))} colors={C.money} font={28} format={manwon} />
           </MonthsOr>
         </Card>
       </div>
@@ -177,7 +177,7 @@ function SeatView({ tv }: { tv: Tv }) {
         <Card title="월별 좌석 수" note="두 도구 합">
           {months.values.length ? (
             <MonthsOr tv={tv} values={months.values} labels={months.labels} font={28} big={96}>
-              <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.vio} font={28} />
+              <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.money} font={28} />
             </MonthsOr>
           ) : (
             <Waiting font={28}>수집 전입니다</Waiting>

@@ -1,4 +1,5 @@
 import { kstStamp } from "../lib/format";
+import { palette } from "../styles/tokens";
 
 export type PdfScope = "all" | "sum";
 
@@ -6,7 +7,7 @@ export const PDF_CLOSE_MS = 1500;
 
 const MAX_PT = 14400;
 
-const PAGE_BACKGROUND = "#f9fafb";
+const PAGE_BACKGROUND = palette.light.page;
 
 export function pdfFileName(now: number, scope: PdfScope): string {
   const { day, time } = kstStamp(now);

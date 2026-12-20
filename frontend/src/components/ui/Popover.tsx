@@ -51,9 +51,9 @@ function Popover({ label, anchor, onClose, className, children }: PopoverProps) 
       aria-label={label}
       className={cx(
         "absolute right-0 top-full z-40 mt-2 min-w-60 rounded-md border p-2.5 text-sm shadow-md",
-        "border-gray-200 dark:border-gray-800",
-        "text-gray-900 dark:text-gray-50",
-        "bg-white dark:bg-gray-950",
+        "border-line",
+        "text-ink",
+        "bg-surface",
         className,
       )}
     >

@@ -13,10 +13,10 @@ import { ConcentrationCard, IdleSpanCard, WeekdayCard } from "./SpreadCards";
 import { TOOL_KEYS } from "./tools";
 
 const SCREEN = {
-  kpi: "grid gap-4 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-4",
-  three: "grid gap-4 min-[1100px]:grid-cols-[1fr_1.6fr_1fr]",
-  two: "grid gap-4 min-[1100px]:grid-cols-2",
-  spread: "grid gap-4 min-[1100px]:grid-cols-[1.2fr_1fr_1fr]",
+  kpi: "grid gap-4 sm:grid-cols-2 lg:grid-cols-4",
+  three: "grid gap-4 lg:grid-cols-[1fr_1.6fr_1fr]",
+  two: "grid gap-4 lg:grid-cols-2",
+  spread: "grid gap-4 lg:grid-cols-[1.2fr_1fr_1fr]",
 };
 
 const PRINT = {

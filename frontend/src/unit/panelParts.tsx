@@ -22,7 +22,7 @@ interface PanelHeadProps {
 
 export function PanelHead({ titleId, title, subtitle, back }: PanelHeadProps) {
   return (
-    <div className="border-b border-gray-200 px-4 py-3 pr-14 dark:border-gray-800">
+    <div className="border-b border-line px-4 py-3 pr-14">
       {back ? (
         <button type="button" className="mb-1 text-xs font-semibold text-jira hover:underline" onClick={back.onClick}>
           {back.label}
@@ -31,7 +31,7 @@ export function PanelHead({ titleId, title, subtitle, back }: PanelHeadProps) {
       <h2 id={titleId} className="truncate text-base font-semibold">
         {title}
       </h2>
-      <p className="num text-xs text-gray-500 dark:text-gray-400">{subtitle}</p>
+      <p className="num text-xs text-ink-3">{subtitle}</p>
     </div>
   );
 }
@@ -45,11 +45,11 @@ export function Skeleton() {
     <div aria-busy="true" aria-label="불러오는 중" className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
         {[0, 1, 2].map((index) => (
-          <div key={index} className="h-14 rounded-lg bg-gray-100 dark:bg-gray-800" />
+          <div key={index} className="h-14 rounded-lg bg-surface-2" />
         ))}
       </div>
       {[0, 1, 2, 3, 4].map((index) => (
-        <div key={index} className="h-3 rounded bg-gray-100 dark:bg-gray-800" />
+        <div key={index} className="h-3 rounded bg-surface-2" />
       ))}
     </div>
   );
@@ -70,8 +70,8 @@ export function StatCells({ cells }: { cells: [string, string][] }) {
   return (
     <dl className={cx("grid gap-2", cells.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
       {cells.map(([label, value]) => (
-        <div key={label} className="rounded-lg bg-gray-50 px-3 py-2 dark:bg-gray-800">
-          <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+        <div key={label} className="rounded-lg bg-page px-3 py-2">
+          <dt className="text-xs text-ink-3">{label}</dt>
           <dd className="num text-lg font-semibold">{value}</dd>
         </div>
       ))}
@@ -82,7 +82,7 @@ export function StatCells({ cells }: { cells: [string, string][] }) {
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-5">
-      <h3 className="mb-1 text-sm font-medium text-gray-600 dark:text-gray-300">{title}</h3>
+      <h3 className="mb-1 text-sm font-medium text-ink-2">{title}</h3>
       {children}
     </section>
   );
@@ -92,14 +92,14 @@ export function PersonName({ name, email }: { name: string; email: string }) {
   return (
     <>
       {name}
-      <span className="ml-1.5 text-xs text-gray-400">{email.split("@")[0]}</span>
+      <span className="ml-1.5 text-xs text-ink-3">{email.split("@")[0]}</span>
     </>
   );
 }
 
 export function CountTable({ label, persons, empty }: { label: string; persons: CountedPerson[]; empty: string }) {
   const { visible, controlsId, toggle } = useShowAll(persons, SHOWN_PERSONS);
-  if (persons.length === 0) return <p className="text-sm text-gray-400">{empty}</p>;
+  if (persons.length === 0) return <p className="text-sm text-ink-3">{empty}</p>;
   return (
     <>
       <TableRoot>

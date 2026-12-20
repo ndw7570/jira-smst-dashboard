@@ -62,7 +62,7 @@ export function PeoplePage() {
         {dashboard.isError ? (
           <ErrorBox reason={reasonOf(dashboard.error)} />
         ) : (
-          <p className="text-sm text-gray-400">불러오는 중</p>
+          <p className="text-sm text-ink-3">불러오는 중</p>
         )}
       </section>
     );
@@ -121,7 +121,7 @@ export function PeoplePage() {
           placeholder="이름 · 이메일 검색"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="min-w-48 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900"
+          className="min-w-48 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm"
         />
         <Button className="ml-auto" onClick={toggleAll} disabled={rows.length === 0}>
           {allOpen ? "모두 접기" : "모두 펼치기"}
@@ -142,7 +142,7 @@ export function PeoplePage() {
                     <button
                       type="button"
                       onClick={() => toggleSort(column.key)}
-                      className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                      className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
                       {column.label}
                       <span aria-hidden="true">{arrow(column.key)}</span>
@@ -154,7 +154,7 @@ export function PeoplePage() {
             <TableBody>
               {rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="py-8 text-center text-gray-500">
+                  <TableCell colSpan={columns.length} className="py-8 text-center text-ink-3">
                     해당 인원 없음
                   </TableCell>
                 </TableRow>

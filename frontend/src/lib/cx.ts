@@ -7,5 +7,5 @@ export function cx(...args: ClassValue[]) {
 
 export const focusRing = [
   "outline outline-offset-2 outline-0 focus-visible:outline-2",
-  "outline-jira dark:outline-jira",
+  "outline-focus",
 ];

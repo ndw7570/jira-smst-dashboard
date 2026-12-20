@@ -8,8 +8,8 @@ const Card = forwardRef<HTMLDivElement, CardProps>(({ className, ...props }, for
     ref={forwardedRef}
     className={cx(
       "relative w-full rounded-xl border p-5 text-left shadow-xs",
-      "bg-white dark:bg-gray-900",
-      "border-gray-200 dark:border-gray-800",
+      "bg-surface",
+      "border-line",
       className,
     )}
     {...props}

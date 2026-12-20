@@ -12,7 +12,7 @@ export function BoardHead({ n, title, note, children }: { n: number; title: stri
           height: 52,
           borderRadius: "50%",
           background: C.ink,
-          color: C.bg,
+          color: C.page,
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -22,7 +22,7 @@ export function BoardHead({ n, title, note, children }: { n: number; title: stri
         {n}
       </span>
       <h2 style={{ fontSize: 36, margin: 0 }}>{title}</h2>
-      <span style={{ fontSize: 28, color: C.sub, fontWeight: 400, marginLeft: 6 }}>{note}</span>
+      <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: 6 }}>{note}</span>
       {children}
     </div>
   );
@@ -132,17 +132,17 @@ export function MonthsOr({
       style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center", minWidth: 0 }}
     >
       <b style={{ fontSize: big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{format(single.value)}</b>
-      <span style={{ fontSize: font, color: C.sub }}>{monthLabel(single.month)}</span>
-      {slot ? <span style={{ fontSize: font, color: C.sub }}>{sinceText(slot)}</span> : null}
+      <span style={{ fontSize: font, color: C.ink3 }}>{monthLabel(single.month)}</span>
+      {slot ? <span style={{ fontSize: font, color: C.ink3 }}>{sinceText(slot)}</span> : null}
     </div>
   );
 }
 
 export const KIND_LABEL: Record<TvKind, string> = { added: "생성", changed: "수정", removed: "삭제" };
 export const KIND_COLOR: Record<TvKind, { bg: string; fg: string; bar: string }> = {
-  added: { bg: "#14532d", fg: C.okSoft, bar: C.ok },
-  changed: { bg: "#78350f", fg: C.warnSoft, bar: C.warn },
-  removed: { bg: "#7f1d1d", fg: C.badSoft, bar: C.bad },
+  added: { bg: C.okSoft, fg: C.okInk, bar: C.ok },
+  changed: { bg: C.warnSoft, fg: C.warnInk, bar: C.warn },
+  removed: { bg: C.badSoft, fg: C.badInk, bar: C.bad },
 };
 export const KINDS: TvKind[] = ["added", "changed", "removed"];
 
@@ -174,8 +174,8 @@ export function ToolTag({ tool, font }: { tool: TvToolKey; font: number }) {
         padding: "1px 12px",
         fontSize: font,
         fontWeight: 600,
-        background: jira ? "#1e3a8a" : "#7c2d12",
-        color: jira ? "#bfdbfe" : "#fed7aa",
+        background: jira ? C.jiraSoft : C.ssSoft,
+        color: jira ? C.jiraSoftInk : C.ssSoftInk,
       }}
     >
       {TOOL_LABEL[tool]}

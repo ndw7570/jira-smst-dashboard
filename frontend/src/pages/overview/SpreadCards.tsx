@@ -11,14 +11,14 @@ import { Legend } from "./Legend";
 import { concentration, historyStart, IDLE_LABELS, idleSpans, WEEKDAY_LABELS, weekdaySums } from "./overviewMath";
 
 const MIN_RHYTHM_DAYS = 7;
-const IDLE_TONES = ["bg-yellow-200", "bg-amber-400", "bg-orange-500", "bg-red-500", "bg-gray-400"];
-const note = "mt-2 text-xs text-gray-500 dark:text-gray-400";
+const IDLE_TONES = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-5", "bg-other"];
+const note = "mt-2 text-xs text-ink-3";
 
 function CardHead({ title, side }: { title: string; side: ReactNode }) {
   return (
     <div className="mb-2 flex flex-wrap items-center gap-2">
       <h3 className="font-semibold">{title}</h3>
-      <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">{side}</span>
+      <span className="ml-auto text-xs text-ink-3">{side}</span>
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function ConcentrationCard({ data }: { data: Dashboard }) {
     <Card role="region" aria-label="활동 집중도" className="p-4">
       <CardHead title="활동 집중도" side="사람별 활동 건수 누적" />
       {total === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">해당 데이터 없음</p>
+        <p className="py-10 text-center text-sm text-ink-3">해당 데이터 없음</p>
       ) : (
         <>
           <svg role="img" aria-label={`상위 ${top80}명이 활동의 80%`} viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
@@ -84,7 +84,7 @@ export function ConcentrationCard({ data }: { data: Dashboard }) {
               상위 {top80}명이 활동의 80%
             </text>
           </svg>
-          <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
+          <div className="flex justify-between text-xs text-ink-3">
             <span>활동 많은 사람 →</span>
             <span>사용 {fmtNum(values.length)}명</span>
           </div>
@@ -100,7 +100,7 @@ function Columns({ children }: { children: ReactNode }) {
 }
 
 function ColumnLabel({ text }: { text: string }) {
-  return <span className="absolute -bottom-5 text-xs whitespace-nowrap text-gray-500 dark:text-gray-400">{text}</span>;
+  return <span className="absolute -bottom-5 text-xs whitespace-nowrap text-ink-3">{text}</span>;
 }
 
 export function IdleSpanCard({ data }: { data: Dashboard }) {
@@ -125,7 +125,7 @@ export function IdleSpanCard({ data }: { data: Dashboard }) {
             <b className="num mb-0.5 text-xs font-semibold">{fmtNum(count)}</b>
             <i
               aria-hidden="true"
-              className={cx("block min-h-[3px] w-[70%] rounded-t", IDLE_TONES[index])}
+              className={cx("block min-h-0.75 w-[70%] rounded-t", IDLE_TONES[index])}
               style={{ height: `${(count / max) * 100}%` }}
             />
             <ColumnLabel text={IDLE_LABELS[index]} />
@@ -159,7 +159,7 @@ export function WeekdayCard({ data }: { data: Dashboard }) {
         }
       />
       {data.period.days < MIN_RHYTHM_DAYS ? (
-        <p className="py-10 text-center text-sm text-gray-400">7일 이상 기간에서 보입니다</p>
+        <p className="py-10 text-center text-sm text-ink-3">7일 이상 기간에서 보입니다</p>
       ) : (
         <Columns>
           {WEEKDAY_LABELS.map((label, index) => (
@@ -169,7 +169,7 @@ export function WeekdayCard({ data }: { data: Dashboard }) {
               aria-label={`${label} Jira ${jira[index]} · Smartsheet ${smartsheet[index]}`}
               className="relative flex h-full flex-1 flex-col items-center justify-end"
             >
-              <div className="flex h-full w-4/5 items-end gap-[3px]">
+              <div className="flex h-full w-4/5 items-end gap-0.75">
                 <i className="block min-h-px flex-1 rounded-t bg-jira" style={height(jira[index])} />
                 <i className="block min-h-px flex-1 rounded-t bg-ss" style={height(smartsheet[index])} />
               </div>

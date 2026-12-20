@@ -29,11 +29,11 @@ export function ReasonDialog({ title, submitLabel, onSubmit, onCancel }: ReasonD
 
   return (
     <Dialog title={title} onEscape={onCancel}>
-      <label className="flex flex-col gap-1 text-sm text-gray-600 dark:text-gray-400">
+      <label className="flex flex-col gap-1 text-sm text-ink-2">
         사유
         <textarea
           className={cx(
-            "min-h-18 rounded-md border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-50",
+            "min-h-18 rounded-md border border-line-strong bg-surface px-2.5 py-2 text-sm text-ink",
             focusRing,
           )}
           value={reason}

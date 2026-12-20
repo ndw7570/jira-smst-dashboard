@@ -43,7 +43,7 @@ function Units({ target, units, onShow }: UnitsProps) {
 }
 
 function Body({ target, day, onShow }: { target: DayTarget; day: Day; onShow: (target: PanelTarget) => void }) {
-  if (day.items === 0) return <p className="text-sm text-gray-500 dark:text-gray-400">이날 활동 없음</p>;
+  if (day.items === 0) return <p className="text-sm text-ink-3">이날 활동 없음</p>;
   const cells: [string, string][] = [
     ["활동 건수", fmtNum(day.items)],
     ["활동한 사람", `${fmtNum(day.people)}명`],

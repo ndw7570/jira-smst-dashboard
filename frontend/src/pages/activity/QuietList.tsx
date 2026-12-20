@@ -32,9 +32,9 @@ export function QuietList({ tool, quiet, error }: QuietListProps) {
           <ErrorBox reason={error ?? ""} />
         </div>
       ) : quiet.length === 0 ? (
-        <p className="mt-3 text-sm text-gray-400">없음</p>
+        <p className="mt-3 text-sm text-ink-3">없음</p>
       ) : (
-        <ul className="mt-3 max-h-64 divide-y divide-gray-100 overflow-y-auto text-sm dark:divide-gray-800">
+        <ul className="mt-3 max-h-64 divide-y divide-line overflow-y-auto text-sm">
           {quiet.map((unit) => (
             <li key={unit.id}>
               <button
@@ -42,7 +42,7 @@ export function QuietList({ tool, quiet, error }: QuietListProps) {
                 aria-haspopup="dialog"
                 className={cx(
                   "flex w-full cursor-pointer items-baseline justify-between gap-3 rounded px-1 py-1.5 text-left",
-                  "hover:bg-gray-50 dark:hover:bg-gray-800/60",
+                  "hover:bg-surface-2",
                   focusRing,
                   "-outline-offset-2",
                 )}
@@ -51,9 +51,9 @@ export function QuietList({ tool, quiet, error }: QuietListProps) {
                 <span className="min-w-0 truncate" title={unit.name}>
                   {unit.name}
                 </span>
-                <span className="num shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                <span className="num shrink-0 text-xs text-ink-3">
                   {unit.last_day === null ? "기록 없음" : `마지막 활동 ${unit.last_day}`}
-                  <span aria-hidden="true" className="ml-2 text-gray-400">
+                  <span aria-hidden="true" className="ml-2 text-ink-faint">
                     ›
                   </span>
                 </span>

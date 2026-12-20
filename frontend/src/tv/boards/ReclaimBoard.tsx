@@ -21,26 +21,26 @@ export function ReclaimFlow({ tv, width, height, font }: { tv: Tv; width: number
   const freshX = 20 + span * scale + 30;
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} data-testid="reclaim-flow" style={{ flex: "none" }}>
-      <text x={20} y={font} fontSize={font} fill={C.sub}>
+      <text x={20} y={font} fontSize={font} fill={C.ink3}>
         직전 30일 미사용 = 회수 대상
       </text>
-      <rect x={20} y={topY} width={Math.max(4, target * scale)} height={barH} rx={12} fill={C.rest} />
+      <rect x={20} y={topY} width={Math.max(4, target * scale)} height={barH} rx={12} fill={C.other} />
       <text x={20 + Math.max(4, target * scale) / 2} y={topY + barH / 2 + font * 0.45} textAnchor="middle" fontSize={font * 1.2} fontWeight={800} fill={C.ink}>
         {fmt(target)}명
       </text>
-      <text x={20} y={lowLabelY} fontSize={font} fill={C.sub}>
+      <text x={20} y={lowLabelY} fontSize={font} fill={C.ink3}>
         최근 30일에
       </text>
       {rw > 0 ? <rect x={20} y={lowY} width={rw} height={barH} rx={12} fill={C.ok} /> : null}
       {remW > 0 ? <rect x={remX} y={lowY} width={remW} height={barH} rx={12} fill={C.bad} /> : null}
       {freshCount > 0 ? <rect x={freshX} y={lowY} width={Math.min(freshCount * scale, width - freshX - 10)} height={barH} rx={12} fill={C.jira} /> : null}
-      <text x={20} y={lowY + barH + font + 10} fontSize={font} fill={C.okSoft} fontWeight={700}>
+      <text x={20} y={lowY + barH + font + 10} fontSize={font} fill={C.okInk} fontWeight={700}>
         회수 {fmt(reclaimed)}
       </text>
-      <text x={remX + remW} y={lowY + barH + font + 10} textAnchor="end" fontSize={font} fill={C.badSoft} fontWeight={700}>
+      <text x={remX + remW} y={lowY + barH + font + 10} textAnchor="end" fontSize={font} fill={C.badInk} fontWeight={700}>
         남은 대상 {fmt(remaining)}
       </text>
-      <text x={freshX} y={lowY + barH + font + 10} fontSize={font} fill={C.jiraSoft} fontWeight={700}>
+      <text x={freshX} y={lowY + barH + font + 10} fontSize={font} fill={C.jira3} fontWeight={700}>
         신규 {fmt(fresh)}
       </text>
     </svg>
@@ -74,7 +74,7 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
           </div>
           <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", margin: "4px 0 6px" }}>
             월별 회수
-            <span style={{ fontSize: 28, color: C.sub, fontWeight: 400, marginLeft: "auto" }}>두 도구 합</span>
+            <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>두 도구 합</span>
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
             {months.values.length ? (
@@ -92,12 +92,12 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
               <tbody>
                 {tv.reclaimed_list.map((row, i) => (
                   <tr key={i}>
-                    <td style={{ ...cellPad, color: C.sub }}>{row.day ? dayLabel(row.day) : "-"}</td>
+                    <td style={{ ...cellPad, color: C.ink3 }}>{row.day ? dayLabel(row.day) : "-"}</td>
                     <td style={cellPad}>
                       <ToolTag tool={row.tool} font={28} />
                     </td>
                     <td style={cellPad}>{row.name}</td>
-                    <td style={{ ...cellPad, color: C.sub, width: "100%" }}>{row.reason ? reasonText(row.reason) : ""}</td>
+                    <td style={{ ...cellPad, color: C.ink3, width: "100%" }}>{row.reason ? reasonText(row.reason) : ""}</td>
                   </tr>
                 ))}
               </tbody>
@@ -105,7 +105,7 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
           ) : (
             <Waiting font={28}>{since ? sinceText(since) : "최근 회수된 계정이 없습니다"}</Waiting>
           )}
-          <div style={{ fontSize: 28, color: C.sub, marginTop: "auto" }}>회수 = 회수 대상 중 지금 좌석 목록에 없는 계정</div>
+          <div style={{ fontSize: 28, color: C.ink3, marginTop: "auto" }}>회수 = 회수 대상 중 지금 좌석 목록에 없는 계정</div>
         </Card>
       </div>
     </section>

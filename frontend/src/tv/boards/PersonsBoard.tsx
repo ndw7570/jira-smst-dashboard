@@ -7,7 +7,7 @@ import { C, fmt } from "../theme";
 
 function Status({ cell }: { cell: TvCell | null }) {
   const [dot, text, color] =
-    cell === null ? [C.line, "계정 없음", C.dim] : cell.used ? [C.ok, "사용", C.ink] : [C.bad, "미사용", C.ink];
+    cell === null ? [C.line, "계정 없음", C.ink3] : cell.used ? [C.ok, "사용", C.ink] : [C.bad, "미사용", C.ink];
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10, color }}>
       <i style={{ width: 16, height: 16, borderRadius: "50%", display: "inline-block", background: dot }} />
@@ -17,7 +17,7 @@ function Status({ cell }: { cell: TvCell | null }) {
 }
 
 const right: CSSProperties = { ...cellPad, textAlign: "right" };
-const head: CSSProperties = { ...cellPad, fontSize: 28, color: C.sub, fontWeight: 500 };
+const head: CSSProperties = { ...cellPad, fontSize: 28, color: C.ink3, fontWeight: 500 };
 
 export function PersonsBoard({ tv }: { tv: Tv }) {
   const p = tv.persons;
@@ -30,7 +30,7 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
         <Kpi label="사용" value={fmt(p.used)} unit="명" delta="최근 30일 활동 있음" />
         <Kpi label="미사용" value={fmt(p.unused)} unit="명" delta="최근 30일 활동 없음" />
         <Kpi label="검토 대상 · 90일 넘게" value={fmt(p.review)} unit="명" delta="미사용 중 91일 이상" />
-        <div style={{ background: C.card, borderRadius: 20, height: 206, display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
+        <div style={{ background: C.surface, borderRadius: 20, height: 206, display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
           <Donut
             segments={[
               { value: p.used, color: C.ok },
@@ -43,7 +43,7 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
               {p.used_rate === null ? "-" : `${p.used_rate}%`}
             </text>
           </Donut>
-          <span style={{ fontSize: 28, color: C.sub }}>사용 비율</span>
+          <span style={{ fontSize: 28, color: C.ink3 }}>사용 비율</span>
         </div>
       </div>
       <div style={midRow("1fr")}>
@@ -72,12 +72,12 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
                     <td style={cellPad}>
                       <Status cell={row.j} />
                     </td>
-                    <td style={{ ...cellPad, color: C.sub }}>{last(row.j)}</td>
+                    <td style={{ ...cellPad, color: C.ink3 }}>{last(row.j)}</td>
                     <td style={right}>{row.j ? fmt(row.j.count) : ""}</td>
                     <td style={cellPad}>
                       <Status cell={row.s} />
                     </td>
-                    <td style={{ ...cellPad, color: C.sub }}>{last(row.s)}</td>
+                    <td style={{ ...cellPad, color: C.ink3 }}>{last(row.s)}</td>
                     <td style={right}>{row.s ? fmt(row.s.count) : ""}</td>
                   </tr>
                 ))}
@@ -86,7 +86,7 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
           ) : (
             <Waiting font={28}>아직 사람 기록이 없습니다</Waiting>
           )}
-          <div style={{ fontSize: 28, color: C.sub, marginTop: "auto" }}>
+          <div style={{ fontSize: 28, color: C.ink3, marginTop: "auto" }}>
             미사용인 사람이 위로 · 전체 {fmt(total)}명 중 {Math.min(7, p.rows.length)}명 · 전체 목록은 로그인 화면에서
           </div>
         </Card>

@@ -34,7 +34,7 @@ import {
 import { cx, focusRing } from "../lib/cx";
 
 const selectClass = cx(
-  "min-h-9 rounded-md border border-gray-300 bg-white px-2 text-sm dark:border-gray-700 dark:bg-gray-950",
+  "min-h-9 rounded-md border border-line-strong bg-surface px-2 text-sm",
   focusRing,
 );
 
@@ -171,7 +171,7 @@ function AccountsAdmin({ actor, selfId }: { actor: Tier; selfId: number }) {
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-xl font-semibold">계정 관리</h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-1 text-sm text-ink-3">
           회원가입 · 메일 재설정 없음. 계정은 여기서 만들고 비밀번호는 재발급합니다
         </p>
       </div>
@@ -179,7 +179,7 @@ function AccountsAdmin({ actor, selfId }: { actor: Tier; selfId: number }) {
       {errors.length > 0 ? (
         <div
           role="alert"
-          className="rounded-md border border-idle/40 bg-red-50 px-3 py-2.5 text-sm dark:bg-red-400/10"
+          className="rounded-md border border-bad/40 bg-bad-soft px-3 py-2.5 text-sm text-bad-ink"
         >
           {errors.join(" ")}
         </div>
@@ -245,7 +245,7 @@ export function AccountsPage() {
     return (
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">권한 안내</h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">계정 관리는 관리자 이상 등급만 쓸 수 있습니다</p>
+        <p className="text-sm text-ink-3">계정 관리는 관리자 이상 등급만 쓸 수 있습니다</p>
       </section>
     );
   }

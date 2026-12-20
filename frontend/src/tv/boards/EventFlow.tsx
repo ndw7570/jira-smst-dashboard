@@ -55,13 +55,13 @@ export function EventFlow({
         {KIND_LABEL.added} {fmt(totals.added)}
       </text>
       {byTool ? (
-        <text x={addX} y={mid + ha / 2 + small + 14} fontSize={small} fill={C.sub}>
+        <text x={addX} y={mid + ha / 2 + small + 14} fontSize={small} fill={C.ink3}>
           {byToolText(byTool, "added")}
         </text>
       ) : null}
       {ribbon(addX + bw, mid - ha / 2, ha, poolX, poolTop + 10, ha, KIND_COLOR.added.bar)}
 
-      <rect x={poolX} y={poolTop} width={pw} height={hp} rx={14} fill={C.track} stroke={C.dim} strokeWidth={2} />
+      <rect x={poolX} y={poolTop} width={pw} height={hp} rx={14} fill={C.track} stroke={C.inkFaint} strokeWidth={2} />
       <text x={poolX + pw / 2} y={mid - 8} textAnchor="middle" fontSize={font} fontWeight={700} fill={C.ink}>
         지금 계정
       </text>
@@ -75,7 +75,7 @@ export function EventFlow({
         {KIND_LABEL.changed} {fmt(totals.changed)}
       </text>
       {byTool ? (
-        <text x={endCenter} y={small} textAnchor="middle" fontSize={small} fill={C.sub}>
+        <text x={endCenter} y={small} textAnchor="middle" fontSize={small} fill={C.ink3}>
           {byToolText(byTool, "changed")}
         </text>
       ) : null}
@@ -97,7 +97,7 @@ export function EventFlow({
         {KIND_LABEL.removed} {fmt(totals.removed)}
       </text>
       {byTool ? (
-        <text x={endCenter} y={removedY + hr + font + small + 18} textAnchor="middle" fontSize={small} fill={C.sub}>
+        <text x={endCenter} y={removedY + hr + font + small + 18} textAnchor="middle" fontSize={small} fill={C.ink3}>
           {byToolText(byTool, "removed")}
         </text>
       ) : null}

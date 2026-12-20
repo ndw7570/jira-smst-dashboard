@@ -84,7 +84,7 @@ export function Gauge({
         {big}
       </text>
       {small ? (
-        <text x={half} y={half + bigSize * 0.2 + smallSize * 1.3} textAnchor="middle" fontSize={smallSize} fill={C.sub}>
+        <text x={half} y={half + bigSize * 0.2 + smallSize * 1.3} textAnchor="middle" fontSize={smallSize} fill={C.ink3}>
           {small}
         </text>
       ) : null}
@@ -134,7 +134,7 @@ export function Area({
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
           <line x1={pad.l} x2={width - pad.r} y1={y(max * f)} y2={y(max * f)} stroke={C.line} strokeWidth={1.5} />
-          <text x={pad.l - 12} y={y(max * f) + font * 0.35} textAnchor="end" fontSize={font} fill={C.dim}>
+          <text x={pad.l - 12} y={y(max * f) + font * 0.35} textAnchor="end" fontSize={font} fill={C.ink3}>
             {Math.round(max * f)}
           </text>
         </g>
@@ -155,7 +155,7 @@ export function Area({
       )}
       {labels.map((label, i) =>
         label ? (
-          <text key={i} x={x(i)} y={height - 8} textAnchor={i === labels.length - 1 ? "end" : "middle"} fontSize={font} fill={C.sub}>
+          <text key={i} x={x(i)} y={height - 8} textAnchor={i === labels.length - 1 ? "end" : "middle"} fontSize={font} fill={C.ink3}>
             {label}
           </text>
         ) : null,
@@ -241,7 +241,7 @@ export function VBars({
               ...growY(motion),
             }}
           />
-          <span style={{ position: "absolute", bottom: -(font + 10), fontSize: font, color: C.sub, whiteSpace: "nowrap" }}>{labels[i]}</span>
+          <span style={{ position: "absolute", bottom: -(font + 10), fontSize: font, color: C.ink3, whiteSpace: "nowrap" }}>{labels[i]}</span>
         </div>
       ))}
     </div>
@@ -261,8 +261,8 @@ export function Delta({
   scale: Scale;
   suffix?: string;
 }) {
-  if (diff === null) return <span style={{ color: C.sub }}>직전 비교 없음</span>;
-  if (diff === 0) return <span style={{ color: C.sub }}>직전과 같음</span>;
+  if (diff === null) return <span style={{ color: C.ink3 }}>직전 비교 없음</span>;
+  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
   const up = diff > 0;
   return (
     <span style={{ fontSize: scale.label }}>
@@ -270,13 +270,13 @@ export function Delta({
         {up ? "▲" : "▼"} {fmt(Math.abs(diff))}
         {unit}
       </span>
-      {suffix ? <span style={{ color: C.sub }}> {suffix}</span> : null}
+      {suffix ? <span style={{ color: C.ink3 }}> {suffix}</span> : null}
     </span>
   );
 }
 
 export const cardStyle: CSSProperties = {
-  background: C.card,
+  background: C.surface,
   borderRadius: 20,
   padding: "22px 28px",
   display: "flex",
@@ -292,7 +292,7 @@ export function Card({ title, note, children, style }: { title?: ReactNode; note
       {title ? (
         <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
           {title}
-          {note ? <span style={{ fontSize: 28, color: C.sub, fontWeight: 400, marginLeft: "auto" }}>{note}</span> : null}
+          {note ? <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>{note}</span> : null}
         </div>
       ) : null}
       {children}
@@ -304,7 +304,7 @@ export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; va
   return (
     <div
       style={{
-        background: C.card,
+        background: C.surface,
         borderRadius: 20,
         padding: "14px 28px",
         height: 206,
@@ -316,12 +316,12 @@ export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; va
         minWidth: 0,
       }}
     >
-      <div style={{ fontSize: 28, color: C.sub, display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>{label}</div>
+      <div style={{ fontSize: 28, color: C.ink3, display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>{label}</div>
       <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1.05, fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em", whiteSpace: "nowrap" }}>
         {value}
-        {unit ? <small style={{ fontSize: 32, fontWeight: 500, color: C.sub, marginLeft: 6 }}>{unit}</small> : null}
+        {unit ? <small style={{ fontSize: 32, fontWeight: 500, color: C.ink3, marginLeft: 6 }}>{unit}</small> : null}
       </div>
-      {delta !== undefined ? <div style={{ fontSize: 28, color: C.sub, whiteSpace: "nowrap" }}>{delta}</div> : null}
+      {delta !== undefined ? <div style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>{delta}</div> : null}
       {spark ? <div style={{ position: "absolute", right: 24, top: 20 }}>{spark}</div> : null}
     </div>
   );
@@ -333,7 +333,7 @@ export function Swatch({ color, size = 20 }: { color: string; size?: number }) {
 
 export function Legend({ items, font, children }: { items: { label: string; color: string }[]; font: number; children?: ReactNode }) {
   return (
-    <div style={{ display: "flex", gap: 22, fontSize: font, color: C.sub, alignItems: "center", flexWrap: "wrap" }}>
+    <div style={{ display: "flex", gap: 22, fontSize: font, color: C.ink3, alignItems: "center", flexWrap: "wrap" }}>
       {items.map((item) => (
         <span key={item.label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <Swatch color={item.color} /> {item.label}
@@ -346,7 +346,7 @@ export function Legend({ items, font, children }: { items: { label: string; colo
 
 export function Waiting({ font, children }: { font: number; children: ReactNode }) {
   return (
-    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: font, color: C.sub, textAlign: "center" }}>
+    <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: font, color: C.ink3, textAlign: "center" }}>
       {children}
     </div>
   );

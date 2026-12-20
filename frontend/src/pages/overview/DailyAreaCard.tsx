@@ -51,7 +51,7 @@ export function DailyAreaCard({ tools }: { tools: Tools }) {
         />
       </div>
       {n === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">해당 데이터 없음</p>
+        <p className="py-10 text-center text-sm text-ink-3">해당 데이터 없음</p>
       ) : (
         <div className="relative">
           <svg role="img" aria-label="일별 활동 그림" viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
@@ -105,7 +105,7 @@ export function DailyAreaCard({ tools }: { tools: Tools }) {
           {hover === null ? null : (
             <div
               role="tooltip"
-              className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs whitespace-nowrap text-gray-900 shadow-sm dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50"
+              className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-md border border-line bg-surface px-2 py-1 text-xs whitespace-nowrap text-ink shadow-sm"
               style={{ left: `${(x(hover) / W) * 100}%` }}
             >
               <b className="num">{slash(days[hover])}</b>

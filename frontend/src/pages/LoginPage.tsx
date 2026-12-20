@@ -64,7 +64,7 @@ export function LoginPage() {
       </form>
       <Hint>비밀번호를 잊었으면 관리자에게 재발급을 요청하세요</Hint>
       {error ? <AlertBox>{error}</AlertBox> : null}
-      <div className="flex items-center gap-3 text-sm text-gray-500 before:flex-1 before:border-t before:border-gray-200 after:flex-1 after:border-t after:border-gray-200 dark:before:border-gray-800 dark:after:border-gray-800">
+      <div className="flex items-center gap-3 text-sm text-ink-3 before:flex-1 before:border-t before:border-line after:flex-1 after:border-t after:border-line">
         또는
       </div>
       <GoogleButton

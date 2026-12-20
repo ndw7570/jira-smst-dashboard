@@ -32,10 +32,10 @@ function CompareRow({ tool, before, now, max }: { tool: ToolKey; before: number 
         {TOOL_NAME[tool]}
       </span>
       <div aria-hidden="true" className="flex flex-col gap-1">
-        <div className="h-3 rounded bg-gray-100 dark:bg-gray-800">
+        <div className="h-3 rounded bg-surface-2">
           <i className={cx("block h-3 rounded opacity-45", color)} style={{ width: width(before) }} />
         </div>
-        <div className="h-3 rounded bg-gray-100 dark:bg-gray-800">
+        <div className="h-3 rounded bg-surface-2">
           <i className={cx("block h-3 rounded", color)} style={{ width: width(now) }} />
         </div>
       </div>
@@ -67,31 +67,31 @@ export function ReclaimCard({ total, tools, days }: ReclaimCardProps) {
     <Card role="region" aria-label="계정 회수" className="p-4">
       <div className="mb-2 flex items-center gap-2">
         <h3 className="font-semibold">계정 회수</h3>
-        <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+        <span className="ml-auto text-xs text-ink-3">
           직전 {days}일 → 최근 {days}일
         </span>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {NUMBERS.map((item) => (
           <div key={item.key}>
-            <div className="text-xs text-gray-500 dark:text-gray-400">{item.label}</div>
-            <b className={cx("num text-2xl", total[item.key] === null ? "text-gray-400" : item.tone)}>
+            <div className="text-xs text-ink-3">{item.label}</div>
+            <b className={cx("num text-2xl", total[item.key] === null ? "text-ink-3" : item.tone)}>
               {fmtNum(total[item.key])}
             </b>
           </div>
         ))}
       </div>
       {notes.map((note) => (
-        <p key={note} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p key={note} className="mt-1 text-xs text-ink-3">
           {note}
         </p>
       ))}
-      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">미사용 수 · 연한 색 직전, 진한 색 최근</p>
+      <p className="mt-3 text-xs text-ink-3">미사용 수 · 연한 색 직전, 진한 색 최근</p>
       {rows.map((row) => (
         <CompareRow key={row.tool} tool={row.tool} before={row.before} now={row.now} max={max} />
       ))}
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs text-gray-500 dark:text-gray-400">회수 = 회수 대상 중 지금 계정 목록에 없는 계정</p>
+        <p className="text-xs text-ink-3">회수 = 회수 대상 중 지금 계정 목록에 없는 계정</p>
         {printing ? null : (
           <Button
             variant="ghost"

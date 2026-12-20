@@ -38,7 +38,7 @@ export function PeriodControl() {
           기간 선택
         </SegmentedItem>
       </SegmentedControl>
-      <span className="num text-xs text-gray-500 dark:text-gray-400">{periodLabel(period.from, period.to)}</span>
+      <span className="num text-xs text-ink-3">{periodLabel(period.from, period.to)}</span>
       {picking ? (
         <Popover label="기간 선택" anchor={pickRef} onClose={close} className="p-3">
           <RangePicker

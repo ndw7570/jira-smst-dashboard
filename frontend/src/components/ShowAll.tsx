@@ -15,7 +15,7 @@ export function useShowAll<T>(rows: T[], limit: number): ShowAll<T> {
   const printing = useContext(ForcedTheme) !== null;
   if (printing) {
     const cut = rows.length - limit;
-    const note = cut > 0 ? <p className="mt-1 text-xs text-gray-400">외 {fmtNum(cut)}건</p> : null;
+    const note = cut > 0 ? <p className="mt-1 text-xs text-ink-3">외 {fmtNum(cut)}건</p> : null;
     return { visible: rows.slice(0, limit), controlsId, toggle: note };
   }
   const toggle =

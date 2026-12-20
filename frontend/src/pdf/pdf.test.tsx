@@ -3,9 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildDashboard, jiraTool, serveDashboard, smartsheetTool } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
+import { palette } from "../styles/tokens";
 import { PDF_CLOSE_MS, pdfFileName } from "./exportPdf";
 
-type Shot = { theme: string | null; rootTheme: string | null; text: string; connected: boolean; charts: number };
+type Shot = { theme: string | null; rootTheme: string | null; page: string; text: string; connected: boolean; charts: number };
 
 const pdf = vi.hoisted(() => ({
   shots: [] as Shot[],
@@ -18,6 +19,7 @@ vi.mock("html2canvas", () => ({
     pdf.shots.push({
       theme: el.getAttribute("data-theme"),
       rootTheme: document.documentElement.getAttribute("data-theme"),
+      page: el.style.getPropertyValue("--color-page"),
       text: el.textContent ?? "",
       connected: el.isConnected,
       charts: el.querySelectorAll("[data-chart]").length,
@@ -246,6 +248,7 @@ describe("pdf menu", () => {
     expect(shot.connected).toBe(true);
     expect(shot.theme).toBe("light");
     expect(shot.rootTheme).toBe("dark");
+    expect(shot.page).toBe(palette.light.page);
     expect(shot.text).toContain("Jira · Smartsheet 사용률 현황");
     expect(document.querySelector("[data-print-view]")).toBeNull();
   });

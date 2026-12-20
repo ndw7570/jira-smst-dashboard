@@ -36,7 +36,7 @@ function StateBar({ tool, node, top }: { tool: ToolKey; node: TreeNode; top: num
     <div
       role="img"
       aria-label={label || `활동 ${fmtNum(node.value)}`}
-      className="flex h-4 min-w-6 gap-[2px] overflow-hidden rounded bg-gray-100 dark:bg-gray-800"
+      className="flex h-4 min-w-6 gap-0.5 overflow-hidden rounded bg-surface-2"
       style={{ width: `${top === 0 ? 0 : (node.value / top) * 100}%` }}
     >
       {states.map((state) => (
@@ -118,16 +118,16 @@ export function ProjectBars({ tool, data, error }: ProjectBarsProps) {
       {data === null ? (
         <ErrorBox reason={error ?? ""} />
       ) : nodes.length === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">해당 데이터 없음</p>
+        <p className="py-10 text-center text-sm text-ink-3">해당 데이터 없음</p>
       ) : (
         <BarsTable tool={tool} nodes={nodes} />
       )}
       {data !== null && data.quiet.length > 0 ? (
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-1 text-xs text-ink-3">
           활동 없는 {QUIET_WORD[tool]} {fmtNum(data.quiet.length)}개는 빠짐
         </p>
       ) : null}
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-xs text-ink-3">
         상태 띠 = 지금 {ITEM_WORD[tool]}의 상태 비율 · 줄을 누르면 참여자
       </p>
     </Card>

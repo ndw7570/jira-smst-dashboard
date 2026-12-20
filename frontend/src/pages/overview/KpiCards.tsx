@@ -33,15 +33,15 @@ interface KpiProps {
 function Kpi({ label, value, unit, line, side, compare }: KpiProps) {
   return (
     <Card role="region" aria-label={label} className="flex flex-col p-4">
-      <h3 className="text-sm text-gray-500 dark:text-gray-400">{label}</h3>
+      <h3 className="text-sm text-ink-3">{label}</h3>
       <div className="mt-1 flex items-start gap-2">
         <div className="num flex-1 text-3xl font-bold tracking-tight">
           {value}
-          {unit ? <small className="ml-1 text-sm font-medium text-gray-500 dark:text-gray-400">{unit}</small> : null}
+          {unit ? <small className="ml-1 text-sm font-medium text-ink-3">{unit}</small> : null}
         </div>
         {side}
       </div>
-      <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">{line}</div>
+      <div className="mt-1 text-sm text-ink-3">{line}</div>
       {compare}
     </Card>
   );

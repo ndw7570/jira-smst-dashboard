@@ -1,32 +1,12 @@
 import { createContext, useContext } from "react";
 import type { TvToolKey } from "../api/tv";
+import { palette, tv } from "../styles/tokens";
 
-export const STAGE_W = 1920;
-export const STAGE_H = 1080;
-export const SAFE = 48;
+export const STAGE_W = tv.stageWidth;
+export const STAGE_H = tv.stageHeight;
+export const SAFE = tv.safe;
 
-export const C = {
-  page: "#0b0f19",
-  bg: "#111827",
-  card: "#1f2937",
-  track: "#374151",
-  line: "#374151",
-  rest: "#4b5563",
-  ink: "#f3f4f6",
-  sub: "#9ca3af",
-  dim: "#6b7280",
-  jira: "#3b82f6",
-  jiraSoft: "#93c5fd",
-  ss: "#f97316",
-  ssSoft: "#fdba74",
-  ok: "#22c55e",
-  okSoft: "#bbf7d0",
-  bad: "#ef4444",
-  badSoft: "#fecaca",
-  warn: "#f59e0b",
-  warnSoft: "#fde68a",
-  vio: "#a78bfa",
-};
+export const C = palette.tv;
 
 export const TOOL_COLOR: Record<TvToolKey, string> = { jira: C.jira, smartsheet: C.ss };
 export const TOOL_LABEL: Record<TvToolKey, string> = { jira: "Jira", smartsheet: "Smartsheet" };
@@ -39,8 +19,8 @@ export interface Scale {
   title: number;
 }
 
-export const ROTATION_SCALE: Scale = { label: 28, body: 32, big: 96, title: 36 };
-export const ALL_SCALE: Scale = { label: 22, body: 24, big: 60, title: 28 };
+export const ROTATION_SCALE: Scale = tv.rotation;
+export const ALL_SCALE: Scale = tv.all;
 
 export const MotionContext = createContext(true);
 

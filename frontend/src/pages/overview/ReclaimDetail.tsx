@@ -15,7 +15,7 @@ function ListTable({ title, heads, rows }: { title: string; heads: string[]; row
   const { visible, controlsId, toggle } = useShowAll(rows, SHOWN_ROWS);
   return (
     <div className="min-w-0">
-      <h5 className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-300">{title}</h5>
+      <h5 className="mb-1 text-xs font-medium text-ink-2">{title}</h5>
       <TableRoot>
         <Table>
           <TableHead>
@@ -28,7 +28,7 @@ function ListTable({ title, heads, rows }: { title: string; heads: string[]; row
           <TableBody id={controlsId}>
             {visible.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={heads.length} className="text-center text-gray-400">
+                <TableCell colSpan={heads.length} className="text-center text-ink-3">
                   없음
                 </TableCell>
               </TableRow>
@@ -73,8 +73,8 @@ function ToolReclaim({ tool, reclaim, error, end }: { tool: ToolKey; reclaim: Re
               const value = cell.value(reclaim);
               return (
                 <div key={cell.label}>
-                  <dt className="text-xs text-gray-500 dark:text-gray-400">{cell.label}</dt>
-                  <dd className={cx("num text-xl font-semibold", value === null && "text-gray-300 dark:text-gray-600")}>
+                  <dt className="text-xs text-ink-3">{cell.label}</dt>
+                  <dd className={cx("num text-xl font-semibold", value === null && "text-ink-3")}>
                     {fmtNum(value)}
                   </dd>
                 </div>
@@ -82,7 +82,7 @@ function ToolReclaim({ tool, reclaim, error, end }: { tool: ToolKey; reclaim: Re
             })}
           </dl>
           {reclaim.note ? (
-            <p className="mt-3 rounded-lg border border-dashed border-gray-300 px-3 py-2 text-xs text-gray-500 dark:border-gray-600 dark:text-gray-400">
+            <p className="mt-3 rounded-lg border border-dashed border-line-strong px-3 py-2 text-xs text-ink-3">
               {reclaim.note}
             </p>
           ) : null}
@@ -114,8 +114,8 @@ export function ReclaimDetail({ data }: { data: Dashboard }) {
   return (
     <Card id={RECLAIM_DETAIL_ID} role="region" aria-label="계정 회수 상세" className="scroll-mt-32">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300">계정 회수 상세</h3>
-        <span className="num text-xs text-gray-400">
+        <h3 className="text-sm font-medium text-ink-2">계정 회수 상세</h3>
+        <span className="num text-xs text-ink-3">
           직전 {mdDot(data.prev.from)}-{mdDot(data.prev.to)} / 조회 {mdDot(data.period.from)}-{mdDot(data.period.to)}
         </span>
       </div>

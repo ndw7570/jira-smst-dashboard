@@ -37,7 +37,7 @@ function RefreshButton() {
 }
 
 const menuItemClass = cx(
-  "flex min-h-9 w-full items-center rounded-md px-3 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800",
+  "flex min-h-9 w-full items-center rounded-md px-3 text-left text-sm text-ink-2 hover:bg-surface-2",
   focusRing,
 );
 
@@ -85,7 +85,7 @@ function TvLink() {
     <Link
       to="/tv"
       className={cx(
-        "inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800",
+        "inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-ink-2 hover:bg-surface-2",
         focusRing,
       )}
     >
@@ -104,10 +104,10 @@ function Status() {
   if (dashboard.data === undefined && dashboard.isFetching) fetchNote = "불러오는 중";
   else if (dashboard.isFetching) fetchNote = "새로고침 중 · 기존 화면 유지";
   return (
-    <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+    <span className="flex items-center gap-2 text-xs text-ink-3">
       <StatusDot state={state} />
       <span>
-        기준 <b className="num font-semibold text-gray-700 dark:text-gray-200">{at === null ? "-" : shortStamp(at)}</b>
+        기준 <b className="num font-semibold text-ink-2">{at === null ? "-" : shortStamp(at)}</b>
       </span>
       {DOT_TAG[state] ? <span className="hidden sm:inline">{DOT_TAG[state]}</span> : null}
       {fetchNote ? <span className="hidden sm:inline">{fetchNote}</span> : null}
@@ -121,7 +121,7 @@ export function TopBar() {
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3">
-      <span className="hidden text-xs font-extrabold tracking-[.14em] text-gray-500 sm:inline">INTERX</span>
+      <span className="hidden text-xs font-extrabold tracking-[.14em] text-ink-3 sm:inline">INTERX</span>
       <h1 className="text-base font-semibold">Jira · Smartsheet 사용률 현황</h1>
       <div className="ml-auto flex items-center gap-1">
         <Status />
@@ -131,7 +131,7 @@ export function TopBar() {
             <PdfMenu />
             <TvLink />
             <ThemeToggle withLabel />
-            <span className="px-3 py-1 text-xs text-gray-500">{username}</span>
+            <span className="px-3 py-1 text-xs text-ink-3">{username}</span>
             <AccountItems />
           </MenuButton>
         ) : (

@@ -38,8 +38,8 @@ const DayPicker = forwardRef<HTMLSelectElement, DayPickerProps>(function DayPick
       value=""
       onChange={onChange}
       className={cx(
-        "ml-auto h-8 rounded-md border border-gray-200 bg-white px-2 text-sm text-gray-700",
-        "dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200",
+        "ml-auto h-8 rounded-md border border-line bg-surface px-2 text-sm text-ink-2",
+        "",
         focusRing,
       )}
     >
@@ -85,7 +85,7 @@ export function DailyBars({ tool, daily, error }: DailyBarsProps) {
           <ErrorBox reason={error ?? ""} />
         </div>
       ) : daily.length === 0 ? (
-        <p className="mt-3 py-10 text-center text-sm text-gray-400">해당 데이터 없음</p>
+        <p className="mt-3 py-10 text-center text-sm text-ink-3">해당 데이터 없음</p>
       ) : (
         <ChartBox label={`${title} 그림`} build={build} height="h-64" onClick={onBar} />
       )}

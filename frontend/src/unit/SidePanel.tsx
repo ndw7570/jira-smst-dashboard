@@ -50,7 +50,7 @@ export function SidePanel({ target, opener, period, closing, still, onClose, onS
         aria-hidden="true"
         onClick={onClose}
         className={cx(
-          "fixed inset-0 z-40 bg-gray-900/30",
+          "fixed inset-0 z-40 bg-scrim",
           !still && (closing ? "animate-[backdrop-out_150ms_ease-in_forwards]" : "animate-[backdrop-in_150ms_ease-out]"),
         )}
       />
@@ -60,8 +60,8 @@ export function SidePanel({ target, opener, period, closing, still, onClose, onS
         aria-modal="true"
         aria-labelledby={titleId}
         className={cx(
-          "fixed inset-y-0 right-0 z-50 flex w-[min(560px,100vw)] flex-col border-l shadow-xl",
-          "border-gray-200 bg-white text-gray-900 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-50",
+          "fixed inset-y-0 right-0 z-50 flex w-140 max-w-full flex-col border-l shadow-xl",
+          "border-line bg-surface text-ink",
           !still && (closing ? "animate-[panel-out_150ms_ease-in_forwards]" : "animate-[panel-in_200ms_ease-out]"),
         )}
       >

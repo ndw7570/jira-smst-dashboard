@@ -5,7 +5,7 @@ export function Placeholder({ title }: { title: string }) {
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">{title}</h2>
       <Card>
-        <p className="text-sm text-gray-500 dark:text-gray-400">준비 중</p>
+        <p className="text-sm text-ink-3">준비 중</p>
       </Card>
     </section>
   );
