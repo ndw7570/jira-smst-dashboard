@@ -33,14 +33,14 @@ async function openPicker() {
 describe("query period", () => {
   it("asks for the last 30 days by default", async () => {
     const requests = serveDashboard();
-    renderApp("/");
+    renderApp("/activity");
     await waitFor(() => expect(requests).toEqual([{ from: "2026-11-18", to: "2026-12-17" }]));
     expect(within(periodGroup()).getByRole("button", { name: "30일" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("opens with the URL period and switches to 30 days with one click", async () => {
     const requests = serveDashboard();
-    renderApp("/?from=2026-12-01&to=2026-12-10");
+    renderApp("/activity?from=2026-12-01&to=2026-12-10");
     await waitFor(() => expect(requests).toEqual([{ from: "2026-12-01", to: "2026-12-10" }]));
     expect(screen.getByRole("button", { name: "기간 선택" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "30일" })).toHaveAttribute("aria-pressed", "false");
@@ -54,14 +54,14 @@ describe("query period", () => {
 
   it("asks for seven days ending today", async () => {
     const requests = serveDashboard();
-    renderApp("/");
+    renderApp("/activity");
     await user().click(await screen.findByRole("button", { name: "7일" }));
     await waitFor(() => expect(requests.at(-1)).toEqual({ from: "2026-12-11", to: "2026-12-17" }));
   });
 
   it("keeps the period when moving between tabs", async () => {
     serveDashboard();
-    const router = renderApp("/?from=2026-12-01&to=2026-12-10");
+    const router = renderApp("/activity?from=2026-12-01&to=2026-12-10");
     await user().click(await screen.findByRole("link", { name: "사람별 현황" }));
     expect(router.state.location.pathname).toBe("/people");
     expect(new URLSearchParams(router.state.location.search).get("from")).toBe("2026-12-01");
@@ -78,7 +78,7 @@ describe("query period", () => {
 
   it("does not let the calendar pick tomorrow", async () => {
     serveDashboard();
-    renderApp("/");
+    renderApp("/activity");
     const dialog = await openPicker();
     const tomorrow = dialog.querySelector('[data-day="2026-12-18"] button');
     const today = dialog.querySelector('[data-day="2026-12-17"] button');
@@ -88,7 +88,7 @@ describe("query period", () => {
 
   it("fills both inputs from two calendar clicks", async () => {
     const requests = serveDashboard();
-    renderApp("/");
+    renderApp("/activity");
     const dialog = await openPicker();
     await user().click(dialog.querySelector('[data-day="2026-12-03"] button') as HTMLElement);
     await user().click(dialog.querySelector('[data-day="2026-12-09"] button') as HTMLElement);
@@ -101,7 +101,7 @@ describe("query period", () => {
 
   it("blocks a 366-day range and sends nothing", async () => {
     const requests = serveDashboard();
-    renderApp("/");
+    renderApp("/activity");
     await waitFor(() => expect(requests).toHaveLength(1));
     const dialog = await openPicker();
     const start = within(dialog).getByLabelText("시작일");
@@ -118,7 +118,7 @@ describe("query period", () => {
 
   it("uses max_days from the response", async () => {
     serveDashboard((period) => buildDashboard(period, { max_days: 31 }));
-    renderApp("/");
+    renderApp("/activity");
     await screen.findByRole("button", { name: "새로고침" });
     await waitFor(() => expect(screen.getByRole("button", { name: "새로고침" })).toBeEnabled());
     const dialog = await openPicker();
@@ -130,7 +130,7 @@ describe("query period", () => {
 
   it("cancels with Esc and keeps the period", async () => {
     const requests = serveDashboard();
-    const router = renderApp("/?from=2026-12-01&to=2026-12-10");
+    const router = renderApp("/activity?from=2026-12-01&to=2026-12-10");
     const dialog = await openPicker();
     const start = within(dialog).getByLabelText("시작일");
     await user().clear(start);
@@ -152,7 +152,7 @@ describe("query period", () => {
 
   it("applies with the keyboard only through the two inputs", async () => {
     const requests = serveDashboard();
-    renderApp("/");
+    renderApp("/activity");
     const trigger = await screen.findByRole("button", { name: "기간 선택" });
     trigger.focus();
     await user().keyboard("{Enter}");
@@ -173,7 +173,7 @@ describe("query period", () => {
         return ok(buildDashboard({ from: params.get("from")!, to: params.get("to")! }));
       }),
     );
-    const router = renderApp("/?from=2026-12-10&to=2026-12-01");
+    const router = renderApp("/activity?from=2026-12-10&to=2026-12-01");
     expect(await screen.findByText("시작일이 종료일보다 늦습니다")).toBeInTheDocument();
 
     await user().click(screen.getByRole("button", { name: "최근 30일로" }));
@@ -185,7 +185,7 @@ describe("query period", () => {
 
   it("moves a 30-day period to the new today on the next refresh after midnight", async () => {
     const requests = serveDashboard();
-    renderApp("/?from=2026-11-18&to=2026-12-17");
+    renderApp("/activity?from=2026-11-18&to=2026-12-17");
     const refresh = await screen.findByRole("button", { name: "새로고침" });
     await waitFor(() => expect(refresh).toBeEnabled());
 
@@ -198,7 +198,7 @@ describe("query period", () => {
 
   it("keeps a chosen range after midnight", async () => {
     const requests = serveDashboard();
-    renderApp("/?from=2026-12-01&to=2026-12-10");
+    renderApp("/activity?from=2026-12-01&to=2026-12-10");
     const refresh = await screen.findByRole("button", { name: "새로고침" });
     await waitFor(() => expect(refresh).toBeEnabled());
 

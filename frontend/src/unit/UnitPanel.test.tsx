@@ -8,13 +8,13 @@ import { renderApp } from "../test/renderApp";
 const PATH = "/?from=2026-12-01&to=2026-12-10";
 
 async function jiraRow(name = /스페이스 가/) {
-  const card = await screen.findByRole("region", { name: "Jira 트리맵" });
+  const card = await screen.findByRole("region", { name: "Jira 프로젝트" });
   return within(card).getByRole("row", { name });
 }
 
 async function ssRow() {
-  const card = await screen.findByRole("region", { name: "Smartsheet 트리맵" });
-  return within(card).getByRole("row", { name: /워크스페이스 가/ });
+  const card = await screen.findByRole("region", { name: "Smartsheet 시트" });
+  return within(card).getByRole("row", { name: /시트 가/ });
 }
 
 function backdrop() {
@@ -138,11 +138,17 @@ describe("participants panel #19", () => {
     expect(panel).not.toHaveTextContent("목록 밖");
   });
 
-  it("goes from a workspace to its sheet with one request and back with ‹ 워크스페이스", async () => {
+  it("goes from a sheet to its workspace and back to the sheet with one request each", async () => {
     serveDashboard();
     const requests = serveUnit();
     renderApp(PATH);
     const panel = await openFromKeyboard(await ssRow());
+    expect(panel).toHaveAccessibleName("시트 가");
+    expect(panel).toHaveTextContent("Smartsheet 시트 · 12.01 - 12.10");
+
+    await userEvent.click(await within(panel).findByRole("button", { name: "‹ 워크스페이스 가" }));
+
+    await waitFor(() => expect(panel).toHaveAccessibleName("워크스페이스 가"));
     expect(panel).toHaveTextContent("Smartsheet 워크스페이스 · 12.01 - 12.10");
     const sheets = await within(panel).findByRole("table", { name: "시트" });
     expect(within(sheets).getAllByRole("row").map((item) => item.textContent)).toEqual(["시트참여자활동 건수", "시트 가5명60›"]);
@@ -150,14 +156,8 @@ describe("participants panel #19", () => {
     await userEvent.click(within(sheets).getByRole("row", { name: /시트 가/ }));
 
     await waitFor(() => expect(panel).toHaveAccessibleName("시트 가"));
-    expect(requests.map((request) => request.id)).toEqual(["w:1", "s:1"]);
-    expect(panel).toHaveTextContent("Smartsheet 시트 · 12.01 - 12.10");
-    const back = await within(panel).findByRole("button", { name: "‹ 워크스페이스 가" });
     expect(within(panel).getByRole("heading", { name: "상태별" })).toBeInTheDocument();
-
-    await userEvent.click(back);
-    await waitFor(() => expect(panel).toHaveAccessibleName("워크스페이스 가"));
-    expect(requests).toHaveLength(2);
+    expect(requests.map((request) => request.id)).toEqual(["s:1", "w:1"]);
   });
 
   it("opens a sheet from an Activity top-10 bar with its id", async () => {
@@ -226,6 +226,7 @@ describe("participants panel #19", () => {
     const row = await jiraRow();
     await openFromKeyboard(row);
     await waitFor(() => expect(requests).toHaveLength(1));
+    await waitFor(() => expect(dashboards).toHaveLength(2));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await openFromKeyboard(row);
@@ -234,7 +235,7 @@ describe("participants panel #19", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     await userEvent.click(screen.getByRole("button", { name: "새로고침" }));
-    await waitFor(() => expect(dashboards).toHaveLength(2));
+    await waitFor(() => expect(dashboards).toHaveLength(3));
     await waitFor(() => expect(screen.getByRole("button", { name: "새로고침" })).toBeEnabled());
 
     await openFromKeyboard(await jiraRow());

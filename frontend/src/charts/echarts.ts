@@ -1,4 +1,4 @@
-import { BarChart, TreemapChart, type BarSeriesOption, type TreemapSeriesOption } from "echarts/charts";
+import { BarChart, type BarSeriesOption } from "echarts/charts";
 import {
   AriaComponent,
   GridComponent,
@@ -11,10 +11,10 @@ import * as echarts from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import type { Theme } from "../theme";
 
-echarts.use([BarChart, TreemapChart, GridComponent, TooltipComponent, AriaComponent, SVGRenderer]);
+echarts.use([BarChart, GridComponent, TooltipComponent, AriaComponent, SVGRenderer]);
 
 export type ChartOption = echarts.ComposeOption<
-  BarSeriesOption | TreemapSeriesOption | GridComponentOption | TooltipComponentOption | AriaComponentOption
+  BarSeriesOption | GridComponentOption | TooltipComponentOption | AriaComponentOption
 >;
 
 export interface ChartColors {

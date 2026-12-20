@@ -1,45 +1,107 @@
-import type { ReclaimTotal, Tool } from "../../api/dashboard";
+import { useContext } from "react";
+import type { ReclaimTotal } from "../../api/dashboard";
+import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { fmtNum } from "../../format";
-import { TOOL_KEYS, TOOL_NAME, type ToolKey } from "./tools";
+import { cx } from "../../lib/cx";
+import { ForcedTheme } from "../../theme";
+import type { Tools } from "./overviewMath";
+import { ToolDot } from "./ToolDot";
+import { RECLAIM_DETAIL_ID, TOOL_KEYS, TOOL_NAME, type ToolKey } from "./tools";
 
 interface ReclaimCardProps {
   total: ReclaimTotal;
-  tools: Record<ToolKey, Tool | null>;
+  tools: Tools;
+  days: number;
 }
 
-function headline(total: ReclaimTotal) {
-  if (total.reclaimed === null && total.new === null) return "-";
-  return `${fmtNum(total.reclaimed)} / ${fmtNum(total.new)}`;
+const NUMBERS: { key: keyof ReclaimTotal; label: string; tone: string }[] = [
+  { key: "target", label: "회수 대상", tone: "" },
+  { key: "reclaimed", label: "회수", tone: "text-act" },
+  { key: "new", label: "신규", tone: "text-jira" },
+  { key: "remaining", label: "남은 대상", tone: "text-idle" },
+];
+
+function CompareRow({ tool, before, now, max }: { tool: ToolKey; before: number | null; now: number; max: number }) {
+  const width = (value: number | null) => `${value === null || max === 0 ? 0 : (value / max) * 100}%`;
+  const color = tool === "jira" ? "bg-jira" : "bg-ss";
+  return (
+    <div className="my-2 grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-2 text-sm">
+      <span className="flex items-center gap-1.5">
+        <ToolDot tool={tool} />
+        {TOOL_NAME[tool]}
+      </span>
+      <div aria-hidden="true" className="flex flex-col gap-1">
+        <div className="h-3 rounded bg-gray-100 dark:bg-gray-800">
+          <i className={cx("block h-3 rounded opacity-45", color)} style={{ width: width(before) }} />
+        </div>
+        <div className="h-3 rounded bg-gray-100 dark:bg-gray-800">
+          <i className={cx("block h-3 rounded", color)} style={{ width: width(now) }} />
+        </div>
+      </div>
+      <b className="num text-right">
+        {fmtNum(before)} → {fmtNum(now)}
+      </b>
+    </div>
+  );
 }
 
-export function ReclaimCard({ total, tools }: ReclaimCardProps) {
+function scrollToDetail() {
+  const detail = document.getElementById(RECLAIM_DETAIL_ID);
+  if (detail === null) throw new Error("reclaim detail is missing");
+  detail.scrollIntoView({ behavior: "smooth" });
+}
+
+export function ReclaimCard({ total, tools, days }: ReclaimCardProps) {
+  const printing = useContext(ForcedTheme) !== null;
   const notes = TOOL_KEYS.flatMap((tool) => {
     const note = tools[tool]?.reclaim.note;
     return note ? [`${TOOL_NAME[tool]}: ${note}`] : [];
   });
-  const empty = total.reclaimed === null && total.new === null;
+  const rows = TOOL_KEYS.flatMap((tool) => {
+    const data = tools[tool];
+    return data ? [{ tool, before: data.reclaim.target, now: data.unused }] : [];
+  });
+  const max = Math.max(0, ...rows.flatMap((row) => [row.before ?? 0, row.now]));
   return (
-    <Card role="region" aria-label="계정 회수">
-      <div className="flex items-center justify-between gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
-        <h3>계정 회수</h3>
-        <span className="text-xs font-normal text-gray-400">직전 같은 기간 대비</span>
-      </div>
-      <div className="mt-2 flex items-end gap-2">
-        <span className={`num text-4xl font-semibold tracking-tight ${empty ? "text-gray-300 dark:text-gray-600" : ""}`}>
-          {headline(total)}
+    <Card role="region" aria-label="계정 회수" className="p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <h3 className="font-semibold">계정 회수</h3>
+        <span className="ml-auto text-xs text-gray-500 dark:text-gray-400">
+          직전 {days}일 → 최근 {days}일
         </span>
-        <span className="pb-1 text-sm text-gray-500 dark:text-gray-400">회수 / 신규</span>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {NUMBERS.map((item) => (
+          <div key={item.key}>
+            <div className="text-xs text-gray-500 dark:text-gray-400">{item.label}</div>
+            <b className={cx("num text-2xl", total[item.key] === null ? "text-gray-400" : item.tone)}>
+              {fmtNum(total[item.key])}
+            </b>
+          </div>
+        ))}
       </div>
       {notes.map((note) => (
         <p key={note} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           {note}
         </p>
       ))}
-      <p className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-        남은 대상 <b className="num text-gray-900 dark:text-gray-50">{fmtNum(total.remaining)}</b>
-        {total.remaining === null ? "" : "명"}
-      </p>
+      <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">미사용 수 · 연한 색 직전, 진한 색 최근</p>
+      {rows.map((row) => (
+        <CompareRow key={row.tool} tool={row.tool} before={row.before} now={row.now} max={max} />
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs text-gray-500 dark:text-gray-400">회수 = 회수 대상 중 지금 계정 목록에 없는 계정</p>
+        {printing ? null : (
+          <Button
+            variant="ghost"
+            className="ml-auto"
+            onClick={scrollToDetail}
+          >
+            전체 보기
+          </Button>
+        )}
+      </div>
     </Card>
   );
 }

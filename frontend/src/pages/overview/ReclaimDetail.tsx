@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, Tab
 import { daysAgo, fmtNum, md, mdDot, reasonKo, reclaimDay } from "../../format";
 import { cx } from "../../lib/cx";
 import { ToolDot } from "./ToolDot";
-import { TOOL_KEYS, TOOL_NAME, type ToolKey } from "./tools";
+import { RECLAIM_DETAIL_ID, TOOL_KEYS, TOOL_NAME, type ToolKey } from "./tools";
 
 const SHOWN_ROWS = 5;
 
@@ -112,7 +112,7 @@ function ToolReclaim({ tool, reclaim, error, end }: { tool: ToolKey; reclaim: Re
 export function ReclaimDetail({ data }: { data: Dashboard }) {
   const errors = { jira: data.J.error, smartsheet: data.S.error };
   return (
-    <Card role="region" aria-label="계정 회수 상세">
+    <Card id={RECLAIM_DETAIL_ID} role="region" aria-label="계정 회수 상세" className="scroll-mt-32">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300">계정 회수 상세</h3>
         <span className="num text-xs text-gray-400">

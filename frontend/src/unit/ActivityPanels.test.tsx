@@ -237,7 +237,7 @@ describe("quiet units #13 · #19", () => {
       }),
     );
     renderApp("/?from=2026-12-01&to=2026-12-10");
-    const card = await region("Jira 트리맵");
+    const card = await region("Jira 프로젝트");
     await userEvent.click(within(card).getByRole("row", { name: /스페이스 가/ }));
     const panel = await screen.findByRole("dialog");
     await waitFor(() => expect(panel).toHaveTextContent("최근 활동오늘"));

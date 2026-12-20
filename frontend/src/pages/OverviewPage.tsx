@@ -2,40 +2,15 @@ import { useDashboard, useToolStates, type Dashboard } from "../api/dashboard";
 import { CollectPanel } from "../components/CollectPanel";
 import { ErrorBox } from "../components/ErrorBox";
 import { usePeriod } from "../period/usePeriod";
-import { AccountCard } from "./overview/AccountCard";
-import { ItemsCard } from "./overview/ItemsCard";
-import { LevelTable } from "./overview/LevelTable";
-import { NoticeLine } from "./overview/NoticeLine";
-import { ReclaimCard } from "./overview/ReclaimCard";
-import { ReclaimDetail } from "./overview/ReclaimDetail";
-import { TreemapCard } from "./overview/TreemapCard";
+import { OverviewBody } from "./overview/OverviewBody";
 
 function reasonOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
 function Body({ data }: { data: Dashboard }) {
-  const { tools } = data;
   if (data.J.error && data.S.error) return <ErrorBox reason="두 도구 모두 조회 실패" />;
-  return (
-    <>
-      <NoticeLine tools={tools} from={data.period.from} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AccountCard tool="jira" data={tools.jira} error={data.J.error} />
-        <AccountCard tool="smartsheet" data={tools.smartsheet} error={data.S.error} />
-        <ReclaimCard total={data.reclaim_total} tools={tools} />
-        <ItemsCard tools={tools} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <TreemapCard tool="jira" data={tools.jira} error={data.J.error} />
-        <TreemapCard tool="smartsheet" data={tools.smartsheet} error={data.S.error} />
-      </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <LevelTable tools={tools} />
-        <ReclaimDetail data={data} />
-      </div>
-    </>
-  );
+  return <OverviewBody data={data} withDetail />;
 }
 
 export function OverviewPage() {

@@ -31,7 +31,7 @@ describe("refresh only on open, period change or button", () => {
     const requests = serveDashboard();
     const otherHits = watchOtherRequests();
     renderApp("/");
-    await waitFor(() => expect(requests).toHaveLength(1));
+    await waitFor(() => expect(requests).toHaveLength(2));
 
     await act(async () => {
       vi.advanceTimersByTime(11 * 60_000);
@@ -40,7 +40,7 @@ describe("refresh only on open, period change or button", () => {
       await Promise.resolve();
     });
 
-    expect(requests).toHaveLength(1);
+    expect(requests).toHaveLength(2);
     expect(otherHits).toHaveLength(0);
   });
 
@@ -50,15 +50,16 @@ describe("refresh only on open, period change or button", () => {
     renderApp("/");
     const refresh = await screen.findByRole("button", { name: "새로고침" });
     await waitFor(() => expect(refresh).toBeEnabled());
-    expect(requests).toHaveLength(1);
+    await waitFor(() => expect(requests).toHaveLength(2));
 
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(refresh);
 
-    await waitFor(() => expect(requests).toHaveLength(2));
+    await waitFor(() => expect(requests).toHaveLength(3));
+    expect(requests[2]).toEqual(requests[0]);
     await act(async () => {
       vi.advanceTimersByTime(65_000);
     });
-    expect(requests).toHaveLength(2);
+    expect(requests).toHaveLength(3);
     expect(otherHits).toHaveLength(0);
   });
 

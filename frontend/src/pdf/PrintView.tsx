@@ -9,15 +9,9 @@ import { DailyBars } from "../pages/activity/DailyBars";
 import { QuietList } from "../pages/activity/QuietList";
 import { RiskTable } from "../pages/activity/RiskTable";
 import { TopBars } from "../pages/activity/TopBars";
-import { AccountCard } from "../pages/overview/AccountCard";
-import { ItemsCard } from "../pages/overview/ItemsCard";
-import { LevelTable } from "../pages/overview/LevelTable";
-import { NoticeLine } from "../pages/overview/NoticeLine";
-import { ReclaimCard } from "../pages/overview/ReclaimCard";
-import { ReclaimDetail } from "../pages/overview/ReclaimDetail";
+import { OverviewBody } from "../pages/overview/OverviewBody";
 import { ToolDot } from "../pages/overview/ToolDot";
 import { TOOL_KEYS, TOOL_NAME } from "../pages/overview/tools";
-import { TreemapCard } from "../pages/overview/TreemapCard";
 import { PersonRow } from "../pages/people/PersonRow";
 import { ToolHeads } from "../pages/people/ToolHeads";
 import { filterPersons, sortPersons, toolColumns, type PersonFilter, type SortColumn, type SortState, type ToolChoice } from "../people/filter";
@@ -60,31 +54,6 @@ const PEOPLE_HEADS: [SortColumn, string][] = [
   ["sl", "최근 활동"],
   ["sc", "활동 행"],
 ];
-
-function Overview({ data, scope }: { data: Dashboard; scope: PdfScope }) {
-  const { tools } = data;
-  const errors = { jira: data.J.error, smartsheet: data.S.error };
-  return (
-    <>
-      <NoticeLine tools={tools} from={data.period.from} />
-      <div className="grid grid-cols-4 gap-4">
-        <AccountCard tool="jira" data={tools.jira} error={errors.jira} />
-        <AccountCard tool="smartsheet" data={tools.smartsheet} error={errors.smartsheet} />
-        <ReclaimCard total={data.reclaim_total} tools={tools} />
-        <ItemsCard tools={tools} />
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        {TOOL_KEYS.map((tool) => (
-          <TreemapCard key={tool} tool={tool} data={tools[tool]} error={errors[tool]} />
-        ))}
-      </div>
-      <div className="grid grid-cols-2 items-start gap-4">
-        <LevelTable tools={tools} />
-        {scope === "all" ? <ReclaimDetail data={data} /> : null}
-      </div>
-    </>
-  );
-}
 
 function People({ data, people }: { data: Dashboard; people: PeopleView }) {
   const rows = sortPersons(filterPersons(data.persons, people.filter, people.query, people.tool), people.sort);
@@ -206,7 +175,7 @@ export function PrintView({ data, scope, people, projects, onReady }: PrintViewP
           </div>
         </header>
         <h2 className="text-xl font-semibold">개요</h2>
-        {bothFailed ? failure : <Overview data={data} scope={scope} />}
+        {bothFailed ? failure : <OverviewBody data={data} withDetail={scope === "all"} />}
         {scope === "all" ? (
           <>
             <h2 className="text-xl font-semibold">사람별 현황</h2>

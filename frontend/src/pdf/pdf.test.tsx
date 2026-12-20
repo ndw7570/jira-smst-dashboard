@@ -85,8 +85,10 @@ describe("pdf contents", () => {
     const requests = serveDashboard();
     renderApp(`/activity?${PAST}`);
     await save("전체");
-    expect(requests.every((asked) => asked.from === "2026-11-01" && asked.to === "2026-11-10")).toBe(true);
+    const asked = new Set(requests.map((period) => `${period.from}~${period.to}`));
+    expect([...asked].sort()).toEqual(["2026-10-22~2026-10-31", "2026-11-01~2026-11-10"]);
     const [shot] = pdf.shots;
+    for (const card of ["두 도구 교차", "일별 활동", "활동 집중도", "미사용 기간 분포", "요일 리듬"]) expect(shot.text).toContain(card);
     expect(shot.text).toContain("2026.11.01 - 2026.11.10 (10일)");
     for (const heading of ["개요", "사람별 현황", "프로젝트별 현황", "활용 현황", "판단 기준"]) expect(shot.text).toContain(heading);
     expect(shot.text).toContain("사용자 01");

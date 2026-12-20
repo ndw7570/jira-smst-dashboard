@@ -24,11 +24,12 @@ cp .env.example .env
 
 | 묶음 | 채우는 법 |
 |---|---|
+| 0) Compose 이름 | `COMPOSE_PROJECT_NAME` 이 DB 볼륨 이름(`<값>_pgdata`)을 정한다. 비우면 폴더 이름을 써서, 폴더 이름이 바뀌면 빈 DB 로 뜬다. 이미 띄운 서버는 `docker volume ls` 에 보이는 `<이름>_pgdata` 의 `<이름>` 을 적는다 |
 | 1) 데이터베이스 | `POSTGRES_PASSWORD` 는 DB 주소(URL)에 들어가므로 영문 · 숫자 · `-` `_` 만 쓴다. `@ : / ? # %` 는 연결을 깨뜨린다 |
 | 2) Django | `DJANGO_SECRET_KEY` 는 `python -c "import secrets; print(secrets.token_urlsafe(50))"` 로 만든다. `CSRF_TRUSTED_ORIGINS` 는 브라우저 주소(`http://localhost:<FRONTEND_PORT>`)와 같아야 한다 |
 | 3) 첫 시스템 관리자 | 4절 참고. 비워 두면 만들지 않는다 |
 | 4) Jira | 처음엔 비워 둔다(7절). `api.atlassian.com/ex/jira/<cloudId>` 주소를 쓰면 `JIRA_SITE_LABEL` 에 화면에 보일 사이트 이름을 꼭 적는다 |
-| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`). 시트 · 워크스페이스 이름 최신화와 트리맵 워크스페이스 단계에 쓴다. 비우면 모든 시트가 「기타」 로 가서 시트 수가 0 으로 보인다 |
+| 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`). 시트 · 워크스페이스 이름 최신화와 단계별 비교의 워크스페이스 단계에 쓴다. 비우면 모든 시트가 「기타」 로 가서 시트 수가 0 으로 보인다 |
 | 6) Google 로그인 | 9절. 비우면 Google 버튼이 「준비 중」 으로 보인다 |
 | 7) 수집 | `COLLECT_INTERVAL_SEC` 는 양의 정수(초), `COLLECT_DAILY_AT` 은 `HH:MM` 두 자리(`03:00`, `3:00` 은 안 됨). `ACTIVITY_BACKFILL_DAYS` 는 첫 전체 수집 때 활동을 거슬러 채우는 일수(1 이상 정수, 비우면 30) |
 | 8) 포트 | 10절 |
@@ -45,6 +46,8 @@ docker compose up -d --build
 `web` 이 처음 뜰 때 DB 마이그레이션 · 캐시 표 · 첫 관리자(3묶음이 있으면)를 만든다. `collector` 는 마이그레이션이 끝날 때까지 기다린다.
 
 브라우저로 `http://localhost:<FRONTEND_PORT>` (기본 `http://localhost:8080`) 를 연다.
+
+**새 버전을 다른 폴더에 풀어 배포할 때**: 옛 폴더의 `.env` 를 새 폴더로 복사한 뒤 띄운다. `.env` 의 `COMPOSE_PROJECT_NAME` 이 옛 DB 볼륨을 가리키므로 폴더 이름이 달라도 같은 DB 를 쓴다. `.env` 를 새로 만들면(또는 이 값이 없으면) 새 폴더 이름으로 빈 DB 가 생긴다(운영에서 실제로 있었던 일).
 
 ## 4. 첫 시스템 관리자
 

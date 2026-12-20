@@ -151,7 +151,7 @@ describe("overview fill notice", () => {
     serveDashboard();
     renderApp(PATH);
     await panel();
-    await waitFor(() => expect(screen.getByRole("region", { name: "Jira 계정" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("region", { name: "계정 · 두 도구" })).toBeInTheDocument());
     expect(screen.queryByText(/활동 채우는 중/)).toBeNull();
   });
 });
