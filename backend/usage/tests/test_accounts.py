@@ -6,11 +6,14 @@ from django.test.utils import CaptureQueriesContext
 
 from usage.models import AccountDay, AccountEvent, JiraUser, SsUser
 from usage.services import accounts
+from usage.services.api_time import KST
 from usage.services.full_smartsheet import USERS_FALLBACK
 from usage.tests.factories import make_account_days, make_jira_user, make_run, make_ss_user
 
 TODAY = date(2026, 12, 18)
 YESTERDAY = date(2026, 12, 17)
+NOW = datetime(2026, 12, 18, 3, 0, tzinfo=KST)
+YESTERDAY_RUN = datetime(2026, 12, 17, 3, 0, tzinfo=KST)
 
 
 def keys(tool, day):
@@ -108,14 +111,14 @@ class WriteDayTests(TestCase):
             make_jira_user(key, key)
         make_account_days("jira", [YESTERDAY], ["A", "B", "C"])
         JiraUser.objects.filter(account_id="B").update(active=False)
-        accounts.write_day("jira", TODAY)
+        accounts.write_day("jira", NOW)
         self.assertEqual(keys("jira", TODAY), {"A", "C", "D"})
         events = {(e.user_key, e.kind, e.reason, e.prev_day, e.day) for e in AccountEvent.objects.all()}
         self.assertEqual(events, {
             ("B", "removed", "inactive", YESTERDAY, TODAY),
             ("D", "added", None, YESTERDAY, TODAY),
         })
-        accounts.write_day("jira", TODAY)
+        accounts.write_day("jira", NOW)
         self.assertEqual(AccountEvent.objects.count(), 2)
         self.assertEqual(AccountDay.objects.filter(tool="jira", day=TODAY).count(), 3)
 
@@ -123,20 +126,20 @@ class WriteDayTests(TestCase):
         make_jira_user("A", "A")
         make_account_days("jira", [TODAY - timedelta(days=3)], ["A", "B"])
         make_account_days("jira", [TODAY + timedelta(days=1)], ["A", "B", "C"])
-        accounts.write_day("jira", TODAY)
+        accounts.write_day("jira", NOW)
         event = AccountEvent.objects.get()
         self.assertEqual((event.user_key, event.kind, event.prev_day), ("B", "removed", TODAY - timedelta(days=3)))
 
     def test_write_day_first_save_has_no_events(self):
         make_jira_user("A", "A")
-        accounts.write_day("jira", TODAY)
+        accounts.write_day("jira", NOW)
         self.assertEqual(AccountEvent.objects.count(), 0)
         self.assertEqual(keys("jira", TODAY), {"A"})
 
     def test_write_day_other_tool_untouched(self):
         make_jira_user("A", "A")
         make_account_days("smartsheet", [TODAY], ["z@x.test"])
-        accounts.write_day("jira", TODAY)
+        accounts.write_day("jira", NOW)
         self.assertEqual(keys("smartsheet", TODAY), {"z@x.test"})
 
     def test_write_day_smartsheet_seat_changed(self):
@@ -145,7 +148,7 @@ class WriteDayTests(TestCase):
         make_ss_user("a@x.test", "a")
         make_ss_user("g@x.test", "g", seat_type="GUEST", seat_changed_at=changed)
         make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "g@x.test"])
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
         event = AccountEvent.objects.get()
         self.assertEqual((event.user_key, event.reason, event.changed_at), ("g@x.test", "seat_changed", changed))
 
@@ -158,7 +161,7 @@ class WriteDayTests(TestCase):
                 make_jira_user(f"u{i}", "u", active=i % 2 == 0)
             make_account_days("jira", [YESTERDAY], [f"u{i}" for i in range(size)])
             with CaptureQueriesContext(connection) as context:
-                accounts.write_day("jira", TODAY)
+                accounts.write_day("jira", NOW)
             return len(context)
 
         self.assertEqual(count(4), count(20))
@@ -202,7 +205,7 @@ class ChangedKindTests(TestCase):
         make_ss_user("a@x.test", "a", seat_type="PROVISIONAL_MEMBER", seat_changed_at=changed)
         make_ss_user("b@x.test", "b")
         make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "b@x.test"])
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
         event = AccountEvent.objects.get()
         self.assertEqual(
             (event.user_key, event.kind, event.reason, event.prev_day, event.changed_at),
@@ -214,20 +217,20 @@ class ChangedKindTests(TestCase):
         make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 17, 14, 59, tzinfo=timezone.utc))
         make_ss_user("b@x.test", "b", seat_changed_at=datetime(2026, 12, 10, 1, 0, tzinfo=timezone.utc))
         make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "b@x.test"])
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
         self.assertEqual(AccountEvent.objects.count(), 0)
 
     def test_smartsheet_seat_changed_after_today_is_not_changed(self):
         mark_plan_known()
         make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 18, 15, 0, tzinfo=timezone.utc))
         make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
         self.assertEqual(AccountEvent.objects.count(), 0)
 
     def test_jira_never_changed(self):
         make_jira_user("A", "A")
         make_account_days("jira", [YESTERDAY], ["A"])
-        accounts.write_day("jira", TODAY)
+        accounts.write_day("jira", NOW)
         self.assertEqual(AccountEvent.objects.count(), 0)
 
     def test_added_or_removed_person_is_not_also_changed(self):
@@ -236,7 +239,7 @@ class ChangedKindTests(TestCase):
         make_ss_user("new@x.test", "n", seat_changed_at=changed)
         make_ss_user("gone@x.test", "g", seat_type="GUEST", seat_changed_at=changed)
         make_account_days("smartsheet", [YESTERDAY], ["gone@x.test"])
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
         kinds = sorted(AccountEvent.objects.values_list("user_key", "kind"))
         self.assertEqual(kinds, [("gone@x.test", "removed"), ("new@x.test", "added")])
 
@@ -247,7 +250,7 @@ class ChangedKindTests(TestCase):
         make_ss_user("new@x.test", "n")
         make_ss_user("gone@x.test", "g", status="DEACTIVATED")
         make_account_days("smartsheet", [YESTERDAY], ["stay@x.test", "gone@x.test"])
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
         counts = {kind: AccountEvent.objects.filter(kind=kind).count() for kind in ("added", "changed", "removed")}
         self.assertEqual(counts, {"added": 1, "changed": 1, "removed": 1})
 
@@ -255,6 +258,42 @@ class ChangedKindTests(TestCase):
         mark_plan_known()
         make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc))
         make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
-        accounts.write_day("smartsheet", TODAY)
-        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", NOW)
+        accounts.write_day("smartsheet", NOW)
         self.assertEqual(AccountEvent.objects.filter(kind="changed").count(), 1)
+
+    def test_change_after_previous_run_on_its_day_is_changed_today(self):
+        make_run("smartsheet", "full", "ok", YESTERDAY_RUN)
+        changed = datetime(2026, 12, 17, 15, 0, tzinfo=KST)
+        make_ss_user("a@x.test", "a", seat_type="PROVISIONAL_MEMBER", seat_changed_at=changed)
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
+        accounts.write_day("smartsheet", NOW)
+        event = AccountEvent.objects.get()
+        self.assertEqual((event.user_key, event.kind, event.changed_at), ("a@x.test", "changed", changed))
+
+    def test_change_before_previous_run_start_is_not_changed(self):
+        make_run("smartsheet", "full", "ok", YESTERDAY_RUN)
+        make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 17, 2, 59, tzinfo=KST))
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
+        accounts.write_day("smartsheet", NOW)
+        self.assertEqual(AccountEvent.objects.count(), 0)
+
+    def test_change_after_current_run_start_is_not_changed(self):
+        make_run("smartsheet", "full", "ok", YESTERDAY_RUN)
+        make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 18, 3, 1, tzinfo=KST))
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
+        accounts.write_day("smartsheet", NOW)
+        self.assertEqual(AccountEvent.objects.count(), 0)
+
+    def test_window_starts_at_latest_listing_run_of_previous_day(self):
+        make_run("smartsheet", "full", "ok", YESTERDAY_RUN)
+        make_run("smartsheet", "full", "ok", datetime(2026, 12, 17, 20, 0, tzinfo=KST))
+        fallback = make_run("smartsheet", "full", "ok", datetime(2026, 12, 17, 22, 0, tzinfo=KST))
+        fallback.error = USERS_FALLBACK
+        fallback.save()
+        make_run("smartsheet", "full", "failed", datetime(2026, 12, 17, 23, 0, tzinfo=KST))
+        make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 17, 19, 0, tzinfo=KST))
+        make_ss_user("b@x.test", "b", seat_changed_at=datetime(2026, 12, 17, 21, 0, tzinfo=KST))
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "b@x.test"])
+        accounts.write_day("smartsheet", NOW)
+        self.assertEqual(list(AccountEvent.objects.values_list("user_key", flat=True)), ["b@x.test"])

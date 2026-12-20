@@ -15,6 +15,10 @@ function openTv(path = "/tv", { reducedMotion = false, size = [1920, 1080] }: { 
   setViewport(size[0], { reducedMotion });
   Object.defineProperty(window, "innerWidth", { configurable: true, value: size[0] });
   Object.defineProperty(window, "innerHeight", { configurable: true, value: size[1] });
+  return mount(path);
+}
+
+function mount(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -77,6 +81,21 @@ describe("tv access", () => {
     expect(screen.queryByTestId("tv-board")).not.toBeInTheDocument();
   });
 
+  it.each([
+    [404, "TV_DISABLED", "찾을 수 없음"],
+    [403, "TV_FORBIDDEN", "TV 화면은 회사 네트워크에서만 열립니다"],
+  ])("drops the shown data when a later refresh answers %i", async (status, code, title) => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    server.use(http.get("*/api/usage/tv/", () => fail(status, code)));
+    await advance(20_000);
+    expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+    expect(screen.queryByTestId("tv-board")).not.toBeInTheDocument();
+    expect(screen.queryByText(/데이터 멈춤/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+  });
+
   it("shows only the company-network message on 403", async () => {
     server.use(http.get("*/api/usage/tv/", () => fail(403, "TV_FORBIDDEN")));
     openTv();
@@ -126,6 +145,17 @@ describe("rotation", () => {
     await screen.findByTestId("tv-board");
     expect(boardNumber()).toBe("3");
     await advance(120_000);
+    expect(boardNumber()).toBe("3");
+  });
+
+  it("keeps the fixed board when the arrow keys are pressed", async () => {
+    serveTv();
+    openTv("/tv?board=3");
+    await screen.findByTestId("tv-board");
+    press("ArrowRight");
+    expect(boardNumber()).toBe("3");
+    press("ArrowLeft");
+    press("ArrowLeft");
     expect(boardNumber()).toBe("3");
   });
 
@@ -373,6 +403,30 @@ describe("stage", () => {
     serveTv();
     openTv("/tv", { reducedMotion: true });
     await screen.findByTestId("tv-board");
+    const animated = Array.from(stage().querySelectorAll("*")).filter((element) => (element as HTMLElement).style?.animation);
+    expect(animated).toEqual([]);
+  });
+
+  it("stops animating when reduced motion is turned on while open", async () => {
+    setViewport(1920);
+    const base = window.matchMedia;
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+    window.matchMedia = (query: string) => {
+      const list = base(query);
+      if (!query.includes("prefers-reduced-motion")) return list;
+      return {
+        ...list,
+        addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.delete(listener),
+      } as MediaQueryList;
+    };
+    serveTv();
+    mount("/tv");
+    await screen.findByTestId("tv-board");
+    expect(screen.getByTestId("tv-board").style.animation).toContain("tv-fade");
+    expect(listeners.size).toBeGreaterThan(0);
+    act(() => listeners.forEach((listener) => listener({ matches: true } as MediaQueryListEvent)));
+    press("ArrowRight");
     const animated = Array.from(stage().querySelectorAll("*")).filter((element) => (element as HTMLElement).style?.animation);
     expect(animated).toEqual([]);
   });

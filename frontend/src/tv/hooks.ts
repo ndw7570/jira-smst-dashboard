@@ -27,8 +27,16 @@ export function useStageScale(fill: boolean) {
   return scale;
 }
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 export function useReducedMotion() {
-  const [reduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [reduced, setReduced] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
+  useEffect(() => {
+    const media = window.matchMedia(REDUCED_MOTION);
+    const update = (event: MediaQueryListEvent) => setReduced(event.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   return reduced;
 }
 

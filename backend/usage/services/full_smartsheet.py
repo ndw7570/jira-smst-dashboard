@@ -3,7 +3,7 @@ from datetime import timedelta
 from usage.models import SsRow, SsSheet, SsUser, SsWorkspace
 from usage.services import accounts, incremental
 from usage.services.accounts import USERS_FALLBACK
-from usage.services.api_time import kst_day, parse_optional_time
+from usage.services.api_time import parse_optional_time
 from usage.services.http import ApiCallError
 from usage.services.settings_view import collect_config
 from usage.services.upsert_smartsheet import ensure_ss_user
@@ -115,5 +115,5 @@ def run(api, now):
     if listed is None:
         return USERS_FALLBACK
     mark_gone_people(listed, now)
-    accounts.write_day("smartsheet", kst_day(now), ss_plan_known=True)
+    accounts.write_day("smartsheet", now, ss_plan_known=True)
     return None

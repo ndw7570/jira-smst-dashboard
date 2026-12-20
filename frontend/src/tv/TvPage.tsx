@@ -118,6 +118,10 @@ function failure(error: unknown): { title: string; lines: string[] } {
   return { title: "데이터를 받지 못했습니다", lines: [message, "20초마다 다시 시도합니다"] };
 }
 
+function shutOut(error: unknown) {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404);
+}
+
 function Stage({ fill, children }: { fill: boolean; children: ReactNode }) {
   const scale = useStageScale(fill);
   return (
@@ -188,10 +192,11 @@ export function TvPage() {
 
   const go = useCallback(
     (delta: number) => {
+      if (params.fixed !== null) return;
       setPos((p) => (p + delta + order.length) % order.length);
       restart();
     },
-    [order.length, restart],
+    [params.fixed, order.length, restart],
   );
 
   const switchMode = useCallback(
@@ -237,7 +242,7 @@ export function TvPage() {
   }, [go, switchMode, all]);
 
   const board = order[pos] ?? order[0];
-  const data = tv.data;
+  const data = shutOut(tv.error) ? undefined : tv.data;
   const hasData = data !== undefined;
   const status = paused ? " · 멈춤" : params.fixed !== null ? " · 고정" : "";
 

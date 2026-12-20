@@ -1,11 +1,11 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Min
 
 from usage.models import AccountDay, AccountEvent, CollectRun, JiraUser, SsUser
-from usage.services.api_time import kst_day
+from usage.services.api_time import KST, kst_day
 
 USERS_FALLBACK = "users 권한 없음, 대체 사용"
 SS_SEATS = ("MEMBER", "PROVISIONAL_MEMBER")
@@ -96,15 +96,33 @@ def removed_reason(tool: str, user_key: str) -> tuple[str, datetime | None]:
     return removed_reasons(tool, {user_key})[user_key]
 
 
-def changed_keys(tool: str, kept: set[str], previous_day: date, today: date) -> dict[str, datetime]:
+def listing_run_start(previous_day: date, now: datetime) -> datetime | None:
+    day_start = datetime.combine(previous_day, time.min, tzinfo=KST)
+    return (
+        CollectRun.objects.filter(
+            tool="smartsheet", kind="full", status="ok",
+            started_at__gte=day_start, started_at__lt=min(day_start + timedelta(days=1), now),
+        )
+        .exclude(error=USERS_FALLBACK)
+        .order_by("-started_at")
+        .values_list("started_at", flat=True)
+        .first()
+    )
+
+
+def changed_keys(tool: str, kept: set[str], previous_day: date, now: datetime) -> dict[str, datetime]:
     if tool != "smartsheet" or not kept:
         return {}
     rows = SsUser.objects.filter(email__in=kept, seat_changed_at__isnull=False).values_list("email", "seat_changed_at")
-    return {key: moment for key, moment in rows if previous_day < kst_day(moment) <= today}
+    since = listing_run_start(previous_day, now)
+    if since is None:
+        return {key: moment for key, moment in rows if previous_day < kst_day(moment) <= kst_day(now)}
+    return {key: moment for key, moment in rows if since < moment <= now}
 
 
-def write_day(tool: str, today: date, ss_plan_known: bool | None = None) -> None:
+def write_day(tool: str, now: datetime, ss_plan_known: bool | None = None) -> None:
     check_tool(tool)
+    today = kst_day(now)
     current = account_list(tool, ss_plan_known)
     with transaction.atomic():
         AccountDay.objects.filter(tool=tool, day=today).delete()
@@ -133,7 +151,7 @@ def write_day(tool: str, today: date, ss_plan_known: bool | None = None) -> None
             AccountEvent(day=today, tool=tool, user_key=key, kind=KIND.ADDED, prev_day=previous_day)
             for key in sorted(current - previous)
         ]
-        changed = changed_keys(tool, current & previous, previous_day, today)
+        changed = changed_keys(tool, current & previous, previous_day, now)
         events += [
             AccountEvent(
                 day=today, tool=tool, user_key=key, kind=KIND.CHANGED, prev_day=previous_day, changed_at=changed[key],

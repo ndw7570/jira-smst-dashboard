@@ -5,7 +5,7 @@ from django.db.models import Q
 
 from usage.models import JiraIssue, JiraProject, JiraUser
 from usage.services import accounts
-from usage.services.api_time import kst_day, parse_optional_time
+from usage.services.api_time import parse_optional_time
 from usage.services.upsert_jira import save_issue, save_person
 
 THIRTY_DAYS_JQL = "updated >= -30d ORDER BY key ASC"
@@ -72,4 +72,4 @@ def run(api, now):
     assignable_ids = sync_assignable(api, alive_keys)
     reread_thirty_days(api, now)
     mark_gone_people(assignable_ids, now)
-    accounts.write_day("jira", kst_day(now))
+    accounts.write_day("jira", now)
