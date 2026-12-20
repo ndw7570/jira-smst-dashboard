@@ -146,7 +146,7 @@ function Usage({ tv }: { tv: Tv }) {
   const present = TOOLS.filter((key) => tv.tools[key] !== null);
   const days = present.length ? tv.tools[present[0]]!.daily.map((d) => d.day) : [];
   return (
-    <Cell span={5} n={2} title="사용량 현황" note="최근 30일">
+    <Cell span={5} n={2} title="사용량 현황" note={all ? `1인당 ${fmt(all.per_person)}건 · 최근 30일` : "최근 30일"}>
       <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 24 }}>
         <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp />} />
         <UsageNumber

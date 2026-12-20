@@ -476,6 +476,23 @@ describe("round 2", () => {
     expect(grid.children[0]).toHaveTextContent("6,564");
   });
 
+  it("shows 1인당 n건 · 최근 30일 next to the combined usage title, not as a big number", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const usage = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "사용량 현황" });
+    const note = within(usage).getByText("1인당 10건 · 최근 30일");
+    expect(note.parentElement).toHaveTextContent(/^2사용량 현황1인당 10건 · 최근 30일$/);
+    expect(Number.parseFloat(note.style.fontSize)).toBeGreaterThanOrEqual(22);
+    expect(within(within(usage).getByTestId("usage-numbers")).queryByText(/1인당/)).toBeNull();
+  });
+
+  it("board 2 keeps 1인당 활동 as a big number", async () => {
+    serveTv();
+    openTv("/tv?board=2");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("1인당 활동");
+  });
+
   it("board 5 has no 맡은 프로젝트 column", async () => {
     serveTv();
     openTv("/tv?board=5");
