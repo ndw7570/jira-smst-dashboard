@@ -53,6 +53,7 @@ class AccountEvent(models.Model):
     class Kind(models.TextChoices):
         REMOVED = "removed", "빠짐"
         ADDED = "added", "들어옴"
+        CHANGED = "changed", "수정"
 
     class Reason(models.TextChoices):
         DELETED = "deleted", "삭제"
@@ -77,7 +78,7 @@ class AccountEvent(models.Model):
             models.UniqueConstraint(fields=["day", "tool", "user_key"], name="uq_account_event_day_tool_user"),
             models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_account_event_tool"),
             models.CheckConstraint(
-                condition=models.Q(kind__in=["removed", "added"]), name="ck_account_event_kind",
+                condition=models.Q(kind__in=["removed", "added", "changed"]), name="ck_account_event_kind",
             ),
             models.CheckConstraint(
                 condition=models.Q(reason__isnull=True)

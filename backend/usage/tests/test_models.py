@@ -95,7 +95,7 @@ class ConstraintTests(PostgresTestCase):
         self.assertIsNone(event.changed_at)
 
     def test_account_event_choices(self):
-        self.assertEqual(set(AccountEvent.Kind.values), {"removed", "added"})
+        self.assertEqual(set(AccountEvent.Kind.values), {"removed", "added", "changed"})
         self.assertEqual(
             set(AccountEvent.Reason.values),
             {"deleted", "inactive", "unassigned", "declined", "seat_changed", "other"},

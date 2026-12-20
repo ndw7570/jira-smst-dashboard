@@ -96,6 +96,13 @@ def removed_reason(tool: str, user_key: str) -> tuple[str, datetime | None]:
     return removed_reasons(tool, {user_key})[user_key]
 
 
+def changed_keys(tool: str, kept: set[str], previous_day: date, today: date) -> dict[str, datetime]:
+    if tool != "smartsheet" or not kept:
+        return {}
+    rows = SsUser.objects.filter(email__in=kept, seat_changed_at__isnull=False).values_list("email", "seat_changed_at")
+    return {key: moment for key, moment in rows if previous_day < kst_day(moment) <= today}
+
+
 def write_day(tool: str, today: date, ss_plan_known: bool | None = None) -> None:
     check_tool(tool)
     current = account_list(tool, ss_plan_known)
@@ -125,5 +132,12 @@ def write_day(tool: str, today: date, ss_plan_known: bool | None = None) -> None
         events += [
             AccountEvent(day=today, tool=tool, user_key=key, kind=KIND.ADDED, prev_day=previous_day)
             for key in sorted(current - previous)
+        ]
+        changed = changed_keys(tool, current & previous, previous_day, today)
+        events += [
+            AccountEvent(
+                day=today, tool=tool, user_key=key, kind=KIND.CHANGED, prev_day=previous_day, changed_at=changed[key],
+            )
+            for key in sorted(changed)
         ]
         AccountEvent.objects.bulk_create(events)

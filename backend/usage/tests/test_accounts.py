@@ -193,3 +193,68 @@ class RemovedReasonTests(TestCase):
         self.assertEqual(accounts.removed_reason("smartsheet", "dec@x.test"), ("declined", None))
         self.assertEqual(accounts.removed_reason("smartsheet", "gue@x.test"), ("seat_changed", changed))
         self.assertEqual(accounts.removed_reason("smartsheet", "oth@x.test"), ("other", None))
+
+
+class ChangedKindTests(TestCase):
+    def test_smartsheet_seat_changed_in_window_is_changed(self):
+        mark_plan_known()
+        changed = datetime(2026, 12, 17, 16, 0, tzinfo=timezone.utc)
+        make_ss_user("a@x.test", "a", seat_type="PROVISIONAL_MEMBER", seat_changed_at=changed)
+        make_ss_user("b@x.test", "b")
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "b@x.test"])
+        accounts.write_day("smartsheet", TODAY)
+        event = AccountEvent.objects.get()
+        self.assertEqual(
+            (event.user_key, event.kind, event.reason, event.prev_day, event.changed_at),
+            ("a@x.test", "changed", None, YESTERDAY, changed),
+        )
+
+    def test_smartsheet_seat_changed_on_or_before_prev_day_is_not_changed(self):
+        mark_plan_known()
+        make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 17, 14, 59, tzinfo=timezone.utc))
+        make_ss_user("b@x.test", "b", seat_changed_at=datetime(2026, 12, 10, 1, 0, tzinfo=timezone.utc))
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "b@x.test"])
+        accounts.write_day("smartsheet", TODAY)
+        self.assertEqual(AccountEvent.objects.count(), 0)
+
+    def test_smartsheet_seat_changed_after_today_is_not_changed(self):
+        mark_plan_known()
+        make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 18, 15, 0, tzinfo=timezone.utc))
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
+        accounts.write_day("smartsheet", TODAY)
+        self.assertEqual(AccountEvent.objects.count(), 0)
+
+    def test_jira_never_changed(self):
+        make_jira_user("A", "A")
+        make_account_days("jira", [YESTERDAY], ["A"])
+        accounts.write_day("jira", TODAY)
+        self.assertEqual(AccountEvent.objects.count(), 0)
+
+    def test_added_or_removed_person_is_not_also_changed(self):
+        mark_plan_known()
+        changed = datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc)
+        make_ss_user("new@x.test", "n", seat_changed_at=changed)
+        make_ss_user("gone@x.test", "g", seat_type="GUEST", seat_changed_at=changed)
+        make_account_days("smartsheet", [YESTERDAY], ["gone@x.test"])
+        accounts.write_day("smartsheet", TODAY)
+        kinds = sorted(AccountEvent.objects.values_list("user_key", "kind"))
+        self.assertEqual(kinds, [("gone@x.test", "removed"), ("new@x.test", "added")])
+
+    def test_board_criterion_one_of_each_kind(self):
+        mark_plan_known()
+        changed = datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc)
+        make_ss_user("stay@x.test", "s", seat_type="PROVISIONAL_MEMBER", seat_changed_at=changed)
+        make_ss_user("new@x.test", "n")
+        make_ss_user("gone@x.test", "g", status="DEACTIVATED")
+        make_account_days("smartsheet", [YESTERDAY], ["stay@x.test", "gone@x.test"])
+        accounts.write_day("smartsheet", TODAY)
+        counts = {kind: AccountEvent.objects.filter(kind=kind).count() for kind in ("added", "changed", "removed")}
+        self.assertEqual(counts, {"added": 1, "changed": 1, "removed": 1})
+
+    def test_rerun_same_day_keeps_one_changed(self):
+        mark_plan_known()
+        make_ss_user("a@x.test", "a", seat_changed_at=datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc))
+        make_account_days("smartsheet", [YESTERDAY], ["a@x.test"])
+        accounts.write_day("smartsheet", TODAY)
+        accounts.write_day("smartsheet", TODAY)
+        self.assertEqual(AccountEvent.objects.filter(kind="changed").count(), 1)
