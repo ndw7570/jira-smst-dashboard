@@ -1,0 +1,126 @@
+import { useQuery } from "@tanstack/react-query";
+import type { ReclaimReason, ToolState } from "./dashboard";
+import { ApiError, networkFailureMessage, unwrap } from "./envelope";
+
+export type TvToolKey = "jira" | "smartsheet";
+export type TvKind = "added" | "changed" | "removed";
+
+export interface TvHeadline {
+  accounts: number;
+  used: number;
+  unused: number;
+  items: number;
+  per_person: number;
+  used_rate: number | null;
+}
+
+export interface TvMonth {
+  month: string;
+  value: number | null;
+}
+
+export interface TvTool extends TvHeadline {
+  accounts_note: string | null;
+  prev: TvHeadline;
+  daily: { day: string; value: number }[];
+  top: { id: string; name: string; value: number }[];
+  seat_months: TvMonth[];
+  unused_months: TvMonth[];
+  reclaimed_months: { month: string; value: number }[];
+  reclaim: {
+    target: number | null;
+    reclaimed: number | null;
+    new: number | null;
+    remaining: number;
+    note: string | null;
+    rate: number | null;
+  };
+}
+
+export type KindCounts = Record<TvKind, number>;
+
+export interface TvCell {
+  used: boolean;
+  last: string | null;
+  count: number;
+  units: [string, number][];
+}
+
+export interface TvSeats {
+  seats: number;
+  unused: number;
+  freed: number | null;
+  reused: number | null;
+  freed_total: number;
+}
+
+export interface TvMoney {
+  seat_cost: number | null;
+  leaking: number | null;
+  saved: number | null;
+  not_bought: number | null;
+  saved_total: number | null;
+  annual: number | null;
+  waterfall_end: number | null;
+  months: TvMonth[];
+}
+
+export interface Tv {
+  today: string;
+  period: { from: string; to: string; days: number };
+  prev: { from: string; to: string };
+  tools: Record<TvToolKey, TvTool | null>;
+  total: (TvHeadline & { prev: TvHeadline }) | null;
+  events: {
+    totals: KindCounts;
+    by_tool: Record<TvToolKey, KindCounts>;
+    prev: KindCounts;
+    daily: ({ day: string } & KindCounts)[];
+    recent: { day: string; tool: TvToolKey; kind: TvKind; name: string; reason: ReclaimReason | null }[];
+  };
+  persons: {
+    used: number;
+    unused: number;
+    review: number;
+    used_rate: number | null;
+    idle_bins: Record<"1-30" | "31-60" | "61-90" | "90+" | "none", number>;
+    rows: { name: string; j: TvCell | null; s: TvCell | null }[];
+  };
+  reclaim_total: {
+    target: number | null;
+    reclaimed: number | null;
+    new: number | null;
+    remaining: number | null;
+    rate: number | null;
+  };
+  reclaimed_list: { day: string | null; tool: TvToolKey; name: string; reason: ReclaimReason | null }[];
+  seats: Record<TvToolKey | "total", TvSeats | null>;
+  money: TvMoney | null;
+  J: ToolState;
+  S: ToolState;
+}
+
+export const TV_REFRESH_MS = 20_000;
+
+export async function fetchTv(): Promise<Tv> {
+  let response: Response;
+  try {
+    response = await fetch(new URL("/api/usage/tv/", window.location.origin), {
+      headers: { Accept: "application/json" },
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK_ERROR", networkFailureMessage);
+  }
+  return unwrap<Tv>(response);
+}
+
+export function useTv() {
+  return useQuery({
+    queryKey: ["tv"],
+    queryFn: fetchTv,
+    retry: false,
+    refetchInterval: TV_REFRESH_MS,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: false,
+  });
+}

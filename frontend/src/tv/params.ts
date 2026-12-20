@@ -1,0 +1,54 @@
+export const BOARD_COUNT = 6;
+export const DEFAULT_INTERVAL_S = 30;
+
+export interface TvParams {
+  boards: number[];
+  fixed: number | null;
+  intervalMs: number;
+  all: boolean;
+  fill: boolean;
+  warnings: string[];
+}
+
+function boardNumber(text: string): number | null {
+  const value = Number(text.trim());
+  return Number.isInteger(value) && value >= 1 && value <= BOARD_COUNT ? value : null;
+}
+
+export function parseTvParams(search: URLSearchParams): TvParams {
+  const warnings: string[] = [];
+  const all = Array.from({ length: BOARD_COUNT }, (_, index) => index + 1);
+
+  let boards = all;
+  const listText = search.get("boards");
+  if (listText !== null) {
+    const parsed = listText.split(",").map(boardNumber);
+    const valid = parsed.filter((value): value is number => value !== null);
+    if (valid.length === 0 || valid.length !== parsed.length) warnings.push(`boards=${listText} 중 1~6 이 아닌 값은 뺐습니다`);
+    if (valid.length > 0) boards = valid;
+  }
+
+  let fixed: number | null = null;
+  const boardText = search.get("board");
+  if (boardText !== null) {
+    fixed = boardNumber(boardText);
+    if (fixed === null) warnings.push(`board=${boardText} 는 1~6 이 아니라 순환합니다`);
+  }
+
+  let intervalMs = DEFAULT_INTERVAL_S * 1000;
+  const intervalText = search.get("interval");
+  if (intervalText !== null) {
+    const seconds = Number(intervalText);
+    if (Number.isFinite(seconds) && seconds >= 5) intervalMs = seconds * 1000;
+    else warnings.push(`interval=${intervalText} 는 5초 이상 숫자가 아니라 ${DEFAULT_INTERVAL_S}초로 돕니다`);
+  }
+
+  return {
+    boards,
+    fixed,
+    intervalMs,
+    all: search.get("view") === "all",
+    fill: search.get("fit") === "fill",
+    warnings,
+  };
+}
