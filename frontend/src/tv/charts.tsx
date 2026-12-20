@@ -13,7 +13,7 @@ export function Donut({ segments, size, width, children }: { segments: Segment[]
   let offset = 0;
   const half = size / 2;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}>
+    <svg data-ring width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}>
       <circle cx={half} cy={half} r={r} fill="none" stroke={C.track} strokeWidth={width} />
       {total > 0
         ? segments.map((segment, index) => {
@@ -48,24 +48,20 @@ export function Gauge({
   size,
   width,
   big,
-  small,
   bigSize,
-  smallSize,
 }: {
   ratio: number | null;
   color: string;
   size: number;
   width: number;
   big: string;
-  small?: string;
   bigSize: number;
-  smallSize: number;
 }) {
   const r = (size - width) / 2;
   const circle = 2 * Math.PI * r;
   const half = size / 2;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}>
+    <svg data-ring width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: "none" }}>
       <circle cx={half} cy={half} r={r} fill="none" stroke={C.track} strokeWidth={width} />
       {ratio !== null && ratio > 0 ? (
         <circle
@@ -80,14 +76,9 @@ export function Gauge({
           transform={`rotate(-90 ${half} ${half})`}
         />
       ) : null}
-      <text x={half} y={small ? half + bigSize * 0.2 : half + bigSize * 0.35} textAnchor="middle" fontSize={bigSize} fontWeight={800} fill={C.ink}>
+      <text x={half} y={half + bigSize * 0.35} textAnchor="middle" fontSize={bigSize} fontWeight={800} fill={C.ink}>
         {big}
       </text>
-      {small ? (
-        <text x={half} y={half + bigSize * 0.2 + smallSize * 1.3} textAnchor="middle" fontSize={smallSize} fill={C.ink3}>
-          {small}
-        </text>
-      ) : null}
     </svg>
   );
 }
@@ -123,7 +114,7 @@ export function Area({
   height: number;
   font: number;
 }) {
-  const pad = { l: font * 2.6, r: 24, t: 20, b: font + 22 };
+  const pad = { l: font * 2.6, r: 24, t: Math.round(font * 1.7), b: font + 22 };
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   const max = Math.max(1, ...all) * 1.1;
   const n = Math.max(2, labels.length);

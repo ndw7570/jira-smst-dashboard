@@ -2,6 +2,8 @@ import type { KindCounts, TvToolKey } from "../../api/tv";
 import { KIND_COLOR, KIND_LABEL, byToolText } from "../parts";
 import { C, fmt } from "../theme";
 
+const halo = { stroke: C.surface, strokeWidth: 8, strokeLinejoin: "round", paintOrder: "stroke" } as const;
+
 function ribbon(x1: number, y1: number, h1: number, x2: number, y2: number, h2: number, color: string) {
   const mx = (x1 + x2) / 2;
   return (
@@ -33,12 +35,12 @@ export function EventFlow({
   const bw = Math.round(width * 0.066);
   const pw = Math.round(width * 0.15);
   const maxCount = Math.max(1, totals.added, totals.changed, totals.removed);
-  const maxRibbon = height * 0.26;
+  const hp = height * 0.56;
+  const maxRibbon = Math.min(height * 0.26, hp / 2 - small * 1.5 - 20);
   const h = (value: number) => (value === 0 ? 4 : Math.max(14, (value / maxCount) * maxRibbon));
   const ha = h(totals.added);
   const hc = h(totals.changed);
   const hr = h(totals.removed);
-  const hp = height * 0.56;
   const mid = height / 2;
   const addX = Math.round(width * 0.04);
   const poolX = Math.round(width * 0.42);
@@ -51,7 +53,7 @@ export function EventFlow({
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} data-testid="event-flow" style={{ flex: "none" }}>
       <rect x={addX} y={mid - ha / 2} width={bw} height={ha} rx={8} fill={KIND_COLOR.added.bar} />
-      <text x={addX + bw / 2} y={mid - ha / 2 - 14} textAnchor="middle" fontSize={font} fill={KIND_COLOR.added.fg} fontWeight={700}>
+      <text x={addX + bw / 2} y={mid - ha / 2 - 14} textAnchor="middle" fontSize={font} fill={KIND_COLOR.added.fg} fontWeight={700} {...halo}>
         {KIND_LABEL.added} {fmt(totals.added)}
       </text>
       {byTool ? (
@@ -71,7 +73,7 @@ export function EventFlow({
 
       {ribbon(poolX + pw, poolTop + 10, hc, endX, changedY, hc, KIND_COLOR.changed.bar)}
       <rect x={endX} y={changedY} width={bw} height={hc} rx={8} fill={KIND_COLOR.changed.bar} />
-      <text x={endCenter} y={changedY - 12} textAnchor="middle" fontSize={font} fill={KIND_COLOR.changed.fg} fontWeight={700}>
+      <text x={endCenter} y={changedY - 12} textAnchor="middle" fontSize={font} fill={KIND_COLOR.changed.fg} fontWeight={700} {...halo}>
         {KIND_LABEL.changed} {fmt(totals.changed)}
       </text>
       {byTool ? (
@@ -87,13 +89,9 @@ export function EventFlow({
         strokeDasharray="10 10"
         opacity={0.7}
       />
-      <text x={(poolX + pw + endX) / 2 + bw / 2} y={mid - 14} textAnchor="middle" fontSize={small} fill={KIND_COLOR.changed.fg}>
-        바뀐 뒤 그대로 남음
-      </text>
-
       {ribbon(poolX + pw, poolTop + hp - hr - 10, hr, endX, removedY, hr, KIND_COLOR.removed.bar)}
       <rect x={endX} y={removedY} width={bw} height={hr} rx={8} fill={KIND_COLOR.removed.bar} />
-      <text x={endCenter} y={removedY + hr + font + 6} textAnchor="middle" fontSize={font} fill={KIND_COLOR.removed.fg} fontWeight={700}>
+      <text x={endCenter} y={removedY + hr + font + 6} textAnchor="middle" fontSize={font} fill={KIND_COLOR.removed.fg} fontWeight={700} {...halo}>
         {KIND_LABEL.removed} {fmt(totals.removed)}
       </text>
       {byTool ? (
@@ -101,6 +99,9 @@ export function EventFlow({
           {byToolText(byTool, "removed")}
         </text>
       ) : null}
+      <text x={poolX + pw + 12} y={mid + small + 8} fontSize={small} fill={KIND_COLOR.changed.fg} {...halo}>
+        바뀐 뒤 그대로 남음
+      </text>
     </svg>
   );
 }

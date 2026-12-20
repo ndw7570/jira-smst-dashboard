@@ -9,6 +9,7 @@ import { buildTv, serveTv, shortHistoryTv, syntheticMoney } from "../test/fixtur
 import { fail, ok, server } from "../test/server";
 import { setViewport } from "../test/viewport";
 import { parseTvParams } from "./params";
+import { C } from "./theme";
 
 const CURRENCY = /\d\s*(원|만원)/;
 
@@ -545,8 +546,7 @@ describe("round 3 null number cells", () => {
     const reclaim = within(all).getByRole("region", { name: "회수 목록" });
     const bigs = Array.from(reclaim.querySelectorAll("span")).filter((span) => sizeOf(span) === 60);
     expect(bigs.map((span) => span.textContent)).toEqual(["-", "-", "-"]);
-    expect(within(reclaim).getAllByText("01-15 부터 보입니다")).toHaveLength(3);
-    expect(reclaim).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
+    expect(sinceLines(reclaim)).toEqual(["기록 시작 12-16 · 01-15 부터 보입니다"]);
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 22)).toEqual([]);
   });
@@ -568,6 +568,109 @@ describe("round 3 null number cells", () => {
     await screen.findByTestId("tv-board");
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 28)).toEqual([]);
+  });
+});
+
+function sinceLines(root: Element) {
+  return Array.from(root.querySelectorAll("*"))
+    .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.includes("부터 보입니다")))
+    .map((element) => element.textContent ?? "");
+}
+
+function cssColor(value: string) {
+  const probe = document.createElement("i");
+  probe.style.background = value;
+  return probe.style.background;
+}
+
+describe("design v0.0.2 layout", () => {
+  it.each(["/tv?board=1", "/tv?board=5", "/tv?view=all"])("%s puts only a percent inside each ring", async (path) => {
+    serveTv();
+    openTv(path);
+    await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
+    const rings = Array.from(stage().querySelectorAll("[data-ring]"));
+    expect(rings.length).toBeGreaterThan(0);
+    const texts = rings.flatMap((ring) => Array.from(ring.querySelectorAll("text")).map((text) => text.textContent));
+    expect(texts.length).toBeGreaterThan(0);
+    texts.forEach((text) => expect(text).toMatch(/^(\d+%|-)$/));
+  });
+
+  it("board 1 names each tool below its ring", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    for (const name of ["Jira", "Smartsheet"]) {
+      const ring = Array.from(stage().querySelectorAll("[data-ring]")).find((svg) => svg.parentElement?.lastElementChild?.textContent === name);
+      expect(ring?.parentElement?.lastElementChild?.tagName).toBe("SPAN");
+    }
+    expect(within(stage()).getByText("14 / 22 좌석 사용").closest("svg")).toBeNull();
+  });
+
+  it("board 1 says 직전 30일 대비 once and puts a one-line change under each number", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    expect(stage().textContent?.match(/직전 30일 대비/g)).toHaveLength(1);
+    const changes = Array.from(stage().querySelectorAll("[data-change]")) as HTMLElement[];
+    expect(changes.map((change) => change.textContent)).toEqual(["▲ 1명", "▼ 2명", " ", "▲ 1명", "▼ 2명", " "]);
+    changes.filter((change) => change.textContent !== " ").forEach((change) => expect(change.style.whiteSpace).toBe("nowrap"));
+  });
+
+  it.each([
+    ["short history", shortHistoryTv],
+    ["null reclaim", emptyReclaimTv],
+  ])("the combined view has at most one since line per card with %s", async (_, build) => {
+    serveTv(build);
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    for (const region of within(all).getAllByRole("region")) {
+      expect(sinceLines(region).length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("the combined change flow keeps its labels off the ribbons on a surface halo and draws a zero branch 4px thick", async () => {
+    serveTv(shortHistoryTv);
+    openTv("/tv?view=all");
+    const flow = within(await screen.findByTestId("tv-all")).getByTestId("event-flow");
+    const kept = within(flow).getByText("바뀐 뒤 그대로 남음");
+    const dashed = flow.querySelector("path[stroke-dasharray]");
+    const mid = Number(flow.getAttribute("height")) / 2;
+    expect(dashed?.getAttribute("d")).toContain(`,${mid}`);
+    expect(Number(kept.getAttribute("y")) - Number(kept.getAttribute("font-size"))).toBeGreaterThan(mid);
+    for (const label of ["바뀐 뒤 그대로 남음", "수정 0", "생성 0", "삭제 0"]) {
+      const text = within(flow).getByText(label);
+      expect(text.getAttribute("stroke")).toBe(C.surface);
+      expect(text.getAttribute("paint-order")).toBe("stroke");
+    }
+    const bars = Array.from(flow.querySelectorAll("rect")).filter((rect) => rect.getAttribute("rx") === "8");
+    expect(bars.map((rect) => rect.getAttribute("height"))).toEqual(["4", "4", "4"]);
+  });
+
+  it("the combined usage area leaves a label height above the top y value and shows 0 · middle · max", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const usage = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "사용량 현황" });
+    const area = usage.querySelector("svg") as SVGElement;
+    const yLabels = Array.from(area.querySelectorAll("text")).filter((text) => text.getAttribute("text-anchor") === "end" && /^\d+$/.test(text.textContent ?? ""));
+    expect(yLabels.map((text) => Number(text.textContent))).toEqual([0, 3, 7]);
+    const top = Math.min(...yLabels.map((text) => Number(text.getAttribute("y"))));
+    expect(top - 22).toBeGreaterThanOrEqual(22);
+  });
+
+  it("the combined distribution keeps period names, shows - for a 90+ bin not yet countable, and uses heat 1 · 2 · 3 · 5 with other for 없음", async () => {
+    serveTv(shortHistoryTv);
+    openTv("/tv?view=all");
+    const persons = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "개인별 현황" });
+    const columns = Array.from(persons.querySelectorAll("span"))
+      .filter((span) => ["1~30", "31~60", "61~90", "90+", "없음"].includes(span.textContent ?? ""))
+      .map((span) => span.parentElement as HTMLElement);
+    expect(columns.map((column) => column.lastElementChild?.textContent)).toEqual(["1~30", "31~60", "61~90", "90+", "없음"]);
+    expect(columns.map((column) => column.querySelector("b")?.textContent)).toEqual(["0", "0", "0", "-", "5"]);
+    expect(columns.map((column) => (column.querySelector("i") as HTMLElement).style.background)).toEqual(
+      [C.heat1, C.heat2, C.heat3, C.heat5, C.other].map(cssColor),
+    );
+    expect(persons).toHaveTextContent("90+ 는 03-16 부터");
+    expect(persons).not.toHaveTextContent("03-16 1~30");
   });
 });
 

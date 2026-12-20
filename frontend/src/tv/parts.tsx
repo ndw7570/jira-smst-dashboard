@@ -113,6 +113,7 @@ export function MonthsOr({
   font,
   big,
   format = fmt,
+  quiet = false,
   children,
 }: {
   tv: Tv;
@@ -121,11 +122,12 @@ export function MonthsOr({
   font: number;
   big: number;
   format?: (value: number | null) => string;
+  quiet?: boolean;
   children: ReactNode;
 }) {
   const single = singleMonth(tv, values, labels);
   if (!single) return <>{children}</>;
-  const slot = monthsPending(tv);
+  const slot = quiet ? null : monthsPending(tv);
   return (
     <div
       data-testid="month-single"

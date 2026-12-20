@@ -11,11 +11,12 @@ function rateText(rate: number | null) {
   return rate === null ? "-" : `${rate}%`;
 }
 
-function Change({ label, diff, goodUp }: { label: string; diff: number; goodUp: boolean }) {
+function Change({ diff, goodUp }: { diff: number | null; goodUp: boolean }) {
+  if (diff === null) return <span data-change>{"\u00a0"}</span>;
   const color = diff === 0 ? C.ink3 : diff > 0 === goodUp ? C.ok : C.bad;
   return (
-    <span>
-      {label} <span style={{ color }}>{diff === 0 ? "같음" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}명`}</span>
+    <span data-change style={{ color, whiteSpace: "nowrap" }}>
+      {diff === 0 ? "같음" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}명`}
     </span>
   );
 }
@@ -29,28 +30,29 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
   const color = TOOL_COLOR[tool];
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 24, flex: 1 }}>
-      <Gauge ratio={ratio(data.used, data.accounts)} color={color} size={200} width={18} big={rateText(data.used_rate)} small={TOOL_LABEL[tool]} bigSize={44} smallSize={28} />
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: "none" }}>
+        <Gauge ratio={ratio(data.used, data.accounts)} color={color} size={200} width={18} big={rateText(data.used_rate)} bigSize={44} />
+        <span style={{ fontSize: 28, color: C.ink3 }}>{TOOL_LABEL[tool]}</span>
+      </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: C.ink3 }}>
-          {[
-            ["사용", data.used],
-            ["미사용", data.unused],
-            ["좌석", data.accounts],
-          ].map(([label, value]) => (
+          {(
+            [
+              ["사용", data.used, <Change key="d" diff={data.used - data.prev.used} goodUp />],
+              ["미사용", data.unused, <Change key="d" diff={data.unused - data.prev.unused} goodUp={false} />],
+              ["좌석", data.accounts, <Change key="d" diff={null} goodUp />],
+            ] as const
+          ).map(([label, value, change]) => (
             <span key={label} style={{ display: "flex", flexDirection: "column" }}>
               {label}
-              <b style={{ color: C.ink, fontSize: 44, lineHeight: 1.1 }}>{fmt(value as number)}</b>
+              <b style={{ color: C.ink, fontSize: 44, lineHeight: 1.1 }}>{fmt(value)}</b>
+              {change}
             </span>
           ))}
         </div>
         <div style={{ display: "flex", height: 34, borderRadius: 10, overflow: "hidden", gap: 3, background: C.track }}>
           <i style={{ width: `${(ratio(data.used, data.accounts) ?? 0) * 100}%`, background: color, ...growX(motion) }} />
           <i style={{ width: `${(ratio(data.unused, data.accounts) ?? 0) * 100}%`, background: C.inkFaint, ...growX(motion) }} />
-        </div>
-        <div style={{ fontSize: 28, color: C.ink3, display: "flex", flexWrap: "wrap", columnGap: 18 }}>
-          <span>직전 30일 대비</span>
-          <Change label="사용" diff={data.used - data.prev.used} goodUp />
-          <Change label="미사용" diff={data.unused - data.prev.unused} goodUp={false} />
         </div>
         {data.accounts_note ? <div style={{ fontSize: 28, color: C.warnInk }}>{data.accounts_note}</div> : null}
       </div>
@@ -76,13 +78,13 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
           {all ? (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24 }}>
               <Donut segments={segments} size={320} width={36}>
-                <text x={160} y={160} textAnchor="middle" fontSize={80} fontWeight={800} fill={C.ink}>
+                <text x={160} y={188} textAnchor="middle" fontSize={80} fontWeight={800} fill={C.ink}>
                   {rateText(all.used_rate)}
                 </text>
-                <text x={160} y={204} textAnchor="middle" fontSize={28} fill={C.ink3}>
-                  {fmt(all.used)} / {fmt(all.accounts)} 좌석 사용
-                </text>
               </Donut>
+              <span style={{ fontSize: 28, color: C.ink3 }}>
+                {fmt(all.used)} / {fmt(all.accounts)} 좌석 사용
+              </span>
               <Legend
                 font={28}
                 items={[
@@ -96,7 +98,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
             <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="도구별 좌석 구성" note="사용 · 미사용">
+        <Card title="도구별 좌석 구성" note="사용 · 미사용 · 직전 30일 대비">
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 32, justifyContent: "center" }}>
             <ToolSeats tv={tv} tool="jira" />
             <ToolSeats tv={tv} tool="smartsheet" />

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, reviewPending, seatSum, sinceLine, sinceText } from "../parts";
+import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, reviewPending, seatSum, sinceText } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
 import { EventFlow } from "./EventFlow";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -81,22 +81,22 @@ function Accounts({ tv }: { tv: Tv }) {
       {all ? (
         <>
           <div style={{ display: "flex", gap: 24, alignItems: "center", justifyContent: "center", flex: 1, minHeight: 0 }}>
-            <Donut
-              size={230}
-              width={28}
-              segments={[
-                { value: tv.tools.jira?.used ?? 0, color: C.jira },
-                { value: tv.tools.smartsheet?.used ?? 0, color: C.ss },
-                { value: all.unused, color: C.other },
-              ]}
-            >
-              <text x={115} y={122} textAnchor="middle" fontSize={60} fontWeight={800} fill={C.ink}>
-                {all.used_rate === null ? "-" : `${all.used_rate}%`}
-              </text>
-              <text x={115} y={156} textAnchor="middle" fontSize={22} fill={C.ink3}>
-                두 도구 사용률
-              </text>
-            </Donut>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flex: "none" }}>
+              <Donut
+                size={220}
+                width={28}
+                segments={[
+                  { value: tv.tools.jira?.used ?? 0, color: C.jira },
+                  { value: tv.tools.smartsheet?.used ?? 0, color: C.ss },
+                  { value: all.unused, color: C.other },
+                ]}
+              >
+                <text x={110} y={131} textAnchor="middle" fontSize={60} fontWeight={800} fill={C.ink}>
+                  {all.used_rate === null ? "-" : `${all.used_rate}%`}
+                </text>
+              </Donut>
+              <span style={LAB}>두 도구 사용률</span>
+            </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {TOOLS.map((key) => {
                 const tool = tv.tools[key];
@@ -109,7 +109,6 @@ function Accounts({ tv }: { tv: Tv }) {
                       width={12}
                       big={tool?.used_rate == null ? "-" : `${tool.used_rate}%`}
                       bigSize={28}
-                      smallSize={22}
                     />
                     <div>
                       <div style={{ fontSize: 24, fontWeight: 600 }}>{TOOL_LABEL[key]}</div>
@@ -237,8 +236,8 @@ function Reclaim({ tv }: { tv: Tv }) {
   const r = tv.reclaim_total;
   const since = tv.since.reclaim;
   const months = monthTotals(tv, "reclaimed_months");
-  const waiting = (value: number | null, unit: string) =>
-    value === null && since ? { value: "-", note: sinceLine(since) } : { value: fmt(value), unit };
+  const waiting = (value: number | null, unit: string) => (value === null && since ? { value: "-" } : { value: fmt(value), unit });
+  const pending = since !== null && [r.target, r.reclaimed, r.remaining, r.new].some((value) => value === null);
   const span = Math.max(1, r.target ?? 0, (r.reclaimed ?? 0) + (r.remaining ?? 0));
   const width = (value: number | null) => `${((value ?? 0) / span) * 100}%`;
   const bar = (value: number | null, color: string, text: string, fg = C.ink) => (
@@ -253,9 +252,7 @@ function Reclaim({ tv }: { tv: Tv }) {
         <Big {...waiting(r.remaining, "명")} label="남은 대상" color={C.badInk} />
         <Big {...waiting(r.new, "명")} label="신규" color={C.jira3} />
       </div>
-      {r.target === null && since ? (
-        <div style={{ ...LAB, marginTop: 10, whiteSpace: "normal" }}>{sinceText(since)}</div>
-      ) : (
+      {r.target === null ? null : (
         <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
           {bar(r.target, C.other, `회수 대상 ${fmt(r.target)}명`)}
           <div style={{ display: "flex", gap: 6 }}>
@@ -264,9 +261,10 @@ function Reclaim({ tv }: { tv: Tv }) {
           </div>
         </div>
       )}
+      {pending && since ? <div style={{ ...LAB, marginTop: 10, whiteSpace: "normal" }}>{sinceText(since)}</div> : null}
       <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
         {months.values.length ? (
-          <MonthsOr tv={tv} values={months.values} labels={months.labels} font={22} big={48}>
+          <MonthsOr tv={tv} values={months.values} labels={months.labels} font={22} big={48} quiet={pending}>
             <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.ok} font={22} />
           </MonthsOr>
         ) : null}
@@ -283,7 +281,7 @@ function Persons({ tv }: { tv: Tv }) {
   const p = tv.persons;
   const total = p.used + p.unused;
   const review = reviewPending(tv);
-  const labels = BIN_LABEL.map((label, i) => (BIN_KEYS[i] === "90+" && review ? mmdd(review.since) : label));
+  const values = BIN_KEYS.map((key) => (key === "90+" && review ? null : p.idle_bins[key]));
   return (
     <Cell span={3} n={5} title="개인별 현황" note="이름 가림">
       <div style={{ display: "flex", gap: 22 }}>
@@ -297,8 +295,9 @@ function Persons({ tv }: { tv: Tv }) {
       </div>
       <div style={LAB}>미사용 기간 분포 (명, 일)</div>
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <VBars values={BIN_KEYS.map((key) => p.idle_bins[key])} labels={labels} colors={BIN_COLOR} font={22} />
+        <VBars values={values} labels={BIN_LABEL} colors={BIN_COLOR} font={22} />
       </div>
+      {review ? <div style={LAB}>90+ 는 {mmdd(review.since)} 부터</div> : null}
     </Cell>
   );
 }
