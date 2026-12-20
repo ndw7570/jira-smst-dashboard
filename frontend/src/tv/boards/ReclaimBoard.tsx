@@ -1,6 +1,6 @@
 import type { Tv } from "../../api/tv";
 import { Card, Kpi, Spark, VBars, Waiting } from "../charts";
-import { BoardHead, MonthsOr, ToolTag, boardStyle, cellPad, kpiRow, midRow, monthTotals, reasonText, sinceOr, sinceText } from "../parts";
+import { BoardHead, MonthsOr, ToolTag, boardStyle, cellPad, kpiRow, midRow, monthTotals, reasonText, sinceText, waitingKpi } from "../parts";
 import { C, dayLabel, fmt, monthLabel } from "../theme";
 
 export function ReclaimFlow({ tv, width, height, font }: { tv: Tv; width: number; height: number; font: number }) {
@@ -51,20 +51,20 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
   const r = tv.reclaim_total;
   const months = monthTotals(tv, "reclaimed_months");
   const since = tv.since.reclaim;
-  const unit = (value: number | null, text: string) => (value === null && since ? "부터" : text);
   return (
     <section style={boardStyle} aria-label="회수 목록">
       <BoardHead n={6} title="회수 목록" note="안 쓰던 좌석을 얼마나 거둬들였나 · 이름은 가림" />
       <div style={kpiRow(4)}>
-        <Kpi label="회수 대상" value={sinceOr(r.target, since)} unit={unit(r.target, "명")} delta="직전 30일 미사용" />
-        <Kpi label="회수" value={sinceOr(r.reclaimed, since)} unit={unit(r.reclaimed, "명")} delta="지금 좌석 목록에 없음" />
-        <Kpi label="남은 대상" value={sinceOr(r.remaining, since)} unit={unit(r.remaining, "명")} delta="아직 좌석을 쥐고 있음" />
+        <Kpi label="회수 대상" value={fmt(r.target)} unit="명" delta="직전 30일 미사용" {...waitingKpi(r.target, since)} />
+        <Kpi label="회수" value={fmt(r.reclaimed)} unit="명" delta="지금 좌석 목록에 없음" {...waitingKpi(r.reclaimed, since)} />
+        <Kpi label="남은 대상" value={fmt(r.remaining)} unit="명" delta="아직 좌석을 쥐고 있음" {...waitingKpi(r.remaining, since)} />
         <Kpi
           label="회수율"
-          value={sinceOr(r.rate, since, (v) => (v === null ? "-" : String(v)))}
-          unit={unit(r.rate, "%")}
+          value={r.rate === null ? "-" : String(r.rate)}
+          unit="%"
           delta="회수 ÷ 회수 대상"
           spark={months.values.length ? <Spark values={months.values.map((v) => v ?? 0)} color={C.ok} /> : undefined}
+          {...waitingKpi(r.rate, since)}
         />
       </div>
       <div style={midRow("1.2fr 1fr")}>

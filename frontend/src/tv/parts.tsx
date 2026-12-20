@@ -91,8 +91,12 @@ export function reviewPending(tv: Tv) {
   return slot && slot.since > tv.today ? slot : null;
 }
 
-export function sinceOr(value: number | null, slot: TvSinceSlot | null, format: (value: number | null) => string = fmt) {
-  return value === null && slot ? `${mmdd(slot.since)} 부터` : format(value);
+export function sinceLine(slot: TvSinceSlot) {
+  return `${mmdd(slot.since)} 부터 보입니다`;
+}
+
+export function waitingKpi(value: number | null, slot: TvSinceSlot | null) {
+  return value === null && slot ? { unit: undefined, delta: sinceLine(slot), spark: undefined } : {};
 }
 
 function singleMonth(tv: Tv, values: (number | null)[], labels: string[]) {

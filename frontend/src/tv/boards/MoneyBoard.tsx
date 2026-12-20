@@ -1,6 +1,6 @@
 import type { Tv, TvMoney, TvSeats, TvSinceSlot } from "../../api/tv";
 import { Card, Kpi, VBars, Waiting } from "../charts";
-import { BoardHead, MonthsOr, boardStyle, kpiRow, midRow, mmdd, monthTotals, seatSum, sinceOr } from "../parts";
+import { BoardHead, MonthsOr, boardStyle, kpiRow, midRow, mmdd, monthTotals, seatSum, waitingKpi } from "../parts";
 import { C, fmt, monthLabel, won } from "../theme";
 
 export interface Step {
@@ -120,9 +120,8 @@ export function seatSteps(seats: TvSeats): Step[] {
 function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
   const since = tv.since.reclaim;
   const kpi = (label: string, value: number | null, delta: string) => {
-    if (value === null && since) return <Kpi label={label} value={mmdd(since.since)} unit="부터" delta={delta} />;
     const parts = splitWon(value);
-    return <Kpi label={label} value={parts.num} unit={parts.unit} delta={delta} />;
+    return <Kpi label={label} value={parts.num} unit={parts.unit} delta={delta} {...waitingKpi(value, since)} />;
   };
   return (
     <section style={boardStyle} aria-label="돈">
@@ -162,7 +161,7 @@ function SeatView({ tv }: { tv: Tv }) {
       <div style={kpiRow(4)}>
         <Kpi label="미사용 좌석" value={fmt(seats?.unused ?? null)} unit="개" delta="최근 30일 활동 없음" />
         <Kpi label="해제한 좌석 · 누적" value={fmt(seats?.freed_total ?? null)} unit="개" delta="기록이 쌓인 뒤 전체" />
-        <Kpi label="새로 안 산 좌석" value={sinceOr(seats?.reused ?? null, tv.since.reclaim)} unit={seats?.reused == null && tv.since.reclaim ? undefined : "개"} delta="해제 좌석을 신규에게" />
+        <Kpi label="새로 안 산 좌석" value={fmt(seats?.reused ?? null)} unit="개" delta="해제 좌석을 신규에게" {...waitingKpi(seats?.reused ?? null, tv.since.reclaim)} />
         <Kpi label="지금 좌석" value={fmt(seats?.seats ?? null)} unit="개" delta="두 도구 합" />
       </div>
       <div style={midRow("1.3fr 1fr")}>

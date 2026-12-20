@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, reviewPending, seatSum, sinceOr, sinceText } from "../parts";
+import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, reviewPending, seatSum, sinceLine, sinceText } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
 import { EventFlow } from "./EventFlow";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -39,7 +39,7 @@ function Cell({ span, n, title, note, children }: { span: number; n: number; tit
   );
 }
 
-function Big({ value, unit, label, color = C.ink }: { value: string; unit?: string; label: ReactNode; color?: string }) {
+function Big({ value, unit, label, note, color = C.ink }: { value: string; unit?: string; label: ReactNode; note?: string; color?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
       <span style={{ fontSize: 60, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color, whiteSpace: "nowrap" }}>
@@ -47,6 +47,7 @@ function Big({ value, unit, label, color = C.ink }: { value: string; unit?: stri
         {unit ? <small style={{ fontSize: 24, color: C.sub, fontWeight: 500, marginLeft: 4 }}>{unit}</small> : null}
       </span>
       <span style={LAB}>{label}</span>
+      {note ? <span style={{ ...LAB, whiteSpace: "normal", wordBreak: "keep-all" }}>{note}</span> : null}
     </div>
   );
 }
@@ -236,6 +237,8 @@ function Reclaim({ tv }: { tv: Tv }) {
   const r = tv.reclaim_total;
   const since = tv.since.reclaim;
   const months = monthTotals(tv, "reclaimed_months");
+  const waiting = (value: number | null, unit: string) =>
+    value === null && since ? { value: "-", note: sinceLine(since) } : { value: fmt(value), unit };
   const span = Math.max(1, r.target ?? 0, (r.reclaimed ?? 0) + (r.remaining ?? 0));
   const width = (value: number | null) => `${((value ?? 0) / span) * 100}%`;
   const bar = (value: number | null, color: string, text: string, fg = C.ink) => (
@@ -246,9 +249,9 @@ function Reclaim({ tv }: { tv: Tv }) {
   return (
     <Cell span={4} n={6} title="회수 목록" note="직전 30일 미사용 → 최근 30일">
       <div style={{ display: "flex", gap: 26 }}>
-        <Big value={sinceOr(r.reclaimed, since)} unit={r.reclaimed === null && since ? "회수" : "명 회수"} label={`회수율 ${sinceOr(r.rate, since, (v) => (v === null ? "-" : `${v}%`))}`} color="#86efac" />
-        <Big value={sinceOr(r.remaining, since)} unit={r.remaining === null && since ? undefined : "명"} label="남은 대상" color="#fca5a5" />
-        <Big value={sinceOr(r.new, since)} unit={r.new === null && since ? undefined : "명"} label="신규" color={C.jiraSoft} />
+        <Big {...waiting(r.reclaimed, "명 회수")} label={r.reclaimed === null && since ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} color="#86efac" />
+        <Big {...waiting(r.remaining, "명")} label="남은 대상" color="#fca5a5" />
+        <Big {...waiting(r.new, "명")} label="신규" color={C.jiraSoft} />
       </div>
       {r.target === null && since ? (
         <div style={{ ...LAB, marginTop: 10, whiteSpace: "normal" }}>{sinceText(since)}</div>

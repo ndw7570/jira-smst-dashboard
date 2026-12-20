@@ -380,10 +380,10 @@ describe("boards", () => {
   });
 });
 
-function loneDashes(root: Element) {
+function bigSentences(root: Element) {
   return Array.from(root.querySelectorAll("*"))
-    .filter((element) => element.children.length === 0 && element.textContent?.trim() === "-")
-    .map((element) => element.tagName);
+    .filter((element) => (sizeOf(element) ?? 0) >= 48 && /부터|보입니다/.test(element.textContent ?? ""))
+    .map((element) => `${element.tagName}:${sizeOf(element)}:${element.textContent?.slice(0, 20)}`);
 }
 
 describe("round 2", () => {
@@ -420,10 +420,10 @@ describe("round 2", () => {
     openTv(`/tv?board=${n}`);
     await screen.findByTestId("tv-board");
     expect(stage()).toHaveTextContent(text);
-    expect(loneDashes(stage())).toEqual([]);
+    expect(bigSentences(stage())).toEqual([]);
   });
 
-  it("the combined view shows since text, the 90+ date and no lone dash with a short history", async () => {
+  it("the combined view shows since text, the 90+ date and no sentence in a big number with a short history", async () => {
     serveTv(shortHistoryTv);
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
@@ -431,7 +431,7 @@ describe("round 2", () => {
     expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
     expect(within(all).getByRole("region", { name: "좌석 정리" })).toHaveTextContent("기록 시작 12-16 · 01-01 부터 보입니다");
     expect(within(all).getByRole("region", { name: "개인별 현황" })).toHaveTextContent("03-16");
-    expect(loneDashes(stage())).toEqual([]);
+    expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 22)).toEqual([]);
   });
 
@@ -498,6 +498,76 @@ describe("round 2", () => {
     openTv("/tv?board=5");
     await screen.findByTestId("tv-board");
     expect(stage()).not.toHaveTextContent("맡은 프로젝트");
+  });
+});
+
+function emptyReclaimTv() {
+  const tv = shortHistoryTv();
+  return { ...tv, reclaim_total: { target: null, reclaimed: null, new: null, remaining: null, rate: null } };
+}
+
+function kpiTile(label: string) {
+  const tile = screen.getByText(label, { selector: "div" }).parentElement;
+  if (!tile) throw new Error(`no tile for ${label}`);
+  return tile;
+}
+
+describe("round 3 null number cells", () => {
+  it("board 6 shows a big dash, the since caption, and no sparkline when reclaim_total is null", async () => {
+    serveTv(emptyReclaimTv);
+    openTv("/tv?board=6");
+    await screen.findByTestId("tv-board");
+    for (const label of ["회수 대상", "회수", "남은 대상", "회수율"]) {
+      const tile = kpiTile(label);
+      const big = tile.children[1] as HTMLElement;
+      expect(big.textContent).toBe("-");
+      expect(big.style.fontSize).toBe("96px");
+      expect(tile.children[2]).toHaveTextContent(/^01-15 부터 보입니다$/);
+      expect(tile.querySelector("svg")).toBeNull();
+    }
+    expect(stage()).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
+    expect(bigSentences(stage())).toEqual([]);
+    expect(smallFonts(stage(), 28)).toEqual([]);
+  });
+
+  it("board 6 keeps the sparkline and captions once reclaim has values", async () => {
+    serveTv();
+    openTv("/tv?board=6");
+    await screen.findByTestId("tv-board");
+    expect(kpiTile("회수율").querySelector("svg")).not.toBeNull();
+    expect(kpiTile("회수 대상")).toHaveTextContent("직전 30일 미사용");
+  });
+
+  it("the combined view shows big dashes with the since caption when reclaim_total is null", async () => {
+    serveTv(emptyReclaimTv);
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    const reclaim = within(all).getByRole("region", { name: "회수 목록" });
+    const bigs = Array.from(reclaim.querySelectorAll("span")).filter((span) => sizeOf(span) === 60);
+    expect(bigs.map((span) => span.textContent)).toEqual(["-", "-", "-"]);
+    expect(within(reclaim).getAllByText("01-15 부터 보입니다")).toHaveLength(3);
+    expect(reclaim).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
+    expect(bigSentences(stage())).toEqual([]);
+    expect(smallFonts(stage(), 22)).toEqual([]);
+  });
+
+  it.each([
+    [4, "새로 안 산 좌석"],
+  ])("board %i null cell %s shows a big dash with the since caption", async (n, label) => {
+    serveTv(emptyReclaimTv);
+    openTv(`/tv?board=${n}`);
+    await screen.findByTestId("tv-board");
+    const tile = kpiTile(label);
+    expect(tile.children[1].textContent).toBe("-");
+    expect(tile.children[2]).toHaveTextContent(/^01-15 부터 보입니다$/);
+  });
+
+  it.each([1, 3, 4, 6])("board %i puts no sentence in a big number font with a short history", async (n) => {
+    serveTv(emptyReclaimTv);
+    openTv(`/tv?board=${n}`);
+    await screen.findByTestId("tv-board");
+    expect(bigSentences(stage())).toEqual([]);
+    expect(smallFonts(stage(), 28)).toEqual([]);
   });
 });
 
