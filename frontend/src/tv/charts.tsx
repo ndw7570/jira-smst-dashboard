@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { C, fmt, growX, growY, useMotion, type Scale } from "./theme";
 
 export interface Segment {
@@ -157,16 +157,39 @@ export function Area({
 
 export function Spark({ values, color }: { values: number[]; color: string }) {
   const W = 160;
-  const H = 56;
+  const H = 40;
   if (values.length < 2) return null;
   const max = Math.max(...values);
   const min = Math.min(...values);
-  const points = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 4 - ((v - min) / (max - min || 1)) * (H - 10)}`).join(" ");
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * W},${H - 4 - ((v - min) / (max - min || 1)) * (H - 8)}`).join(" ");
   return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      <polyline points={points} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" opacity={0.9} />
+    <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ display: "block" }}>
+      <polyline points={points} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity={0.9} />
     </svg>
   );
+}
+
+export const SPARK_MIN_WIDTH = 120;
+export const SPARK_GAP = 16;
+
+export function sparkFits(rowWidth: number, deltaWidth: number) {
+  if (rowWidth <= 0) return true;
+  return rowWidth - deltaWidth - SPARK_GAP >= SPARK_MIN_WIDTH;
+}
+
+function useSparkFits(rowRef: { current: HTMLDivElement | null }, deltaRef: { current: HTMLDivElement | null }) {
+  const [fits, setFits] = useState(true);
+  useEffect(() => {
+    const row = rowRef.current;
+    const delta = deltaRef.current;
+    if (!row || !delta || typeof ResizeObserver === "undefined") return;
+    const measure = () => setFits(sparkFits(row.clientWidth, delta.offsetWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [rowRef, deltaRef]);
+  return fits;
 }
 
 export interface BarRow {
@@ -292,6 +315,9 @@ export function Card({ title, note, children, style }: { title?: ReactNode; note
 }
 
 export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; value: string; unit?: string; delta?: ReactNode; spark?: ReactNode }) {
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const deltaRef = useRef<HTMLDivElement | null>(null);
+  const sparkFitsRow = useSparkFits(rowRef, deltaRef);
   return (
     <div
       style={{
@@ -312,8 +338,20 @@ export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; va
         {value}
         {unit ? <small style={{ fontSize: 32, fontWeight: 500, color: C.ink3, marginLeft: 6 }}>{unit}</small> : null}
       </div>
-      {delta !== undefined ? <div style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>{delta}</div> : null}
-      {spark ? <div style={{ position: "absolute", right: 24, top: 20 }}>{spark}</div> : null}
+      {delta !== undefined || spark ? (
+        <div ref={rowRef} data-kpi-row style={{ display: "flex", alignItems: "center", gap: SPARK_GAP, minWidth: 0, height: 40 }}>
+          {delta !== undefined ? (
+            <div ref={deltaRef} style={{ flex: "none", fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+              {delta}
+            </div>
+          ) : null}
+          {spark && sparkFitsRow ? (
+            <div data-kpi-spark style={{ flex: 1, minWidth: 0 }}>
+              {spark}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
