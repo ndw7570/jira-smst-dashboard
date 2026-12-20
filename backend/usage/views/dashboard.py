@@ -38,4 +38,4 @@ class DashboardView(APIView):
             period = parse_period(request.query_params, kst_day(now), settings.DASHBOARD_MAX_DAYS)
         except PeriodError as error:
             raise InvalidPeriod(str(error)) from error
-        return success_response(summary.summarize(period, now))
+        return success_response({**summary.summarize(period, now), "tv_enabled": settings.TV_ENABLED})

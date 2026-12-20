@@ -57,4 +57,5 @@ DashboardResponse = inline_serializer("UsageDashboard", {
         "jira": serializers.CharField(),
         "smartsheet": serializers.CharField(),
     }),
+    "tv_enabled": serializers.BooleanField(),
 })

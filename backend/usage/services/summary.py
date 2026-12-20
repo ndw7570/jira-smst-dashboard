@@ -7,12 +7,16 @@ from usage.services import reclaim, status
 from usage.services.period import Period
 from usage.services.persons import build_persons
 from usage.services.risk import risk_rows
-from usage.services.tool_summary import summarize_tool
+from usage.services.tool_summary import ToolFacts, summarize_tool
 
 TOOLS = {"jira": ("J", CollectRun.Tool.JIRA), "smartsheet": ("S", CollectRun.Tool.SMARTSHEET)}
 
 
 def summarize(p: Period, now: datetime) -> dict:
+    return summarize_with_facts(p, now)[0]
+
+
+def summarize_with_facts(p: Period, now: datetime) -> tuple[dict, dict[str, ToolFacts | None]]:
     states = {}
     tools = {}
     facts = {}
@@ -35,4 +39,4 @@ def summarize(p: Period, now: datetime) -> dict:
         "risk": None if tools["smartsheet"] is None else risk_rows(),
         **states,
         "site": status.site_labels(),
-    }
+    }, facts

@@ -1,0 +1,347 @@
+from collections import Counter
+from datetime import date, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.conf import settings
+
+from usage.models import AccountDay, AccountEvent, Activity
+from usage.services import accounts, reclaim, summary
+from usage.services.api_time import kst_day
+from usage.services.period import Period
+from usage.services.tool_summary import ToolFacts, per_person, summarize_tool
+
+TV_DAYS = 30
+MONTHS = 6
+TOP_SIZE = 5
+LIST_SIZE = 5
+PERSON_ROWS = 7
+REVIEW_AFTER = 90
+KINDS = ("added", "changed", "removed")
+TOOLS = ("jira", "smartsheet")
+STATE_FIELDS = ("at", "error", "stale")
+RECLAIM_FIELDS = ("target", "reclaimed", "new", "remaining", "note")
+SEAT_FIELDS = ("seats", "unused", "freed", "reused", "freed_total")
+IDLE_BINS = (("1-30", 30), ("31-60", 60), ("61-90", 90))
+MASK_KOREAN = "○○"
+MASK_OTHER = "***"
+
+
+def mask(name: str | None) -> str:
+    text = (name or "").strip()
+    if not text:
+        return MASK_KOREAN
+    first = text[0]
+    korean = "가" <= first <= "힣" or "ㄱ" <= first <= "ㆎ"
+    return first + (MASK_KOREAN if korean else MASK_OTHER)
+
+
+def percent(part: int | None, whole: int | None) -> int | None:
+    if part is None or not whole:
+        return None
+    return int((Decimal(part) * 100 / Decimal(whole)).quantize(Decimal("1"), ROUND_HALF_UP))
+
+
+def tv_period(today: date) -> Period:
+    return Period(today - timedelta(days=TV_DAYS - 1), today, today)
+
+
+def account_items(facts: ToolFacts) -> int:
+    return len(set().union(*(facts.items_by_key.get(key, set()) for key in facts.used_keys)))
+
+
+def headline(result: dict) -> dict:
+    return {
+        "accounts": result["accounts"],
+        "used": result["used"],
+        "unused": result["unused"],
+        "items": result["items"],
+        "per_person": result["per_person"],
+        "used_rate": percent(result["used"], result["accounts"]),
+    }
+
+
+def total_headline(parts: list[tuple[dict, ToolFacts]]) -> dict | None:
+    if not parts:
+        return None
+    accounts_sum = sum(result["accounts"] for result, _ in parts)
+    used = sum(result["used"] for result, _ in parts)
+    return {
+        "accounts": accounts_sum,
+        "used": used,
+        "unused": accounts_sum - used,
+        "items": sum(result["items"] for result, _ in parts),
+        "per_person": per_person(sum(account_items(facts) for _, facts in parts), used),
+        "used_rate": percent(used, accounts_sum),
+    }
+
+
+def month_ends(today: date) -> list[tuple[date, date]]:
+    ends = []
+    this_month = first = today.replace(day=1)
+    for _ in range(MONTHS):
+        end = today if first == this_month else next_month(first) - timedelta(days=1)
+        ends.append((first, end))
+        first = (first - timedelta(days=1)).replace(day=1)
+    return list(reversed(ends))
+
+
+def next_month(first: date) -> date:
+    return (first + timedelta(days=32)).replace(day=1)
+
+
+def month_list(tool: str, first: date, end: date, today: date) -> frozenset[str] | None:
+    if end == today:
+        return frozenset(accounts.account_list(tool))
+    day = (
+        AccountDay.objects.filter(tool=tool, day__gte=first, day__lte=end)
+        .order_by("-day").values_list("day", flat=True).first()
+    )
+    if day is None:
+        return None
+    return frozenset(AccountDay.objects.filter(tool=tool, day=day).values_list("user_key", flat=True))
+
+
+def month_series(tool: str, today: date) -> dict:
+    seats, unused, reclaimed = [], [], []
+    for first, end in month_ends(today):
+        month = f"{first:%Y-%m}"
+        keys = month_list(tool, first, end, today)
+        if keys is None:
+            seats.append({"month": month, "value": None})
+            unused.append({"month": month, "value": None})
+        else:
+            active = set(
+                Activity.objects.filter(
+                    tool=tool, user_key__in=keys, day__gte=end - timedelta(days=TV_DAYS - 1), day__lte=end,
+                ).values_list("user_key", flat=True).distinct()
+            )
+            seats.append({"month": month, "value": len(keys)})
+            unused.append({"month": month, "value": len(keys - active)})
+        removed = AccountEvent.objects.filter(
+            tool=tool, kind=AccountEvent.Kind.REMOVED, day__gte=first, day__lte=end,
+        ).count()
+        reclaimed.append({"month": month, "value": removed})
+    return {"seat_months": seats, "unused_months": unused, "reclaimed_months": reclaimed}
+
+
+def tool_reclaim_view(block: dict) -> dict:
+    view = {field: block[field] for field in RECLAIM_FIELDS}
+    view["rate"] = percent(block["reclaimed"], block["target"])
+    return view
+
+
+def tool_view(tool: str, result: dict, prev: dict, p: Period) -> dict:
+    return {
+        **headline(result),
+        "accounts_note": result["accounts_note"],
+        "prev": headline(prev),
+        "daily": result["daily"],
+        "top": [{"id": t["id"], "name": t["name"], "value": t["value"]} for t in result["top"][:TOP_SIZE]],
+        **month_series(tool, p.today),
+        "reclaim": tool_reclaim_view(result["reclaim"]),
+    }
+
+
+def event_counts(events: list[tuple]) -> dict:
+    counts = Counter(kind for _, _, kind in events)
+    return {kind: counts.get(kind, 0) for kind in KINDS}
+
+
+def events_view(p: Period) -> dict:
+    rows = list(
+        AccountEvent.objects.filter(day__gte=p.start, day__lte=p.end).values_list("day", "tool", "kind")
+    )
+    prev_rows = list(
+        AccountEvent.objects.filter(day__gte=p.prev_start, day__lte=p.prev_end).values_list("day", "tool", "kind")
+    )
+    by_day = {
+        p.start + timedelta(days=n): {"day": (p.start + timedelta(days=n)).isoformat(), **dict.fromkeys(KINDS, 0)}
+        for n in range(p.days)
+    }
+    for day, _, kind in rows:
+        by_day[day][kind] += 1
+    recent = list(
+        AccountEvent.objects.filter(day__gte=p.start, day__lte=p.end).order_by("-day", "-id")[:LIST_SIZE]
+    )
+    names = {}
+    for tool in TOOLS:
+        keys = {event.user_key for event in recent if event.tool == tool}
+        if keys:
+            names[tool] = reclaim.people(tool, keys)
+    return {
+        "totals": event_counts(rows),
+        "by_tool": {tool: event_counts([r for r in rows if r[1] == tool]) for tool in TOOLS},
+        "prev": event_counts(prev_rows),
+        "daily": list(by_day.values()),
+        "recent": [
+            {
+                "day": event.day.isoformat(),
+                "tool": event.tool,
+                "kind": event.kind,
+                "name": mask(names[event.tool].get(event.user_key, (event.user_key, ""))[0]),
+                "reason": event.reason,
+            }
+            for event in recent
+        ],
+    }
+
+
+def reclaimed_list_view(tools: dict) -> list[dict]:
+    entries = [
+        {"day": entry["day"], "tool": tool, "name": mask(entry["name"]), "reason": entry["reason"]}
+        for tool in TOOLS
+        if tools[tool] is not None
+        for entry in tools[tool]["reclaim"]["reclaimed_list"]
+    ]
+    dated = sorted((e for e in entries if e["day"]), key=lambda e: e["day"], reverse=True)
+    return (dated + [e for e in entries if not e["day"]])[:LIST_SIZE]
+
+
+def person_cell(cell: dict | None) -> dict | None:
+    if cell is None:
+        return None
+    return {"used": cell["used"], "last": cell["last"], "count": cell["count"], "units": cell["units"]}
+
+
+def idle_bin(last: str | None, today: date) -> str:
+    if last is None:
+        return "none"
+    days = (today - date.fromisoformat(last)).days
+    for label, upper in IDLE_BINS:
+        if days <= upper:
+            return label
+    return f"{REVIEW_AFTER}+"
+
+
+def persons_view(persons: list[dict], today: date) -> dict:
+    cells = [[row[c] for c in ("j", "s") if row[c] is not None] for row in persons]
+    used_flags = [any(cell["used"] for cell in row_cells) for row_cells in cells]
+    bins = dict.fromkeys([label for label, _ in IDLE_BINS] + [f"{REVIEW_AFTER}+", "none"], 0)
+    for row_cells, used in zip(cells, used_flags):
+        if used:
+            continue
+        lasts = [cell["last"] for cell in row_cells if cell["last"]]
+        bins[idle_bin(max(lasts) if lasts else None, today)] += 1
+    used = sum(used_flags)
+    return {
+        "used": used,
+        "unused": len(persons) - used,
+        "review": bins[f"{REVIEW_AFTER}+"],
+        "used_rate": percent(used, len(persons)),
+        "idle_bins": bins,
+        "rows": [
+            {"name": mask(row["name"]), "j": person_cell(row["j"]), "s": person_cell(row["s"])}
+            for row in persons[:PERSON_ROWS]
+        ],
+    }
+
+
+def tool_seats(tool: str, result: dict) -> dict:
+    block = result["reclaim"]
+    freed, new = block["reclaimed"], block["new"]
+    return {
+        "seats": result["accounts"],
+        "unused": result["unused"],
+        "freed": freed,
+        "reused": None if freed is None or new is None else min(freed, new),
+        "freed_total": AccountEvent.objects.filter(tool=tool, kind=AccountEvent.Kind.REMOVED).count(),
+    }
+
+
+def sum_or_none(values: list[int | None]) -> int | None:
+    if not values or any(value is None for value in values):
+        return None
+    return sum(values)
+
+
+def seats_view(tools: dict) -> dict:
+    per_tool = {tool: tool_seats(tool, tools[tool]) if tools[tool] is not None else None for tool in TOOLS}
+    present = [seats for seats in per_tool.values() if seats is not None]
+    return {**per_tool, "total": {f: sum_or_none([s[f] for s in present]) for f in SEAT_FIELDS} if present else None}
+
+
+def prices() -> dict[str, int] | None:
+    found = {"jira": settings.TV_SEAT_PRICE_JIRA, "smartsheet": settings.TV_SEAT_PRICE_SMARTSHEET}
+    if not settings.TV_SHOW_MONEY or any(price is None for price in found.values()):
+        return None
+    return found
+
+
+def priced(per_tool: dict, field: str, price: dict[str, int]) -> int | None:
+    return sum_or_none([
+        None if seats[field] is None else seats[field] * price[tool]
+        for tool, seats in per_tool.items() if seats is not None
+    ])
+
+
+def money_view(seats: dict, tools: dict) -> dict | None:
+    price = prices()
+    per_tool = {tool: seats[tool] for tool in TOOLS}
+    if price is None or all(value is None for value in per_tool.values()):
+        return None
+    seat_cost = priced(per_tool, "seats", price)
+    leaking = priced(per_tool, "unused", price)
+    saved = priced(per_tool, "freed", price)
+    not_bought = priced(per_tool, "reused", price)
+    saved_total = priced(per_tool, "freed_total", price)
+    steps = [seat_cost, leaking, saved, not_bought]
+    months = [
+        {
+            "month": point["month"],
+            "value": sum_or_none([
+                None if tools[tool]["seat_months"][i]["value"] is None
+                else tools[tool]["seat_months"][i]["value"] * price[tool]
+                for tool in TOOLS if tools[tool] is not None
+            ]),
+        }
+        for i, point in enumerate(next(tools[t] for t in TOOLS if tools[t] is not None)["seat_months"])
+    ]
+    return {
+        "seat_cost": seat_cost,
+        "leaking": leaking,
+        "saved": saved,
+        "not_bought": not_bought,
+        "saved_total": saved_total,
+        "annual": None if saved_total is None else saved_total * 12,
+        "waterfall_end": None if None in steps else seat_cost - leaking + saved + not_bought,
+        "months": months,
+    }
+
+
+def reclaim_total_view(total: dict) -> dict:
+    return {**total, "rate": percent(total["reclaimed"], total["target"])}
+
+
+def build(now: datetime) -> dict:
+    p = tv_period(kst_day(now))
+    prev_period = Period(p.prev_start, p.prev_end, p.today)
+    result, facts = summary.summarize_with_facts(p, now)
+    tools = {}
+    parts, prev_parts = [], []
+    for tool in TOOLS:
+        if result["tools"][tool] is None:
+            tools[tool] = None
+            continue
+        prev_result, prev_facts = summarize_tool(tool, prev_period)
+        tools[tool] = tool_view(tool, result["tools"][tool], prev_result, p)
+        parts.append((result["tools"][tool], facts[tool]))
+        prev_parts.append((prev_result, prev_facts))
+    total = total_headline(parts)
+    if total is not None:
+        total["prev"] = total_headline(prev_parts)
+    seats = seats_view(result["tools"])
+    return {
+        "today": result["today"],
+        "period": result["period"],
+        "prev": result["prev"],
+        "tools": tools,
+        "total": total,
+        "events": events_view(p),
+        "persons": persons_view(result["persons"], p.today),
+        "reclaim_total": reclaim_total_view(result["reclaim_total"]),
+        "reclaimed_list": reclaimed_list_view(result["tools"]),
+        "seats": seats,
+        "money": money_view(seats, tools),
+        "J": {field: result["J"][field] for field in STATE_FIELDS},
+        "S": {field: result["S"][field] for field in STATE_FIELDS},
+    }

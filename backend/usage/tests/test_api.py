@@ -76,6 +76,7 @@ class DashboardShapeTest(ApiCase):
         results = self.results(DASHBOARD)
         self.assertEqual(set(results), {
             "today", "period", "prev", "max_days", "tools", "reclaim_total", "persons", "risk", "J", "S", "site",
+            "tv_enabled",
         })
         for tool in ("J", "S"):
             self.assertEqual(set(results[tool]), {"at", "error", "stale", "last_run", "fill_error"})

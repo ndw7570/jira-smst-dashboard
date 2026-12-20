@@ -72,6 +72,7 @@ PRIVATE_IP = re.compile(
 AWS_ACCOUNT_ID = re.compile(r"(?<!\d)\d{12}(?!\d)")
 LONG_NUMERIC_ID = re.compile(r"(?<!\d)\d{15,17}(?!\d)")
 UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+RFC1918_BLOCKS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 SCANNED_SUFFIXES = {".py", ".example", ".txt", ".toml", ".cfg", ".ini", ".yml", ".yaml", ".json", ".md", ""}
 
 
@@ -91,6 +92,8 @@ class NoInternalValuesInRepoTest(SimpleTestCase):
         found = []
         for path in tracked_files():
             text = path.read_text(encoding="utf-8", errors="ignore")
+            for block in RFC1918_BLOCKS:
+                text = text.replace(block, "")
             for pattern in (PRIVATE_IP, AWS_ACCOUNT_ID, LONG_NUMERIC_ID, UUID):
                 if pattern.search(text):
                     found.append(f"{path.relative_to(ROOT)}: {pattern.pattern[:20]}")

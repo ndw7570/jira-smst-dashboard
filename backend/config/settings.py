@@ -1,3 +1,4 @@
+import ipaddress
 from pathlib import Path
 import environ
 from datetime import timedelta
@@ -19,6 +20,19 @@ def positive_int_env(name, default):
     if value < 1:
         raise ImproperlyConfigured(f"{name} 은 1 이상의 정수")
     return value
+
+
+def optional_positive_int_env(name):
+    text = env.str(name, default="").strip()
+    return positive_int_env(name, None) if text else None
+
+
+def networks_env(name, default):
+    text = env.str(name, default="").strip() or default
+    try:
+        return tuple(str(ipaddress.ip_network(part.strip())) for part in text.split(",") if part.strip())
+    except ValueError as error:
+        raise ImproperlyConfigured(f"{name} 은 쉼표로 나눈 CIDR 목록: {error}") from None
 
 
 if env.bool("DJANGO_READ_DOT_ENV", default=True):
@@ -73,6 +87,11 @@ COLLECT_INTERVAL_SEC = env("COLLECT_INTERVAL_SEC", default="20")
 COLLECT_DAILY_AT = env("COLLECT_DAILY_AT", default="03:00")
 ACTIVITY_BACKFILL_DAYS = positive_int_env("ACTIVITY_BACKFILL_DAYS", 30)
 DASHBOARD_MAX_DAYS = positive_int_env("DASHBOARD_MAX_DAYS", 365)
+TV_ENABLED = env.bool("TV_ENABLED", default=True)
+TV_ALLOWED_NETS = networks_env("TV_ALLOWED_NETS", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8")
+TV_SHOW_MONEY = env.bool("TV_SHOW_MONEY", default=False)
+TV_SEAT_PRICE_JIRA = optional_positive_int_env("TV_SEAT_PRICE_JIRA")
+TV_SEAT_PRICE_SMARTSHEET = optional_positive_int_env("TV_SEAT_PRICE_SMARTSHEET")
 SYSTEM_ADMIN_WRITABLE_PATHS = ["/api/usage/collect/full/"]
 
 NO_PAGE_MAX_ROWS = env.int("NO_PAGE_MAX_ROWS", default=1000)
