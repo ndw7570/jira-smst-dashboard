@@ -197,7 +197,7 @@ docker compose up -d --build
 2. **(아직 v0.0.4 컨테이너에서) 수집 멈추기 · 마이그레이션 역방향.** 수집이 돌면 그사이 `changed` 줄을 넣다가 옛 제약에 걸리므로 `collector` 를 먼저 멈춘다(3단계 `up -d --build` 가 다시 띄운다).
 
    ```sh
-   sudo docker compose stop collector
+   docker compose stop collector
    docker compose exec web python manage.py migrate usage 0003
    ```
 
