@@ -669,7 +669,7 @@ describe("design v0.0.2 layout", () => {
     expect(columns.map((column) => (column.querySelector("i") as HTMLElement).style.background)).toEqual(
       [C.heat1, C.heat2, C.heat3, C.heat5, C.other].map(cssColor),
     );
-    expect(persons).toHaveTextContent("90+ 는 03-16 부터");
+    expect(persons).toHaveTextContent("90일+ 는 03-16 부터");
     expect(persons).not.toHaveTextContent("03-16 1~30");
   });
 });

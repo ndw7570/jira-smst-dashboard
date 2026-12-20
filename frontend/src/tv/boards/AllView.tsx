@@ -297,7 +297,7 @@ function Persons({ tv }: { tv: Tv }) {
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <VBars values={values} labels={BIN_LABEL} colors={BIN_COLOR} font={22} />
       </div>
-      {review ? <div style={LAB}>90+ 는 {mmdd(review.since)} 부터</div> : null}
+      {review ? <div style={LAB}>90일+ 는 {mmdd(review.since)} 부터</div> : null}
     </Cell>
   );
 }
