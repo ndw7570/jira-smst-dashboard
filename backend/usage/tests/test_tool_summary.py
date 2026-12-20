@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -9,7 +10,7 @@ from usage.models import (
 )
 from usage.services.api_time import KST
 from usage.services.period import Period
-from usage.services.tool_summary import summarize_tool
+from usage.services.tool_summary import per_person, summarize_tool
 from usage.tests.factories import (
     make_account_days, make_activity, make_jira_user, make_project, make_row, make_run, make_ss_user, make_workspace,
 )
@@ -231,6 +232,22 @@ class JiraTableTests(TestCase):
         make_activity("jira", "A", date(2026, 12, 14), 3, ALPHA)
         result, _ = summarize_tool("jira", LAST_7)
         self.assertEqual(result["per_person"], 2)
+
+    def test_account_items_excludes_outsider_only_items(self):
+        result, _ = summarize_tool("jira", LAST_7)
+        self.assertEqual(result["items"], 2)
+        self.assertEqual(result["account_items"], 2)
+        make_activity("jira", "E", date(2026, 12, 14), 3, ALPHA)
+        result, _ = summarize_tool("jira", LAST_7)
+        self.assertEqual(result["items"], 3)
+        self.assertEqual(result["account_items"], 2)
+        self.assertEqual(result["per_person"], per_person(result["account_items"], result["used"]))
+
+    def test_per_person_is_half_up_of_account_items_over_used(self):
+        make_activity("jira", "A", date(2026, 12, 14), 3, ALPHA)
+        result, _ = summarize_tool("jira", LAST_7)
+        expected = int((Decimal(result["account_items"]) / Decimal(result["used"])).quantize(Decimal("1"), ROUND_HALF_UP))
+        self.assertEqual(result["per_person"], expected)
 
 
 @override_settings(ACTIVITY_BACKFILL_DAYS=30)

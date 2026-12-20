@@ -90,8 +90,8 @@ describe("overview #23 number cards", () => {
 const BIG = (period: Period) =>
   buildDashboard(period, {
     tools: {
-      jira: jiraTool(period, { accounts: 115, used: 77, unused: 38, items: 4122, per_person: 54 }),
-      smartsheet: smartsheetTool(period, { accounts: 45, used: 15, unused: 30, items: 2442, per_person: 163 }),
+      jira: jiraTool(period, { accounts: 115, used: 77, unused: 38, items: 4122, account_items: 4120, per_person: 54 }),
+      smartsheet: smartsheetTool(period, { accounts: 45, used: 15, unused: 30, items: 2442, account_items: 2440, per_person: 163 }),
     },
   });
 
@@ -136,6 +136,28 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     expect(within(card).getByText("54건")).not.toHaveClass("font-extrabold");
     expect(partWidth(card, "smartsheet")).toBe("100%");
     expect(partWidth(card, "jira")).toBe(`${(54 / 163) * 100}%`);
+  });
+
+  it("totals per-person from account items over used, not from items", async () => {
+    open(BIG);
+    const card = await region("1인당 활동");
+    expect(card).toHaveTextContent(`${Math.floor(((4120 + 2440) * 2 + 92) / 184)}건`);
+    expect(card.querySelector(".text-3xl")).toHaveTextContent("71건");
+  });
+
+  it("bolds neither per-person value when both are equal", async () => {
+    open((period) =>
+      buildDashboard(period, {
+        tools: {
+          jira: jiraTool(period, { used: 10, account_items: 100, per_person: 10 }),
+          smartsheet: smartsheetTool(period, { used: 5, account_items: 50, per_person: 10 }),
+        },
+      }),
+    );
+    const card = await region("1인당 활동");
+    const values = within(card).getAllByText("10건");
+    expect(values).toHaveLength(2);
+    values.forEach((value) => expect(value).not.toHaveClass("font-extrabold"));
   });
 
   it("shows per-tool deltas in a tooltip when the strip is hovered or focused", async () => {

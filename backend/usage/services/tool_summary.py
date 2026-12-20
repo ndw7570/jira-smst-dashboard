@@ -234,6 +234,7 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         "unused": len(account_keys) - len(used_keys),
         "outsiders": len(items_by_key.keys() - account_keys),
         "items": len(item_unit),
+        "account_items": len(account_items),
         "per_person": per_person(len(account_items), len(used_keys)),
         "levels": levels,
         "tree": tree,

@@ -29,6 +29,7 @@ export function jiraTool(period: Period, overrides: Partial<Tool> = {}): Tool {
     unused: 4,
     outsiders: 1,
     items: 40,
+    account_items: 38,
     per_person: 5,
     levels: [
       { key: "space", total: 6, active: 4 },
@@ -95,6 +96,7 @@ export function smartsheetTool(period: Period, overrides: Partial<Tool> = {}): T
     unused: 4,
     outsiders: 0,
     items: 60,
+    account_items: 60,
     per_person: 10,
     levels: [
       { key: "workspace", total: 3, active: 2 },

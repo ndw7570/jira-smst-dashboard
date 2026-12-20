@@ -1,6 +1,7 @@
 import json
 import re
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
@@ -175,6 +176,22 @@ class TvNumbersTest(TvCase):
                                                                "used_rate"})
         self.assertEqual(tv["total"]["items"], board["tools"]["jira"]["items"] + board["tools"]["smartsheet"]["items"])
         self.assertEqual(tv["J"], {k: board["J"][k] for k in ("at", "error", "stale")})
+
+    def test_total_per_person_uses_account_items_over_used(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        tv = self.tv_results()
+        board = self.results(DASHBOARD)
+        tools = board["tools"].values()
+        items = sum(tool["account_items"] for tool in tools)
+        used = sum(tool["used"] for tool in tools)
+        self.assertEqual(tv["total"]["per_person"], int((Decimal(items) / Decimal(used)).quantize(Decimal("1"), ROUND_HALF_UP)))
+        for tool in tools:
+            self.assertEqual(
+                tool["per_person"],
+                int((Decimal(tool["account_items"]) / Decimal(tool["used"])).quantize(Decimal("1"), ROUND_HALF_UP)),
+            )
 
     def test_events_one_of_each_kind(self):
         succeed(JIRA, SMARTSHEET)

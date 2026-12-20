@@ -198,7 +198,9 @@ export function RatePair({ tools }: { tools: Tools }) {
 export function PerPersonBars({ tools }: { tools: Tools }) {
   const value = (tool: ToolKey) => tools[tool]?.per_person ?? null;
   const top = Math.max(0, ...TOOL_KEYS.map((tool) => value(tool) ?? 0));
-  const winner = TOOL_KEYS.find((tool) => value(tool) !== null && value(tool) === top) ?? null;
+  const present = TOOL_KEYS.map(value).filter((part): part is number => part !== null);
+  const tied = present.length > 1 && present.every((part) => part === present[0]);
+  const winner = tied ? null : (TOOL_KEYS.find((tool) => value(tool) !== null && value(tool) === top) ?? null);
   return (
     <div className={cx("grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1 text-xs", MUTED)}>
       {TOOL_KEYS.map((tool) => {

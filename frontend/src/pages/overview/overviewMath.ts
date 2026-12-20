@@ -25,13 +25,14 @@ export function totalsOf(tools: Tools): Totals {
   const accounts = sum((tool) => tool.accounts);
   const used = sum((tool) => tool.used);
   const items = sum((tool) => tool.items);
+  const accountItems = sum((tool) => tool.account_items);
   return {
     accounts,
     used,
     unused: sum((tool) => tool.unused),
     items,
     rate: pctHalfUp(used, accounts),
-    perPerson: divHalfUp(items, used),
+    perPerson: divHalfUp(accountItems, used),
   };
 }
 

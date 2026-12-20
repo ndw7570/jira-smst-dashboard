@@ -95,6 +95,7 @@ export interface Tool {
   unused: number;
   outsiders: number;
   items: number;
+  account_items: number;
   per_person: number;
   levels: Level[];
   tree: TreeNode[];
