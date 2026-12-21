@@ -138,23 +138,6 @@ export interface ReclaimTotal {
   remaining: number | null;
 }
 
-export interface DashboardTotal {
-  accounts: number;
-  used: number;
-  unused: number;
-  items: number;
-  account_items: number;
-  per_person: number;
-}
-
-export type IdleBinKey = "d1_30" | "d31_60" | "d61_90" | "d91" | "before";
-
-export interface IdleBin {
-  key: IdleBinKey;
-  label: string;
-  value: number;
-}
-
 export interface Dashboard {
   today: string;
   period: { from: string; to: string; days: number };
@@ -162,8 +145,6 @@ export interface Dashboard {
   max_days: number;
   tools: { jira: Tool | null; smartsheet: Tool | null };
   reclaim_total: ReclaimTotal;
-  total: DashboardTotal | null;
-  idle_bins: IdleBin[];
   persons: Person[];
   risk: Risk[] | null;
   J: ToolStatus;

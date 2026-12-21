@@ -27,10 +27,6 @@ TOTAL_FIELDS = ("target", "reclaimed", "new", "remaining")
 TV_FIELDS = ("accounts", "used", "unused", "items", "per_person", "daily")
 TV_RECLAIM_FIELDS = ("target", "reclaimed", "new", "remaining", "note")
 MASKED = re.compile(r"^([가-힣]○○|[A-Z]{2}\*\*\*|[A-Z]\*\*\*|이름 없음)$")
-UNCASED_MASK = "○○"
-SUM_FIELDS = ("accounts", "used", "unused", "items", "account_items")
-BIN_KEYS = ["d1_30", "d31_60", "d61_90", "d91", "before"]
-BIN_LABELS = ["1~30일", "31~60일", "61~90일", "90일+", "기록 전"]
 COMPARE_NOTE = re.compile(r"^(\d{2})-(\d{2}) 목록과 비교$")
 TV_DAYS = 30
 SHOWN_FAILURES = 20
@@ -217,57 +213,6 @@ def check_total(report: Report, where: str, board: dict) -> None:
                       f"reclaim_total.{name}={board['reclaim_total'][name]} 기대={expected}")
 
 
-def check_sum_total(report: Report, where: str, board: dict) -> None:
-    present = [board["tools"][tool] for tool in TOOLS if board["tools"][tool] is not None]
-    total = board["total"]
-    report.expect("I1", (total is None) == (not present), where, f"total null={total is None} 도구 수={len(present)}")
-    if total is None or not present:
-        return
-    for name in SUM_FIELDS:
-        expected = sum(block[name] for block in present)
-        report.expect("I1" if name in ("accounts", "used", "unused") else "I2", total[name] == expected, where,
-                      f"total.{name}={total[name]} 도구 합={expected}")
-    report.expect("I1", total["accounts"] == total["used"] + total["unused"], where,
-                  f"total accounts={total['accounts']} used={total['used']} unused={total['unused']}")
-    expected = half_up(sum(b["account_items"] for b in present), sum(b["used"] for b in present))
-    report.expect("I2", total["per_person"] == expected, where, f"total.per_person={total['per_person']} 기대={expected}")
-
-
-def hand_bin(last: str | None, today: date, history: str | None) -> str:
-    if last is None or (history is not None and last < history):
-        return "before"
-    days = (today - date.fromisoformat(last)).days
-    if days <= 30:
-        return "d1_30"
-    if days <= 60:
-        return "d31_60"
-    if days <= 90:
-        return "d61_90"
-    return "d91"
-
-
-def check_idle_bins(report: Report, where: str, board: dict, p: Period) -> None:
-    bins = board["idle_bins"]
-    report.expect("I9", [b["key"] for b in bins] == BIN_KEYS and [b["label"] for b in bins] == BIN_LABELS, where,
-                  f"idle_bins 칸 수={len(bins)}")
-    histories = [board["tools"][t]["history_from"] for t in TOOLS
-                 if board["tools"][t] is not None and board["tools"][t]["history_from"]]
-    history = min(histories) if histories else None
-    expected = dict.fromkeys(BIN_KEYS, 0)
-    idle = 0
-    for person in board["persons"]:
-        cells = [person[c] for c in CELLS.values() if person[c] is not None]
-        if any(cell["used"] is True for cell in cells):
-            continue
-        idle += 1
-        lasts = [cell["last"] for cell in cells if cell["last"]]
-        expected[hand_bin(max(lasts) if lasts else None, p.today, history)] += 1
-    got = {b["key"]: b["value"] for b in bins}
-    report.expect("I9", sum(got.values()) == idle, where, f"idle_bins 합={sum(got.values())} 미사용 사람={idle}")
-    report.expect("I9", got == expected, where, f"idle_bins={[got.get(k) for k in BIN_KEYS]} "
-                                                f"손계산={[expected[k] for k in BIN_KEYS]}")
-
-
 def check_person_cells(report: Report, where: str, board: dict, p: Period) -> None:
     for index, person in enumerate(board["persons"]):
         for tool, column in CELLS.items():
@@ -395,14 +340,6 @@ def check_days(report: Report, where: str, tool: str, block: dict, p: Period) ->
                       f"people={detail['people']} persons={len(detail['persons'])} outsiders={detail['outsiders']}")
 
 
-def is_masked(name: str) -> bool:
-    if MASKED.match(name):
-        return True
-    first = name[:1]
-    return (len(name) == 1 + len(UNCASED_MASK) and name.endswith(UNCASED_MASK)
-            and first.isalpha() and first.upper() == first.lower())
-
-
 def masked_names(tv_body: dict) -> list[str]:
     names = [row["name"] for row in tv_body["persons"]["rows"]]
     names += [entry["name"] for entry in tv_body["events"]["recent"]]
@@ -434,13 +371,6 @@ def check_tv(report: Report, label: str, now: datetime) -> None:
             report.expect("I15", mine["reclaim"][name] == theirs["reclaim"][name], where,
                           f"{tool}.reclaim.{name} tv={mine['reclaim'][name]} dashboard={theirs['reclaim'][name]}")
         check_months(report, where, tool, mine, theirs, p)
-    for name in SUM_FIELDS + ("per_person",):
-        mine = None if tv_body["total"] is None else tv_body["total"][name]
-        theirs = None if board["total"] is None else board["total"][name]
-        report.expect("I15", mine == theirs, where, f"total.{name} tv={mine} dashboard={theirs}")
-    report.expect("I15", tv_body["idle_bins"] == board["idle_bins"], where,
-                  f"idle_bins tv={[b['value'] for b in tv_body['idle_bins']]} "
-                  f"dashboard={[b['value'] for b in board['idle_bins']]}")
     for name in TOTAL_FIELDS:
         report.expect("I15", tv_body["reclaim_total"][name] == board["reclaim_total"][name], where,
                       f"reclaim_total.{name} tv={tv_body['reclaim_total'][name]} dashboard={board['reclaim_total'][name]}")
@@ -448,7 +378,7 @@ def check_tv(report: Report, label: str, now: datetime) -> None:
     report.expect("I15", people == len(board["persons"]), where, f"사람 수 tv={people} dashboard={len(board['persons'])}")
     text = json.dumps(tv_body, ensure_ascii=False)
     report.expect("I15", "@" not in text, where, f"@ 개수={text.count('@')}")
-    bad = sum(1 for name in masked_names(tv_body) if not is_masked(name))
+    bad = sum(1 for name in masked_names(tv_body) if not MASKED.match(name))
     report.expect("I15", bad == 0, where, f"가림 꼴이 아닌 이름 {bad}개")
     if not settings.TV_SHOW_MONEY:
         report.expect("I15", tv_body["money"] is None, where, "TV_SHOW_MONEY 꺼짐인데 money 있음")
@@ -464,33 +394,17 @@ def check_months(report: Report, where: str, tool: str, mine: dict, theirs: dict
     if today_rows:
         last = mine["seat_months"][-1]["value"]
         report.expect("I15", last == today_rows, where, f"{tool} seat_months 끝={last} 오늘 account_day={today_rows}")
-    history = accounts.history_from(tool)
     for point in mine["reclaimed_months"]:
         first, end = month_bounds(point["month"], p.today)
-        expected = idle_removed(tool, first, end, history)
-        report.expect("I15", point["value"] == expected, where,
-                      f"{tool} reclaimed_months {point['month']}={point['value']} DB 손계산={expected}")
+        removed = AccountEvent.objects.filter(tool=tool, kind="removed", day__gte=first, day__lte=end).count()
+        report.expect("I15", point["value"] == removed, where,
+                      f"{tool} reclaimed_months {point['month']}={point['value']} removed 줄={removed}")
     reclaimed = theirs["reclaim"]["reclaimed"]
     start = compare_day(tool, p)
     if reclaimed is not None and start is not None:
         removed = AccountEvent.objects.filter(tool=tool, kind="removed", day__gt=start, day__lte=p.end).count()
         report.expect("I15", reclaimed <= removed, where,
                       f"{tool} reclaim.reclaimed={reclaimed} > 비교일 뒤 removed 줄={removed}")
-
-
-def idle_removed(tool: str, first: date, end: date, history: date | None) -> int | None:
-    if history is None or first - timedelta(days=TV_DAYS) < history:
-        return None
-    removed = list(AccountEvent.objects.filter(tool=tool, kind="removed", day__gte=first, day__lte=end)
-                   .values_list("user_key", "day"))
-    keys = {key for key, _ in removed}
-    active: dict[str, set[date]] = defaultdict(set)
-    for key, day in Activity.objects.filter(tool=tool, user_key__in=keys).values_list("user_key", "day"):
-        active[key].add(day)
-    return sum(
-        1 for key, day in removed
-        if not any(day - timedelta(days=TV_DAYS) <= seen < day for seen in active[key])
-    )
 
 
 def check_account_days(report: Report, label: str, today: date) -> dict[str, dict[date, set[str]]]:
@@ -594,8 +508,6 @@ def run_period(report: Report, label: str, p: Period, now: datetime, lists: dict
     board = summary.summarize(p, now)
     check_period_fields(report, where, board, p)
     check_total(report, where, board)
-    check_sum_total(report, where, board)
-    check_idle_bins(report, where, board, p)
     check_person_cells(report, where, board, p)
     merged = {}
     for tool in TOOLS:

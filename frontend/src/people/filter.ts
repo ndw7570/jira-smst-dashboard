@@ -5,28 +5,6 @@ export type ToolChoice = "both" | "j" | "s";
 export type SortColumn = "js" | "jl" | "jc" | "name" | "ss" | "sl" | "sc";
 export type SortDirection = "asc" | "desc";
 
-export type CellKey = "both-used" | "jira-only" | "smartsheet-only" | "both-idle";
-
-export const CELL_LABELS: Record<CellKey, string> = {
-  "both-used": "둘 다 사용",
-  "jira-only": "Jira만",
-  "smartsheet-only": "Smartsheet만",
-  "both-idle": "둘 다 미사용",
-};
-
-export function parseCell(value: string | null): CellKey | null {
-  return value !== null && value in CELL_LABELS ? (value as CellKey) : null;
-}
-
-export function cellOf(person: Person): CellKey {
-  const jira = person.j?.used === true;
-  const smartsheet = person.s?.used === true;
-  if (jira && smartsheet) return "both-used";
-  if (jira) return "jira-only";
-  if (smartsheet) return "smartsheet-only";
-  return "both-idle";
-}
-
 export const SORT_COLUMNS: SortColumn[] = ["js", "jl", "jc", "name", "ss", "sl", "sc"];
 
 export interface SortState {
@@ -90,17 +68,10 @@ export function filterCounts(persons: Person[], choice: ToolChoice = "both"): Re
   return { all: count("all"), idle: count("idle"), used: count("used") };
 }
 
-export function filterPersons(
-  persons: Person[],
-  filter: PersonFilter,
-  query: string,
-  choice: ToolChoice = "both",
-  cell: CellKey | null = null,
-): Person[] {
+export function filterPersons(persons: Person[], filter: PersonFilter, query: string, choice: ToolChoice = "both"): Person[] {
   const needle = query.trim().toLowerCase();
   return persons.filter((person) => {
-    if (cell !== null && cellOf(person) !== cell) return false;
-    if (!matchesFilter(person, cell === null ? filter : "all", choice)) return false;
+    if (!matchesFilter(person, filter, choice)) return false;
     if (needle === "") return true;
     return person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle);
   });

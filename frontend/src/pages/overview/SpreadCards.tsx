@@ -8,7 +8,7 @@ import { addDays } from "../../period/period";
 import { useTheme } from "../../theme";
 import { usePeopleLink } from "./CrossCard";
 import { Legend } from "./Legend";
-import { concentration, historyStart, WEEKDAY_LABELS, weekdaySums } from "./overviewMath";
+import { concentration, historyStart, IDLE_LABELS, idleSpans, WEEKDAY_LABELS, weekdaySums } from "./overviewMath";
 
 const MIN_RHYTHM_DAYS = 7;
 const IDLE_TONES = ["bg-heat-1", "bg-heat-2", "bg-heat-3", "bg-heat-5", "bg-other"];
@@ -106,29 +106,29 @@ function ColumnLabel({ text }: { text: string }) {
 export function IdleSpanCard({ data }: { data: Dashboard }) {
   const toPeople = usePeopleLink();
   const start = historyStart(data.tools);
-  const bins = data.idle_bins;
-  const total = bins.reduce((sum, bin) => sum + bin.value, 0);
-  const max = Math.max(1, ...bins.map((bin) => bin.value));
+  const counts = idleSpans(data.persons, data.today, start);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const max = Math.max(1, ...counts);
   const trueFrom = start === null ? null : addDays(start, 90);
   return (
     <Card role="region" aria-label="미사용 기간 분포" className="p-4">
       <CardHead title="미사용 기간 분포" side={`미사용 ${fmtNum(total)}명`} />
       <Columns>
-        {bins.map((bin, index) => (
+        {counts.map((count, index) => (
           <button
-            key={bin.key}
+            key={IDLE_LABELS[index]}
             type="button"
-            aria-label={`${bin.label} ${bin.value}명`}
+            aria-label={`${IDLE_LABELS[index]} ${count}명`}
             onClick={() => toPeople({ f: "idle" })}
             className={cx("relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end", focusRing)}
           >
-            <b className="num mb-0.5 text-xs font-semibold">{fmtNum(bin.value)}</b>
+            <b className="num mb-0.5 text-xs font-semibold">{fmtNum(count)}</b>
             <i
               aria-hidden="true"
               className={cx("block min-h-0.75 w-[70%] rounded-t", IDLE_TONES[index])}
-              style={{ height: `${(bin.value / max) * 100}%` }}
+              style={{ height: `${(count / max) * 100}%` }}
             />
-            <ColumnLabel text={bin.label} />
+            <ColumnLabel text={IDLE_LABELS[index]} />
           </button>
         ))}
       </Columns>

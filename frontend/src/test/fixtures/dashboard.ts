@@ -1,5 +1,5 @@
 import { http } from "msw";
-import type { Dashboard, DashboardTotal, IdleBin, IdleBinKey, Person, Tool, ToolStatus } from "../../api/dashboard";
+import type { Dashboard, Person, Tool, ToolStatus } from "../../api/dashboard";
 import { periodDays, presetRange, todayKst } from "../../period/period";
 import { ok, server } from "../server";
 
@@ -167,46 +167,15 @@ const persons: Person[] = [
 
 const healthy: ToolStatus = { at: Date.UTC(2026, 11, 17, 0, 20), error: null, stale: null, last_run: null, fill_error: null };
 
-const IDLE_BINS: [IdleBinKey, string][] = [
-  ["d1_30", "1~30일"],
-  ["d31_60", "31~60일"],
-  ["d61_90", "61~90일"],
-  ["d91", "90일+"],
-  ["before", "기록 전"],
-];
-
-export function idleBins(values: number[]): IdleBin[] {
-  return IDLE_BINS.map(([key, label], index) => ({ key, label, value: values[index] }));
-}
-
-function serverTotal(tools: Dashboard["tools"]): DashboardTotal | null {
-  const present = [tools.jira, tools.smartsheet].filter((tool): tool is Tool => tool !== null);
-  if (present.length === 0) return null;
-  const sum = (pick: (tool: Tool) => number) => present.reduce((total, tool) => total + pick(tool), 0);
-  const used = sum((tool) => tool.used);
-  const accountItems = sum((tool) => tool.account_items);
-  return {
-    accounts: sum((tool) => tool.accounts),
-    used,
-    unused: sum((tool) => tool.unused),
-    items: sum((tool) => tool.items),
-    account_items: accountItems,
-    per_person: used === 0 ? 0 : Math.floor((accountItems * 2 + used) / (used * 2)),
-  };
-}
-
 export function buildDashboard(period: Period, overrides: Partial<Dashboard> = {}): Dashboard {
   const days = periodDays(period.from, period.to);
-  const tools = overrides.tools ?? { jira: jiraTool(period), smartsheet: smartsheetTool(period) };
   return {
     today: period.to,
     period: { ...period, days },
     prev: { from: shiftDay(period.from, -days), to: shiftDay(period.from, -1) },
     max_days: 365,
-    tools,
+    tools: { jira: jiraTool(period), smartsheet: smartsheetTool(period) },
     reclaim_total: { target: 5, reclaimed: 2, new: 2, remaining: 8 },
-    total: serverTotal(tools),
-    idle_bins: idleBins([0, 0, 0, 0, 0]),
     persons,
     risk: [{ t: "일정", sh: "시트 가", as: "사용자 02", ro: "R", desc: "합성 설명", st: "진행 중", m: "2026-12-16" }],
     J: healthy,

@@ -3209,41 +3209,6 @@
     }
    }
   },
-  "total": {
-   "accounts": 160,
-   "used": 138,
-   "unused": 22,
-   "items": 2817,
-   "account_items": 2796,
-   "per_person": 20
-  },
-  "idle_bins": [
-   {
-    "key": "d1_30",
-    "label": "1~30일",
-    "value": 0
-   },
-   {
-    "key": "d31_60",
-    "label": "31~60일",
-    "value": 0
-   },
-   {
-    "key": "d61_90",
-    "label": "61~90일",
-    "value": 0
-   },
-   {
-    "key": "d91",
-    "label": "90일+",
-    "value": 4
-   },
-   {
-    "key": "before",
-    "label": "기록 전",
-    "value": 5
-   }
-  ],
   "reclaim_total": {
    "target": 24,
    "reclaimed": 1,
@@ -15415,41 +15380,6 @@
     }
    }
   },
-  "total": {
-   "accounts": 157,
-   "used": 133,
-   "unused": 24,
-   "items": 1851,
-   "account_items": 1834,
-   "per_person": 14
-  },
-  "idle_bins": [
-   {
-    "key": "d1_30",
-    "label": "1~30일",
-    "value": 0
-   },
-   {
-    "key": "d31_60",
-    "label": "31~60일",
-    "value": 0
-   },
-   {
-    "key": "d61_90",
-    "label": "61~90일",
-    "value": 2
-   },
-   {
-    "key": "d91",
-    "label": "90일+",
-    "value": 4
-   },
-   {
-    "key": "before",
-    "label": "기록 전",
-    "value": 5
-   }
-  ],
   "reclaim_total": {
    "target": 22,
    "reclaimed": 0,

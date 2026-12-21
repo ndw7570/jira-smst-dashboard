@@ -14,16 +14,7 @@ import { ToolDot } from "../pages/overview/ToolDot";
 import { TOOL_KEYS, TOOL_NAME } from "../pages/overview/tools";
 import { PersonRow } from "../pages/people/PersonRow";
 import { ToolHeads } from "../pages/people/ToolHeads";
-import {
-  filterPersons,
-  sortPersons,
-  toolColumns,
-  type CellKey,
-  type PersonFilter,
-  type SortColumn,
-  type SortState,
-  type ToolChoice,
-} from "../people/filter";
+import { filterPersons, sortPersons, toolColumns, type PersonFilter, type SortColumn, type SortState, type ToolChoice } from "../people/filter";
 import { periodDays } from "../period/period";
 import { ProjectsTable } from "../pages/projects/ProjectsTable";
 import { filterProjects, projectRows, sortProjects, type ProjectFilter, type ProjectSort, type ProjectTool } from "../projects/rows";
@@ -38,7 +29,6 @@ const LIGHT_TOKENS = Object.fromEntries(
 export interface PeopleView {
   tool: ToolChoice;
   filter: PersonFilter;
-  cell: CellKey | null;
   query: string;
   sort: SortState | null;
 }
@@ -71,7 +61,7 @@ const PEOPLE_HEADS: [SortColumn, string][] = [
 ];
 
 function People({ data, people }: { data: Dashboard; people: PeopleView }) {
-  const rows = sortPersons(filterPersons(data.persons, people.filter, people.query, people.tool, people.cell), people.sort);
+  const rows = sortPersons(filterPersons(data.persons, people.filter, people.query, people.tool), people.sort);
   const heads = PEOPLE_HEADS.filter(([key]) => toolColumns(people.tool).includes(key));
   return (
     <Card className="p-0">

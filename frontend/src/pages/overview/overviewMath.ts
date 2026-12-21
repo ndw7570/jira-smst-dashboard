@@ -1,9 +1,14 @@
-import type { DashboardTotal, DayValue, Person, Tool, TreeNode } from "../../api/dashboard";
+import type { DayValue, Person, Tool, TreeNode } from "../../api/dashboard";
 import { pctHalfUp } from "../../format";
-import { cellOf, type CellKey } from "../../people/filter";
+import { periodDays } from "../../period/period";
 import { TOOL_KEYS, type ToolKey } from "./tools";
 
 export type Tools = Record<ToolKey, Tool | null>;
+
+export function divHalfUp(part: number, whole: number): number {
+  if (whole === 0) return 0;
+  return Math.floor((part * 2 + whole) / (whole * 2));
+}
 
 export interface Totals {
   accounts: number;
@@ -14,19 +19,20 @@ export interface Totals {
   perPerson: number;
 }
 
-export function totalsOf(tools: Tools, serverTotal: DashboardTotal | null): Totals {
+export function totalsOf(tools: Tools): Totals {
   const present = TOOL_KEYS.map((tool) => tools[tool]).filter((tool): tool is Tool => tool !== null);
   const sum = (pick: (tool: Tool) => number) => present.reduce((total, tool) => total + pick(tool), 0);
   const accounts = sum((tool) => tool.accounts);
   const used = sum((tool) => tool.used);
   const items = sum((tool) => tool.items);
+  const accountItems = sum((tool) => tool.account_items);
   return {
     accounts,
     used,
     unused: sum((tool) => tool.unused),
     items,
     rate: pctHalfUp(used, accounts),
-    perPerson: serverTotal?.per_person ?? 0,
+    perPerson: divHalfUp(accountItems, used),
   };
 }
 
@@ -38,10 +44,14 @@ export function combinedDaily(tools: Tools): DayValue[] {
   }));
 }
 
-export function crossCounts(persons: Person[]): Record<CellKey, number> {
-  const counts: Record<CellKey, number> = { "both-used": 0, "jira-only": 0, "smartsheet-only": 0, "both-idle": 0 };
+export type CrossKey = "both" | "jira" | "smartsheet" | "none";
+
+export function crossCounts(persons: Person[]): Record<CrossKey, number> {
+  const counts: Record<CrossKey, number> = { both: 0, jira: 0, smartsheet: 0, none: 0 };
   persons.forEach((person) => {
-    counts[cellOf(person)] += 1;
+    const jira = person.j?.used === true;
+    const smartsheet = person.s?.used === true;
+    counts[jira && smartsheet ? "both" : jira ? "jira" : smartsheet ? "smartsheet" : "none"] += 1;
   });
   return counts;
 }
@@ -66,9 +76,32 @@ export function concentration(persons: Person[]): Concentration {
   return { values, total, top80: reach + 1 };
 }
 
+export const IDLE_LABELS = ["1~30일", "31~60", "61~90", "90일+", "기록 전"];
+
 export function historyStart(tools: Tools): string | null {
   const starts = TOOL_KEYS.map((tool) => tools[tool]?.history_from ?? null).filter((day): day is string => day !== null);
   return starts.length ? starts.sort()[0] : null;
+}
+
+function lastOf(person: Person): string | null {
+  const lasts = [person.j?.last, person.s?.last].filter((day): day is string => typeof day === "string");
+  return lasts.length ? lasts.sort()[lasts.length - 1] : null;
+}
+
+export function idleSpans(persons: Person[], today: string, historyFrom: string | null): number[] {
+  const counts = [0, 0, 0, 0, 0];
+  persons
+    .filter((person) => person.j?.used !== true && person.s?.used !== true)
+    .forEach((person) => {
+      const last = lastOf(person);
+      if (last === null || (historyFrom !== null && last < historyFrom)) {
+        counts[4] += 1;
+        return;
+      }
+      const days = periodDays(last, today) - 1;
+      counts[days <= 30 ? 0 : days <= 60 ? 1 : days <= 90 ? 2 : 3] += 1;
+    });
+  return counts;
 }
 
 export const WEEKDAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];

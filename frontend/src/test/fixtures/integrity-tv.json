@@ -233,7 +233,7 @@
     "reclaimed_months": [
      {
       "month": "2026-07",
-      "value": 1
+      "value": 2
      },
      {
       "month": "2026-08",
@@ -523,7 +523,6 @@
    "used": 138,
    "unused": 22,
    "items": 2817,
-   "account_items": 2796,
    "per_person": 20,
    "used_rate": 86,
    "prev": {
@@ -531,38 +530,10 @@
     "used": 133,
     "unused": 24,
     "items": 1851,
-    "account_items": 1834,
     "per_person": 14,
     "used_rate": 85
    }
   },
-  "idle_bins": [
-   {
-    "key": "d1_30",
-    "label": "1~30일",
-    "value": 0
-   },
-   {
-    "key": "d31_60",
-    "label": "31~60일",
-    "value": 0
-   },
-   {
-    "key": "d61_90",
-    "label": "61~90일",
-    "value": 0
-   },
-   {
-    "key": "d91",
-    "label": "90일+",
-    "value": 4
-   },
-   {
-    "key": "before",
-    "label": "기록 전",
-    "value": 5
-   }
-  ],
   "events": {
    "totals": {
     "added": 7,
@@ -1249,10 +1220,6 @@
    "review": {
     "from": "2025-11-18",
     "since": "2026-02-16"
-   },
-   "reclaimed_months": {
-    "from": "2025-11-18",
-    "since": "2026-01-01"
    }
   }
  }

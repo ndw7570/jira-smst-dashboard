@@ -4,12 +4,11 @@ from io import StringIO
 from unittest import mock
 
 from django.core.management import CommandError, call_command
-from django.test import SimpleTestCase, override_settings
+from django.test import override_settings
 
 from usage.models import AccountDay, AccountEvent, Activity, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet
 from usage.services import accounts, integrity
 from usage.services.integrity import NUMBERS
-from usage.services.period import Period
 from usage.tests import synthetic
 from usage.tests.base import PostgresTestCase
 from usage.tests.table_data import TODAY, make_jira_table, make_ss_table
@@ -24,35 +23,6 @@ SMALL_PERIODS = {
     "과거 7일": (date(2026, 12, 4), date(2026, 12, 10)),
     "오늘": (TODAY, TODAY),
 }
-
-
-class IntegrityPieceTest(SimpleTestCase):
-    def test_mask_shapes_follow_f7_end_criteria(self):
-        for name in ("김○○", "HO***", "A***", "山○○", "이름 없음"):
-            self.assertTrue(integrity.is_masked(name), name)
-        for name in ("a○○", "Ho***", "HOn***", "山田○○", "김민준", "1○○"):
-            self.assertFalse(integrity.is_masked(name), name)
-
-    def test_total_off_from_tool_sums_fails(self):
-        block = {"accounts": 3, "used": 2, "unused": 1, "items": 5, "account_items": 4}
-        board = {"tools": {"jira": block, "smartsheet": None},
-                 "total": {**block, "items": 6, "per_person": 2}}
-        report = integrity.Report()
-        integrity.check_sum_total(report, "[t]", board)
-        self.assertEqual(list(report.failures), ["I2"])
-        self.assertIn("total.items=6 도구 합=5", report.failures["I2"][0])
-
-    def test_idle_bins_off_from_hand_count_fails(self):
-        board = {
-            "tools": {"jira": {"history_from": "2026-06-01"}, "smartsheet": None},
-            "persons": [{"j": {"used": False, "last": "2026-12-01"}, "s": None}],
-            "idle_bins": [{"key": k, "label": l, "value": 1 if k == "d31_60" else 0}
-                          for k, l in zip(integrity.BIN_KEYS, integrity.BIN_LABELS)],
-        }
-        report = integrity.Report()
-        integrity.check_idle_bins(report, "[t]", board, Period(TODAY, TODAY, TODAY))
-        self.assertEqual(len(report.failures["I9"]), 1)
-        self.assertIn("손계산=[1, 0, 0, 0, 0]", report.failures["I9"][0])
 
 
 def assert_all_pass(case, report):

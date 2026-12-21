@@ -15,11 +15,11 @@ interface ReclaimCardProps {
   days: number;
 }
 
-const NUMBERS: { key: keyof ReclaimTotal; label: string; swatch: string | null }[] = [
-  { key: "target", label: "회수 대상", swatch: null },
-  { key: "reclaimed", label: "회수", swatch: "bg-act" },
-  { key: "new", label: "신규", swatch: "bg-jira" },
-  { key: "remaining", label: "남은 대상", swatch: "bg-idle" },
+const NUMBERS: { key: keyof ReclaimTotal; label: string; tone: string }[] = [
+  { key: "target", label: "회수 대상", tone: "" },
+  { key: "reclaimed", label: "회수", tone: "text-act" },
+  { key: "new", label: "신규", tone: "text-jira" },
+  { key: "remaining", label: "남은 대상", tone: "text-idle" },
 ];
 
 function CompareRow({ tool, before, now, max }: { tool: ToolKey; before: number | null; now: number; max: number }) {
@@ -75,14 +75,9 @@ export function ReclaimCard({ total, tools, days }: ReclaimCardProps) {
         {NUMBERS.map((item) => (
           <div key={item.key}>
             <div className="text-xs text-ink-3">{item.label}</div>
-            <div className="flex items-center gap-1.5">
-              {item.swatch === null ? null : (
-                <i aria-hidden="true" className={cx("block size-2.5 rounded-sm", item.swatch)} />
-              )}
-              <b className={cx("num text-2xl", total[item.key] === null ? "text-ink-3" : "text-ink")}>
-                {fmtNum(total[item.key])}
-              </b>
-            </div>
+            <b className={cx("num text-2xl", total[item.key] === null ? "text-ink-3" : item.tone)}>
+              {fmtNum(total[item.key])}
+            </b>
           </div>
         ))}
       </div>

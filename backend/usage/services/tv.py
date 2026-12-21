@@ -10,7 +10,7 @@ from usage.models import AccountDay, AccountEvent, Activity
 from usage.services import accounts, reclaim, summary
 from usage.services.api_time import kst_day
 from usage.services.period import Period
-from usage.services.tool_summary import summarize_tool
+from usage.services.tool_summary import ToolFacts, per_person, summarize_tool
 
 TV_DAYS = 30
 MONTHS = 6
@@ -23,7 +23,7 @@ TOOLS = ("jira", "smartsheet")
 STATE_FIELDS = ("at", "error", "stale")
 RECLAIM_FIELDS = ("target", "reclaimed", "new", "remaining", "note")
 SEAT_FIELDS = ("seats", "unused", "freed", "reused", "freed_total")
-PERSON_BINS = {"d1_30": "1-30", "d31_60": "31-60", "d61_90": "61-90", "d91": f"{REVIEW_AFTER}+", "before": "none"}
+IDLE_BINS = (("1-30", 30), ("31-60", 60), ("61-90", 90))
 MASK_KOREAN = "○○"
 MASK_OTHER = "***"
 NO_NAME = "이름 없음"
@@ -51,6 +51,10 @@ def tv_period(today: date) -> Period:
     return Period(today - timedelta(days=TV_DAYS - 1), today, today)
 
 
+def account_items(facts: ToolFacts) -> int:
+    return len(set().union(*(facts.items_by_key.get(key, set()) for key in facts.used_keys)))
+
+
 def headline(result: dict) -> dict:
     return {
         "accounts": result["accounts"],
@@ -62,11 +66,19 @@ def headline(result: dict) -> dict:
     }
 
 
-def total_headline(results: list[dict]) -> dict | None:
-    total = summary.tool_total(results)
-    if total is None:
+def total_headline(parts: list[tuple[dict, ToolFacts]]) -> dict | None:
+    if not parts:
         return None
-    return {**total, "used_rate": percent(total["used"], total["accounts"])}
+    accounts_sum = sum(result["accounts"] for result, _ in parts)
+    used = sum(result["used"] for result, _ in parts)
+    return {
+        "accounts": accounts_sum,
+        "used": used,
+        "unused": accounts_sum - used,
+        "items": sum(result["items"] for result, _ in parts),
+        "per_person": per_person(sum(account_items(facts) for _, facts in parts), used),
+        "used_rate": percent(used, accounts_sum),
+    }
 
 
 def month_ends(today: date) -> list[tuple[date, date]]:
@@ -95,21 +107,8 @@ def month_list(tool: str, first: date, end: date, today: date) -> frozenset[str]
     return frozenset(AccountDay.objects.filter(tool=tool, day=day).values_list("user_key", flat=True))
 
 
-def reclaimed_in(tool: str, first: date, end: date, history: date | None) -> int | None:
-    if history is None or first - timedelta(days=TV_DAYS) < history:
-        return None
-    removed = AccountEvent.objects.filter(tool=tool, kind=AccountEvent.Kind.REMOVED, day__gte=first, day__lte=end)
-    return sum(
-        1 for key, day in removed.values_list("user_key", "day")
-        if not Activity.objects.filter(
-            tool=tool, user_key=key, day__gte=day - timedelta(days=TV_DAYS), day__lt=day,
-        ).exists()
-    )
-
-
 def month_series(tool: str, today: date) -> dict:
     seats, unused, reclaimed = [], [], []
-    history = accounts.history_from(tool)
     for first, end in month_ends(today):
         month = f"{first:%Y-%m}"
         keys = month_list(tool, first, end, today)
@@ -124,7 +123,10 @@ def month_series(tool: str, today: date) -> dict:
             )
             seats.append({"month": month, "value": len(keys)})
             unused.append({"month": month, "value": len(keys - active)})
-        reclaimed.append({"month": month, "value": reclaimed_in(tool, first, end, history)})
+        removed = AccountEvent.objects.filter(
+            tool=tool, kind=AccountEvent.Kind.REMOVED, day__gte=first, day__lte=end,
+        ).count()
+        reclaimed.append({"month": month, "value": removed})
     return {"seat_months": seats, "unused_months": unused, "reclaimed_months": reclaimed}
 
 
@@ -207,9 +209,26 @@ def person_cell(cell: dict | None) -> dict | None:
     return {"used": cell["used"], "last": cell["last"], "count": cell["count"], "units": cell["units"]}
 
 
-def persons_view(persons: list[dict], idle_bins: list[dict]) -> dict:
-    used = sum(1 for row in persons if any(row[c] is not None and row[c]["used"] for c in ("j", "s")))
-    bins = {PERSON_BINS[entry["key"]]: entry["value"] for entry in idle_bins}
+def idle_bin(last: str | None, today: date) -> str:
+    if last is None:
+        return "none"
+    days = (today - date.fromisoformat(last)).days
+    for label, upper in IDLE_BINS:
+        if days <= upper:
+            return label
+    return f"{REVIEW_AFTER}+"
+
+
+def persons_view(persons: list[dict], today: date) -> dict:
+    cells = [[row[c] for c in ("j", "s") if row[c] is not None] for row in persons]
+    used_flags = [any(cell["used"] for cell in row_cells) for row_cells in cells]
+    bins = dict.fromkeys([label for label, _ in IDLE_BINS] + [f"{REVIEW_AFTER}+", "none"], 0)
+    for row_cells, used in zip(cells, used_flags):
+        if used:
+            continue
+        lasts = [cell["last"] for cell in row_cells if cell["last"]]
+        bins[idle_bin(max(lasts) if lasts else None, today)] += 1
+    used = sum(used_flags)
     return {
         "used": used,
         "unused": len(persons) - used,
@@ -316,13 +335,6 @@ def since_entry(start: date | None, ready: date | None) -> dict | None:
     return {"from": start.isoformat(), "since": ready.isoformat()}
 
 
-def first_covered_month(history: date | None) -> date | None:
-    if history is None:
-        return None
-    ready = history + timedelta(days=TV_DAYS)
-    return ready if ready.day == 1 else next_month(ready.replace(day=1))
-
-
 def since_view(present: list[str], reclaims: list[dict]) -> dict:
     record = latest([first_saved_day(tool) for tool in present])
     activity = latest([accounts.history_from(tool) for tool in present])
@@ -332,7 +344,6 @@ def since_view(present: list[str], reclaims: list[dict]) -> dict:
         "events": since_entry(record, record and record + timedelta(days=1)),
         "reclaim": since_entry(record, max(reclaim_days) if reclaim_days and None not in reclaim_days else None),
         "review": since_entry(activity, activity and activity + timedelta(days=REVIEW_AFTER)),
-        "reclaimed_months": since_entry(activity, first_covered_month(activity)),
     }
 
 
@@ -343,17 +354,17 @@ def reclaim_total_view(total: dict) -> dict:
 def build(now: datetime) -> dict:
     p = tv_period(kst_day(now))
     prev_period = Period(p.prev_start, p.prev_end, p.today)
-    result = summary.summarize(p, now)
+    result, facts = summary.summarize_with_facts(p, now)
     tools = {}
     parts, prev_parts = [], []
     for tool in TOOLS:
         if result["tools"][tool] is None:
             tools[tool] = None
             continue
-        prev_result, _ = summarize_tool(tool, prev_period)
+        prev_result, prev_facts = summarize_tool(tool, prev_period)
         tools[tool] = tool_view(tool, result["tools"][tool], prev_result, p)
-        parts.append(result["tools"][tool])
-        prev_parts.append(prev_result)
+        parts.append((result["tools"][tool], facts[tool]))
+        prev_parts.append((prev_result, prev_facts))
     total = total_headline(parts)
     if total is not None:
         total["prev"] = total_headline(prev_parts)
@@ -364,9 +375,8 @@ def build(now: datetime) -> dict:
         "prev": result["prev"],
         "tools": tools,
         "total": total,
-        "idle_bins": result["idle_bins"],
         "events": events_view(p),
-        "persons": persons_view(result["persons"], result["idle_bins"]),
+        "persons": persons_view(result["persons"], p.today),
         "reclaim_total": reclaim_total_view(result["reclaim_total"]),
         "reclaimed_list": reclaimed_list_view(result["tools"]),
         "seats": seats,
