@@ -1,21 +1,18 @@
 import time
 from datetime import date, timedelta
-from io import StringIO
-from unittest import mock
 
-from django.core.management import CommandError, call_command
 from django.test import override_settings
 
 from usage.models import AccountDay, AccountEvent, Activity, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet
-from usage.services import accounts, integrity
-from usage.services.integrity import NUMBERS
+from usage.services import accounts
+from usage.tests import integrity
+from usage.tests.integrity import NUMBERS
 from usage.tests import synthetic
 from usage.tests.base import PostgresTestCase
 from usage.tests.table_data import TODAY, make_jira_table, make_ss_table
 from usage.tests.test_api import JIRA, NOW, SMARTSHEET, ApiCase, succeed
 
 DASHBOARD = "/api/usage/dashboard/"
-SYNTHETIC_NAMES = ("가상", "합성", "Synth", "synth", "_svc", "user ", "@")
 
 SMALL_PERIODS = {
     "최근 7일": (date(2026, 12, 11), TODAY),
@@ -107,61 +104,3 @@ class BigSetIntegrityTest(ApiCase):
         }
         self.assertEqual(len(outsiders), 5)
 
-
-def run_check(*args):
-    out = StringIO()
-    with mock.patch("django.utils.timezone.now", return_value=NOW):
-        try:
-            call_command("check_integrity", *args, stdout=out)
-        except CommandError as error:
-            return out.getvalue(), error
-    return out.getvalue(), None
-
-
-@override_settings(ACTIVITY_BACKFILL_DAYS=30, TV_SHOW_MONEY=False)
-class CheckIntegrityCommandTest(PostgresTestCase):
-    def setUp(self):
-        succeed(JIRA, SMARTSHEET)
-        make_jira_table()
-        make_ss_table()
-
-    def test_prints_numbers_only_and_passes(self):
-        out, error = run_check("--from", "2026-12-11", "--to", "2026-12-17")
-        self.assertIsNone(error, out)
-        self.assertEqual([line.split()[0] for line in out.splitlines() if not line.startswith(" ")], list(NUMBERS))
-        self.assertTrue(all(" 통과 " in line for line in out.splitlines() if not line.startswith(" ")), out)
-        for word in SYNTHETIC_NAMES + ("Alpha", "Beta", "S1", "개발", "운영"):
-            self.assertNotIn(word, out)
-
-    def test_broken_event_fails_loudly_with_where_and_numbers(self):
-        AccountEvent.objects.filter(tool="jira", kind="removed").delete()
-        out, error = run_check()
-        self.assertIsNotNone(error)
-        self.assertIn("I17 실패", out)
-        self.assertIn("jira 2026-12-13 removed 기록=0 목록 차=1", out)
-        self.assertNotIn("@", out)
-
-    def test_bad_period_is_an_error(self):
-        _, error = run_check("--from", "2026-12-11")
-        self.assertEqual(str(error), "from · to 를 함께 주세요")
-
-
-class SeedSyntheticCommandTest(PostgresTestCase):
-    @override_settings(DEBUG=False, SEED_SYNTHETIC_ALLOWED=False)
-    def test_refuses_on_production_like_settings(self):
-        with self.assertRaisesMessage(CommandError, "운영 같은 설정"):
-            call_command("seed_synthetic", stdout=StringIO())
-        self.assertFalse(Activity.objects.exists())
-
-    @override_settings(DEBUG=True)
-    def test_refuses_when_data_exists(self):
-        make_jira_table()
-        with self.assertRaisesMessage(CommandError, "이미 데이터가 있습니다"):
-            call_command("seed_synthetic", stdout=StringIO())
-
-    @override_settings(DEBUG=False, SEED_SYNTHETIC_ALLOWED=True, ACTIVITY_BACKFILL_DAYS=30, TV_SHOW_MONEY=False)
-    def test_flag_allows_seed_and_seeded_db_passes_check(self):
-        call_command("seed_synthetic", "--today", "2026-12-17", stdout=StringIO())
-        self.assertEqual(Activity.objects.count(), 30000)
-        out, error = run_check()
-        self.assertIsNone(error, out)

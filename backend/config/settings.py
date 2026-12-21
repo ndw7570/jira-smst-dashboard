@@ -92,7 +92,6 @@ TV_ALLOWED_NETS = networks_env("TV_ALLOWED_NETS", "10.0.0.0/8,172.16.0.0/12,192.
 TV_SHOW_MONEY = env.bool("TV_SHOW_MONEY", default=False)
 TV_SEAT_PRICE_JIRA = optional_positive_int_env("TV_SEAT_PRICE_JIRA")
 TV_SEAT_PRICE_SMARTSHEET = optional_positive_int_env("TV_SEAT_PRICE_SMARTSHEET")
-SEED_SYNTHETIC_ALLOWED = env.bool("SEED_SYNTHETIC_ALLOWED", default=False)
 SYSTEM_ADMIN_WRITABLE_PATHS = ["/api/usage/collect/full/"]
 
 NO_PAGE_MAX_ROWS = env.int("NO_PAGE_MAX_ROWS", default=1000)

@@ -215,28 +215,4 @@ docker compose up -d --build
 
 ## 14. 숫자 정합성 검사 · 합성 데이터 (v0.0.4 검증)
 
-**정합성 검사(읽기만).** 불변식 I1 ~ I19([verify.md](../../../../plan/specs/v0.0.4-TV대시보드/verify.md) B 절)를 지금 DB 로 검사한다. DB 는 읽기 전용 트랜잭션으로 열고 끝나면 되돌린다. 출력은 번호 · 통과/실패 · 숫자뿐이고 이름 · 이메일 · 단위 이름은 찍지 않는다. 하나라도 실패면 종료 코드가 0 이 아니다. 운영에서 돌릴지 · 언제인지는 사용자가 정한다.
-
-```sh
-docker compose exec web python manage.py check_integrity                       # 최근 30일
-docker compose exec web python manage.py check_integrity --from 2026-11-01 --to 2026-11-30
-```
-
-**합성 데이터 넣기(시험 DB 전용).** 고정 seed 큰 합성 데이터(계정 Jira 115 · Smartsheet 45, 활동 30,000줄, `account_day` 1년치)를 **빈** DB 에 넣는다. `DJANGO_DEBUG=True` 이거나 `SEED_SYNTHETIC_ALLOWED=True` 일 때만 돌고, usage 표에 데이터가 하나라도 있으면 거부한다. 운영 `.env` 에는 켜지 않는다.
-
-```sh
-docker compose -p p021-verify exec web python manage.py seed_synthetic                 # 오늘(KST) 기준
-docker compose -p p021-verify exec web python manage.py seed_synthetic --today 2026-12-17
-```
-
-`--export <폴더>` 를 주면 최근 30일 · 직전 30일 dashboard 응답과 TV 응답을 `integrity-dashboard.json` · `integrity-tv.json` 으로 쓴다(화면 시험 픽스처용). 증분 성공 회차를 넣은 시각부터 5분이 지나면 화면에 「갱신 지연」 이 뜬다(합성 데이터라 수집기가 없으므로 정상).
-
-## 15. v0.0.4 검증판 올리기 (2026-12-21, `45ca81e` 판 위에)
-
-- 앞 판 `45ca81e`(2026-12-20 zip) 에서 이 판까지 마이그레이션은 없다. `.env` 는 그대로 쓴다. 새 설정 `SEED_SYNTHETIC_ALLOWED` 는 `.env` 에 없으면 False 다(운영에서는 넣지 않는다).
-- `COMPOSE_PROJECT_NAME` 이 `.env` 에 그대로 있는지 먼저 본다(없으면 폴더 이름이 바뀔 때 다른 볼륨을 본다).
-- 올린 뒤 확인 순서
-  1. `docker compose up -d --build`
-  2. 웹: 로그인 → 개요 → 「TV」 단추로 `/tv` 한 번
-  3. `docker compose exec web python manage.py check_integrity` (14절, 출력은 번호 · 통과/실패 · 숫자뿐)
-- 되돌리기: 앞 판 zip(`jira-smst-dashboard-v0.0.4-server-45ca81e.zip`)으로 코드 폴더를 바꾸고 `docker compose up -d --build`. 마이그레이션이 없어 코드만 바꾸면 된다.
+2026-12-21 롤백(`45ca81e` 앱 코드로)에서 `check_integrity` · `seed_synthetic` 명령과 `SEED_SYNTHETIC_ALLOWED` 설정을 뺐다. 불변식 검사는 시험으로만 돈다: `manage.py test usage.tests.test_integrity`(검사 코드 `usage/tests/integrity.py`, 합성 벌 `usage/tests/synthetic.py`). 운영에 올리는 판은 `45ca81e` zip(`jira-smst-dashboard-v0.0.4-server-45ca81e.zip`) 그대로다. 되돌리는 길은 13절.

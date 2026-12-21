@@ -602,7 +602,7 @@ describe("overview v0.0.4 round 2 frame", () => {
     expect(main).not.toHaveTextContent(/트리맵|크기 = 활동/);
   });
 
-  it.fails("[알려진 실패 A3-2 A5-31, ef089bd 되돌림] fills the width with 24px sides and stacks rows below 1101px [f5-2차-2 A5-31]", async () => {
+  it("fills the width with 24px sides and stacks rows below 1101px [f5-2차-2 A5-31]", async () => {
     open();
     const main = await screen.findByRole("main");
     expect(main).toHaveClass("px-6");
