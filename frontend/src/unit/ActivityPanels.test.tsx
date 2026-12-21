@@ -42,7 +42,7 @@ const risk = (index: number, overrides: Partial<Risk> = {}): Risk => ({
 });
 
 describe("day panel #20", () => {
-  it("opens from a daily bar with one request and shows the bar value as 활동 건수", async () => {
+  it("opens from a daily bar with one request and shows the bar value as 활동 건수 [A4-11 A5-20]", async () => {
     serveDashboard();
     const requests = serveDay((request) => dayOf("jira", request.day, { items: 3 }));
     renderApp(PATH);
@@ -70,7 +70,7 @@ describe("day panel #20", () => {
     expect(requests).toEqual([{ tool: "jira", day: "2026-12-09" }]);
   });
 
-  it("gives the focus to 날짜 고르기 after a bar click", async () => {
+  it("gives the focus to 날짜 고르기 after a bar click [A4-10]", async () => {
     serveDashboard();
     serveDay();
     renderApp(PATH);
@@ -83,7 +83,7 @@ describe("day panel #20", () => {
     expect(within(card).getByRole("combobox", { name: "날짜 고르기" })).toHaveFocus();
   });
 
-  it("opens from 날짜 고르기 with active days only, latest first, and gives the focus back", async () => {
+  it("opens from 날짜 고르기 with active days only, latest first, and gives the focus back [A4-11]", async () => {
     serveDashboard();
     const requests = serveDay();
     renderApp(PATH);
@@ -116,7 +116,7 @@ describe("day panel #20", () => {
     expect(select).toHaveValue("");
   });
 
-  it("switches to the unit with ‹ date and comes back from the cache", async () => {
+  it("switches to the unit with ‹ date and comes back from the cache [A4-11]", async () => {
     serveDashboard();
     const days = serveDay();
     const units = serveUnit();
@@ -192,7 +192,7 @@ describe("day panel #20", () => {
 });
 
 describe("quiet units #13 · #19", () => {
-  it("opens the participants panel with the last activity and that day's people", async () => {
+  it("opens the participants panel with the last activity and that day's people [A4-12]", async () => {
     serveDashboard();
     const requests = serveUnit();
     renderApp(PATH);
@@ -217,7 +217,7 @@ describe("quiet units #13 · #19", () => {
     expect(row).toHaveFocus();
   });
 
-  it("says 활동 기록 없음 when there is no last day", async () => {
+  it("says 활동 기록 없음 when there is no last day [A4-12]", async () => {
     serveDashboard();
     serveUnit((request) => unitOf(request.id, request.from, request.to, { last_day: null, last_persons: [] }));
     renderApp(PATH);
@@ -260,7 +260,7 @@ describe("risk panel #14 · #21", () => {
     expect(card).not.toHaveTextContent(/외 \d/);
   });
 
-  it("opens from a row without a request and moves to another task of the same sheet", async () => {
+  it("opens from a row without a request and moves to another task of the same sheet [A4-13 A5-21]", async () => {
     serveDashboard((period) =>
       buildDashboard(period, {
         risk: [

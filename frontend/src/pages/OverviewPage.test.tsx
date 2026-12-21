@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Dashboard, Person, PersonTool, ReclaimedAccount, ToolStatus } from "../api/dashboard";
+import { CHART_COLORS } from "../charts/echarts";
 import { buildDashboard, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
 import { fail, server } from "../test/server";
@@ -55,7 +56,7 @@ const tenPersons: Person[] = [
 const withPersons = (period: Period) => buildDashboard(period, { persons: tenPersons });
 
 describe("overview #23 number cards", () => {
-  it("adds both tools and compares the usage rate with one more request for the previous period", async () => {
+  it("adds both tools and compares the usage rate with one more request for the previous period [f5-2차-8 A5-23]", async () => {
     const requests = open((period) =>
       buildDashboard(period, {
         tools: {
@@ -72,7 +73,7 @@ describe("overview #23 number cards", () => {
     expect(await region("1인당 활동")).toHaveTextContent("7건▼ 3건 직전 10일");
   });
 
-  it("shows - only on the delta lines when the previous period fails", async () => {
+  it("shows - only on the delta lines when the previous period fails [f5-2차-8]", async () => {
     serveDashboard();
     server.use(
       http.get("*/api/usage/dashboard/", ({ request }) =>
@@ -99,7 +100,7 @@ const partWidth = (card: HTMLElement, tool: string) =>
   (card.querySelector(`[data-part="${tool}"]`) as HTMLElement | null)?.style.width ?? null;
 
 describe("overview #23 Jira : Smartsheet compare strips", () => {
-  it("splits the accounts bar by account count with both numbers", async () => {
+  it("splits the accounts bar by account count with both numbers [f5-2차-7 A5-23]", async () => {
     open(BIG);
     const card = await region("계정 · 두 도구");
     const strip = within(card).getByRole("group", { name: "계정 도구별" });
@@ -108,7 +109,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     expect(partWidth(card, "smartsheet")).toBe(`${(45 / 160) * 100}%`);
   });
 
-  it("puts two usage rings with 사용 ÷ 계정 lines in the rate card", async () => {
+  it("puts two usage rings with 사용 ÷ 계정 lines in the rate card [f5-2차-7]", async () => {
     open(BIG);
     const card = await region("사용률");
     expect(card).toHaveTextContent(/^사용률58%/);
@@ -117,7 +118,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     expect(card).toHaveTextContent("사용 ÷ 계정Jira 77/115Smartsheet 15/45");
   });
 
-  it("draws two trend lines on one scale and splits the activity bar into tickets and rows", async () => {
+  it("draws two trend lines on one scale and splits the activity bar into tickets and rows [f5-2차-7]", async () => {
     open(BIG);
     const card = await region("활동 건수");
     const spark = within(card).getByRole("img", { name: "활동 추세 Jira · Smartsheet" });
@@ -128,7 +129,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     expect(partWidth(card, "jira")).toBe(`${(4122 / 6564) * 100}%`);
   });
 
-  it("shows per-person bars from per_person with the bigger one bold and 100% long", async () => {
+  it("shows per-person bars from per_person with the bigger one bold and 100% long [f5-2차-7]", async () => {
     open(BIG);
     const card = await region("1인당 활동");
     expect(card).toHaveTextContent("Jira54건Smartsheet163건");
@@ -138,7 +139,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     expect(partWidth(card, "jira")).toBe(`${(54 / 163) * 100}%`);
   });
 
-  it("totals per-person from account items over used, not from items", async () => {
+  it("totals per-person from account items over used, not from items [A5-23]", async () => {
     open(BIG);
     const card = await region("1인당 활동");
     expect(card).toHaveTextContent(`${Math.floor(((4120 + 2440) * 2 + 92) / 184)}건`);
@@ -201,7 +202,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
 });
 
 describe("overview #24 two-tool cross", () => {
-  it("counts people into the four cells and sends the none cell to the people filter", async () => {
+  it("counts people into the four cells and sends the none cell to the people filter [f5-2차-3 A5-24]", async () => {
     serveDashboard(withPersons);
     const router = renderApp(PATH);
     const card = await region("두 도구 교차");
@@ -219,7 +220,7 @@ describe("overview #24 two-tool cross", () => {
 });
 
 describe("overview #25 daily area", () => {
-  it("draws both series without rings and opens the day panel of the bigger tool", async () => {
+  it("draws both series without rings and opens the day panel of the bigger tool [f5-2차-7 A5-25]", async () => {
     open();
     const card = await region("일별 활동");
     expect(within(card).queryByRole("img", { name: /사용률/ })).not.toBeInTheDocument();
@@ -230,7 +231,7 @@ describe("overview #25 daily area", () => {
 });
 
 describe("overview #26 reclaim card", () => {
-  it("shows the four totals and 직전 미사용 → 지금 미사용 per tool", async () => {
+  it("shows the four totals and 직전 미사용 → 지금 미사용 per tool [f5-2차-6 A5-26]", async () => {
     open();
     const card = await region("계정 회수");
     expect(card).toHaveTextContent("직전 10일 → 최근 10일");
@@ -240,7 +241,7 @@ describe("overview #26 reclaim card", () => {
     expect(card).toHaveTextContent("회수 = 회수 대상 중 지금 계정 목록에 없는 계정");
   });
 
-  it("shows - and the note when the history is short", async () => {
+  it("shows - and the note when the history is short [f5-2차-6 A4-16]", async () => {
     open((period) =>
       buildDashboard(period, {
         tools: {
@@ -268,7 +269,7 @@ describe("overview #26 reclaim card", () => {
 });
 
 describe("overview #27 project bars", () => {
-  it("draws bars against the top unit with one strip piece per status child", async () => {
+  it("draws bars against the top unit with one strip piece per status child [f5-2차-5 A5-27 A4-7]", async () => {
     open();
     const jira = await region("Jira 프로젝트");
     expect(jira).toHaveTextContent("할 일진행 중완료· 막대 길이 = 활동 티켓");
@@ -291,9 +292,10 @@ describe("overview #27 project bars", () => {
       "시트 가605명1일 전›",
     ]);
     expect(ss).toHaveTextContent("활동 없는 시트 1개는 빠짐");
+    expect(within(jira).queryByRole("button", { name: /전체 보기|접기/ })).not.toBeInTheDocument();
   });
 
-  it("opens the participant panel with Enter on a row", async () => {
+  it("opens the participant panel with Enter on a row [f5-2차-5]", async () => {
     open();
     const jira = await region("Jira 프로젝트");
     within(within(jira).getByRole("table")).getAllByRole("row")[1].focus();
@@ -301,7 +303,7 @@ describe("overview #27 project bars", () => {
     expect(await screen.findByRole("dialog")).toHaveTextContent("스페이스 가");
   });
 
-  it("cuts to 5 rows with 전체 보기 (7) and 접기", async () => {
+  it("cuts to 5 rows with 전체 보기 (7) and 접기 [f5-2차-5 A4-7]", async () => {
     const tree = Array.from({ length: 7 }, (_, index) => ({
       id: `j:${index + 1}`,
       name: `스페이스 ${index + 1}`,
@@ -334,7 +336,7 @@ describe("overview #27 project bars", () => {
 });
 
 describe("overview #28 - #30 spread cards", () => {
-  it("finds the 80% point, the unused spans and the weekday sums", async () => {
+  it("finds the 80% point, the unused spans and the weekday sums [f5-2차-4 A5-28 A5-29 A5-30]", async () => {
     open(withPersons);
     const spread = await region("활동 집중도");
     expect(within(spread).getByRole("img", { name: "상위 4명이 활동의 80%" })).toBeInTheDocument();
@@ -348,6 +350,11 @@ describe("overview #28 - #30 spread cards", () => {
       "90일+ 1명",
       "기록 전 1명",
     ]);
+    const idleSum = within(idle)
+      .getAllByRole("button")
+      .reduce((sum, bar) => sum + Number((bar.getAttribute("aria-label") ?? "").match(/(\d+)명$/)?.[1]), 0);
+    const unusedPeople = tenPersons.filter((one) => one.j?.used !== true && one.s?.used !== true).length;
+    expect(idleSum).toBe(unusedPeople);
     expect(idle).toHaveTextContent("기록 전 = 활동 기록 시작(2026-01-01) 전부터 안 씀");
     const week = await region("요일 리듬");
     const pairs = within(week)
@@ -357,7 +364,7 @@ describe("overview #28 - #30 spread cards", () => {
     expect(total).toBe(23 + 27);
   });
 
-  it("asks for 7 days or more on the weekday card", async () => {
+  it("asks for 7 days or more on the weekday card [A5-30]", async () => {
     serveDashboard();
     renderApp("/?from=2026-12-01&to=2026-12-05");
     expect(await region("요일 리듬")).toHaveTextContent("7일 이상 기간에서 보입니다");
@@ -365,7 +372,7 @@ describe("overview #28 - #30 spread cards", () => {
 });
 
 describe("overview #5 level table", () => {
-  it("compares the levels side by side with 구분 in the middle", async () => {
+  it("compares the levels side by side with 구분 in the middle [A5-5]", async () => {
     open();
     const card = await region("단계별 비교");
     const rows = within(card)
@@ -394,7 +401,7 @@ describe("overview #5 level table", () => {
 });
 
 describe("overview #6 reclaim detail", () => {
-  it("shows four cells per tool and the 직전 / 조회 periods", async () => {
+  it("shows four cells per tool and the 직전 / 조회 periods [A5-6]", async () => {
     open();
     const card = await region("계정 회수 상세");
     expect(card).toHaveTextContent("직전 11.21-11.30 / 조회 12.01-12.10");
@@ -404,7 +411,7 @@ describe("overview #6 reclaim detail", () => {
     expect(ss).toHaveTextContent("회수 대상2회수1신규0남은 대상4");
   });
 
-  it("shows the reclaimed and new tables with the three kinds of 회수일", async () => {
+  it("shows the reclaimed and new tables with the three kinds of 회수일 [A4-5 A5-6]", async () => {
     open((period) =>
       buildDashboard(period, {
         tools: {
@@ -438,7 +445,7 @@ describe("overview #6 reclaim detail", () => {
     expect(ssAdded).toHaveTextContent("없음");
   });
 
-  it("shows 5 rows and 전체 보기 (n) / 접기 for the rest", async () => {
+  it("shows 5 rows and 전체 보기 (n) / 접기 for the rest [A4-7]", async () => {
     const many = Array.from({ length: 7 }, (_, index) => removed(`사용자 ${20 + index}`, {}));
     open((period) =>
       buildDashboard(period, {
@@ -458,7 +465,7 @@ describe("overview #6 reclaim detail", () => {
     expect(more).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("shows - and the note in a dashed box when history is short", async () => {
+  it("shows - and the note in a dashed box when history is short [A4-16]", async () => {
     open((period) =>
       buildDashboard(period, {
         tools: {
@@ -484,7 +491,7 @@ describe("overview #6 reclaim detail", () => {
 });
 
 describe("overview #7 collect panel", () => {
-  it("shows the reference time, the last run and the delay notice per tool", async () => {
+  it("shows the reference time, the last run and the delay notice per tool [A5-7]", async () => {
     const started = Date.UTC(2026, 11, 17, 0, 20);
     const jiraState: ToolStatus = {
       at: started,
@@ -516,7 +523,7 @@ describe("overview #7 collect panel", () => {
 });
 
 describe("overview #8 notice lines", () => {
-  it("shows 이후 활동만 when history starts after the period and the accounts note", async () => {
+  it("shows 이후 활동만 when history starts after the period and the accounts note [A5-8]", async () => {
     open((period) =>
       buildDashboard(period, {
         tools: {
@@ -538,7 +545,7 @@ describe("overview #8 notice lines", () => {
 });
 
 describe("overview #16 errors", () => {
-  it("shows the error only in the failed tool's places", async () => {
+  it("shows the error only in the failed tool's places [A5-16]", async () => {
     open((period) =>
       buildDashboard(period, {
         tools: { jira: null, smartsheet: smartsheetTool(period) },
@@ -558,7 +565,7 @@ describe("overview #16 errors", () => {
     expect(reclaim).not.toHaveTextContent("Jira");
   });
 
-  it("says 두 도구 모두 조회 실패 when both fail", async () => {
+  it("says 두 도구 모두 조회 실패 when both fail [A5-16]", async () => {
     open((period) =>
       buildDashboard(period, {
         tools: { jira: null, smartsheet: null },
@@ -582,5 +589,50 @@ describe("overview #16 errors", () => {
     const requests = open();
     await region("계정 · 두 도구");
     expect(requests).toContainEqual({ from: "2026-12-01", to: "2026-12-10" });
+  });
+});
+
+describe("overview v0.0.4 round 2 frame", () => {
+  it("has no treemap, path line or tile set [f5-2차-1]", async () => {
+    open();
+    await region("계정 · 두 도구");
+    const main = screen.getByRole("main");
+    expect(main.querySelector("[_echarts_instance_]")).toBeNull();
+    expect(within(main).queryByRole("navigation")).not.toBeInTheDocument();
+    expect(main).not.toHaveTextContent(/트리맵|크기 = 활동/);
+  });
+
+  it("fills the width with 24px sides and stacks rows below 1101px [f5-2차-2 A5-31]", async () => {
+    open();
+    const main = await screen.findByRole("main");
+    expect(main).toHaveClass("px-6");
+    expect(main.className).not.toMatch(/max-w-|mx-auto/);
+    const rows = [
+      (await region("계정 · 두 도구")).parentElement,
+      (await region("두 도구 교차")).parentElement,
+      (await region("Jira 프로젝트")).parentElement,
+      (await region("활동 집중도")).parentElement,
+    ];
+    expect(rows.map((row) => row?.className.match(/min-\[1101px\]:grid-cols-\S+/)?.[0])).toEqual([
+      "min-[1101px]:grid-cols-4",
+      "min-[1101px]:grid-cols-[1fr_1.6fr_1fr]",
+      "min-[1101px]:grid-cols-2",
+      "min-[1101px]:grid-cols-[1.2fr_1fr_1fr]",
+    ]);
+    rows.forEach((row) => expect(row?.className).not.toMatch(/\blg:/));
+  });
+
+  it("writes every figure label in text colors only, series colors stay on bars and swatches [f5-2차-9]", async () => {
+    open(withPersons);
+    await region("활동 집중도");
+    const main = screen.getByRole("main");
+    const textColors = new Set([CHART_COLORS.light.text, CHART_COLORS.light.muted, CHART_COLORS.dark.text, CHART_COLORS.dark.muted]);
+    const fills = Array.from(main.querySelectorAll("svg text")).map((text) => text.getAttribute("fill"));
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills.filter((fill) => !textColors.has(fill ?? ""))).toEqual([]);
+    const seriesText = Array.from(main.querySelectorAll("[class*='text-jira'], [class*='text-ss']")).map((element) =>
+      element.closest("[role='region']")?.getAttribute("aria-label"),
+    );
+    expect(seriesText).toEqual(["계정 회수"]);
   });
 });

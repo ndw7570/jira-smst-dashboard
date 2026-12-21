@@ -27,7 +27,7 @@ function watchOtherRequests() {
 }
 
 describe("refresh only on open, period change or button", () => {
-  it("sends no further request after opening a screen even when minutes pass", async () => {
+  it("sends no further request after opening a screen even when minutes pass [A4-17 A5-18]", async () => {
     const requests = serveDashboard();
     const otherHits = watchOtherRequests();
     renderApp("/");
@@ -44,7 +44,7 @@ describe("refresh only on open, period change or button", () => {
     expect(otherHits).toHaveLength(0);
   });
 
-  it("sends exactly one dashboard request per button click", async () => {
+  it("sends exactly one dashboard request per button click [A4-17 A5-18]", async () => {
     const requests = serveDashboard();
     const otherHits = watchOtherRequests();
     renderApp("/");

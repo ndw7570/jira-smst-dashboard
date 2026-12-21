@@ -56,7 +56,7 @@ describe("projects tab #22", () => {
     expect(await screen.findByRole("heading", { name: "프로젝트별 현황" })).toBeInTheDocument();
   });
 
-  it("Jira by default: tree spaces plus quiet spaces, 활동 건수 desc, quiet with 0 and 기록 없음", async () => {
+  it("Jira by default: tree spaces plus quiet spaces, 활동 건수 desc, quiet with 0 and 기록 없음 [A4-14 A5-22]", async () => {
     open();
     expect(await headers()).toEqual(["스페이스", "참여자", "활동 건수", "최근 활동"]);
     expect(within(toolGroup()).getAllByRole("button").map((button) => button.textContent)).toEqual([
@@ -77,7 +77,7 @@ describe("projects tab #22", () => {
     ]);
   });
 
-  it("활동 없음 shows only the quiet units and writes f", async () => {
+  it("활동 없음 shows only the quiet units and writes f [A4-14]", async () => {
     const router = open();
     await table();
     await userEvent.click(screen.getByRole("button", { name: "활동 없음 1" }));
@@ -140,7 +140,7 @@ describe("projects tab #22", () => {
     await waitFor(() => expect(requests).toEqual([{ id: "j:1", from: "2026-12-01", to: "2026-12-10" }]));
   });
 
-  it("keeps tool, filter, search and sort when leaving the tab and coming back", async () => {
+  it("keeps tool, filter, search and sort when leaving the tab and coming back [A4-14]", async () => {
     const router = open(`&tool=s&f=quiet&q=${encodeURIComponent("나")}&sort=name%3Adesc`);
     await table();
     await userEvent.click(screen.getByRole("link", { name: "개요" }));

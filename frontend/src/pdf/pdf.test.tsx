@@ -83,7 +83,7 @@ describe("pdf file name", () => {
 const PAST = "from=2026-11-01&to=2026-11-10";
 
 describe("pdf contents", () => {
-  it("full: header with the query period, overview, people, activity and criteria in light", async () => {
+  it("full: header with the query period, overview, people, activity and criteria in light [f5-2차-9 A5-17 A4-17]", async () => {
     const requests = serveDashboard();
     renderApp(`/activity?${PAST}`);
     await save("전체");
@@ -98,7 +98,7 @@ describe("pdf contents", () => {
     expect(shot.theme).toBe("light");
   });
 
-  it("summary: no names and no emails, no people section", async () => {
+  it("summary: no names and no emails, no people section [A4-17]", async () => {
     serveDashboard();
     renderApp(`/people?${PAST}`);
     await save("요약만");
@@ -114,7 +114,7 @@ describe("pdf contents", () => {
     expect(shot.text).not.toMatch(/user\d\d/);
   });
 
-  it("full shows 외 n건 under cut tables and no show-all or day picker controls", async () => {
+  it("full shows 외 n건 under cut tables and no show-all or day picker controls [A4-10]", async () => {
     serveDashboard((period) => {
       const jira = jiraTool(period);
       const tree = Array.from({ length: 7 }, (_, index) => ({

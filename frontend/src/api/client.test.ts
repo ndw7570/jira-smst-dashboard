@@ -132,7 +132,7 @@ describe("api client", () => {
     });
   });
 
-  it("keeps the access token out of both storages, even after rotation", async () => {
+  it("keeps the access token out of both storages, even after rotation [A4-17]", async () => {
     server.use(
       http.get("*/api/thing/", ({ request }) =>
         request.headers.get("Authorization") === "Bearer access-two" ? ok({ secret: "R-data" }) : fail(401, "TOKEN_INVALID"),

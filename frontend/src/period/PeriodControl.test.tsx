@@ -31,14 +31,14 @@ async function openPicker() {
 }
 
 describe("query period", () => {
-  it("asks for the last 30 days by default", async () => {
+  it("asks for the last 30 days by default [A4-4]", async () => {
     const requests = serveDashboard();
     renderApp("/activity");
     await waitFor(() => expect(requests).toEqual([{ from: "2026-11-18", to: "2026-12-17" }]));
     expect(within(periodGroup()).getByRole("button", { name: "30일" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("opens with the URL period and switches to 30 days with one click", async () => {
+  it("opens with the URL period and switches to 30 days with one click [A4-4]", async () => {
     const requests = serveDashboard();
     renderApp("/activity?from=2026-12-01&to=2026-12-10");
     await waitFor(() => expect(requests).toEqual([{ from: "2026-12-01", to: "2026-12-10" }]));
@@ -59,7 +59,7 @@ describe("query period", () => {
     await waitFor(() => expect(requests.at(-1)).toEqual({ from: "2026-12-11", to: "2026-12-17" }));
   });
 
-  it("keeps the period when moving between tabs", async () => {
+  it("keeps the period when moving between tabs [A4-4]", async () => {
     serveDashboard();
     const router = renderApp("/activity?from=2026-12-01&to=2026-12-10");
     await user().click(await screen.findByRole("link", { name: "사람별 현황" }));
@@ -76,7 +76,7 @@ describe("query period", () => {
     expect(screen.queryByRole("group", { name: "조회 기간" })).not.toBeInTheDocument();
   });
 
-  it("does not let the calendar pick tomorrow", async () => {
+  it("does not let the calendar pick tomorrow [A4-4]", async () => {
     serveDashboard();
     renderApp("/activity");
     const dialog = await openPicker();
@@ -99,7 +99,7 @@ describe("query period", () => {
     expect(screen.queryByRole("dialog", { name: "기간 선택" })).not.toBeInTheDocument();
   });
 
-  it("blocks a 366-day range and sends nothing", async () => {
+  it("blocks a 366-day range and sends nothing [A4-4]", async () => {
     const requests = serveDashboard();
     renderApp("/activity");
     await waitFor(() => expect(requests).toHaveLength(1));

@@ -40,7 +40,7 @@ async function openMenu() {
 }
 
 describe("collect panel hidden menu", () => {
-  it("is absent for operators and admins", async () => {
+  it("is absent for operators and admins [A4-19]", async () => {
     for (const tier of ["operator", "admin"]) {
       asTier(tier);
       serveDashboard();
@@ -63,7 +63,7 @@ describe("collect panel hidden menu", () => {
     expect(items[1]).toHaveTextContent("Smartsheet");
   });
 
-  it("posts the tool and shows the 202 text as one line", async () => {
+  it("posts the tool and shows the 202 text as one line [A4-19]", async () => {
     asTier("master");
     serveDashboard();
     const bodies = serveCollect(() => ok({ tool: "jira", requested_at: 1797471000000 }));
@@ -94,7 +94,7 @@ describe("collect panel 429 lock", () => {
     vi.useRealTimers();
   });
 
-  it("shows the message, disables that tool's item and re-enables it after Retry-After", async () => {
+  it("shows the message, disables that tool's item and re-enables it after Retry-After [A4-19]", async () => {
     asTier("master");
     serveDashboard();
     serveCollect(() => waitResponse("40초 뒤 다시 요청", 40));

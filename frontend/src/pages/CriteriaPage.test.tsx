@@ -33,7 +33,7 @@ const EXPECTED: [string, string, string | null][] = [
 ];
 
 describe("criteria page #15", () => {
-  it("shows each term as one line with a collapsed detail, in three groups", async () => {
+  it("shows each term as one line with a collapsed detail, in three groups [A4-15 A5-15]", async () => {
     renderApp("/criteria");
     await screen.findByRole("heading", { name: "판단 기준" });
     expect(EXPECTED).toHaveLength(18);

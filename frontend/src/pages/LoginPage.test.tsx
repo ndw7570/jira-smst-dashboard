@@ -84,7 +84,7 @@ describe("login page", () => {
     expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
   });
 
-  it("logs in with ID and password, lands on the overview, and stores only the refresh token", async () => {
+  it("logs in with ID and password, lands on the overview, and stores only the refresh token [A4-17]", async () => {
     let body: unknown = null;
     server.use(
       http.post("*/users/auth/login/", async ({ request }) => {

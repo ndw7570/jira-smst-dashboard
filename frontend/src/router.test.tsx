@@ -35,7 +35,7 @@ describe("routes", () => {
 });
 
 describe("app shell", () => {
-  it("shows the top bar with brand, title, status, refresh, PDF, theme and the user", async () => {
+  it("shows the top bar with brand, title, status, refresh, PDF, theme and the user [A5-18]", async () => {
     serveDashboard();
     renderApp("/");
     const bar = await screen.findByRole("banner");
@@ -88,7 +88,7 @@ describe("app shell", () => {
     expect(localStorage.getItem("ix-theme")).toBe("dark");
   });
 
-  it("puts the buttons and the user menu in the ⋯ menu at 375px", async () => {
+  it("puts the buttons and the user menu in the ⋯ menu at 375px [A4-20]", async () => {
     serveDashboard();
     renderApp("/", 375);
     await screen.findByRole("navigation", { name: "화면" });
@@ -123,7 +123,7 @@ describe("TV button", () => {
     expect(await screen.findByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
   });
 
-  it("hides 「TV」 when the dashboard says tv_enabled is false", async () => {
+  it("hides 「TV」 when the dashboard says tv_enabled is false [A2-9]", async () => {
     serveDashboard((period) => buildDashboard(period, { tv_enabled: false }));
     renderApp("/");
     const bar = await screen.findByRole("banner");

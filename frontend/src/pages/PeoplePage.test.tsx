@@ -91,7 +91,7 @@ describe("people filter and search", () => {
 });
 
 describe("people table", () => {
-  it("draws status, last activity and counts for each tool and 계정 없음", async () => {
+  it("draws status, last activity and counts for each tool and 계정 없음 [A5-9 A2-14]", async () => {
     open();
     const rows = within(await table()).getAllByRole("row");
     const first = within(rows[2]).getAllByRole("cell").map((cell) => cell.textContent);
@@ -105,6 +105,7 @@ describe("people table", () => {
     expect(second[4]).toBe("● 사용");
     expect(second[5]).toBe("2일 전");
     expect(within(rows[2]).getByText("daram")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /맡은 프로젝트/ })).not.toBeInTheDocument();
   });
 
   it("cycles a column asc, desc, off with aria-sort and the sort param", async () => {
@@ -126,7 +127,7 @@ describe("people table", () => {
 });
 
 describe("people expand", () => {
-  it("expands a row from the keyboard with units and counts", async () => {
+  it("expands a row from the keyboard with units and counts [A5-10]", async () => {
     open();
     await table();
     const button = screen.getByRole("button", { name: /다람/ });
@@ -175,7 +176,7 @@ describe("people tool choice", () => {
     expect(within(group).getByRole("button", { name: "두 도구" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("Jira: tool=j, no Smartsheet columns, no 계정 없음 rows, 미사용 = the Jira card", async () => {
+  it("Jira: tool=j, no Smartsheet columns, no 계정 없음 rows, 미사용 = the Jira card [A4-9 A5-9]", async () => {
     const router = open();
     await table();
     await userEvent.click(within(tools()).getByRole("button", { name: "Jira" }));
@@ -192,7 +193,7 @@ describe("people tool choice", () => {
     expect(router.state.location.search).not.toContain("tool=");
   });
 
-  it("keeps the choice when opened again and shows only that tool in the expanded row", async () => {
+  it("keeps the choice when opened again and shows only that tool in the expanded row [A4-9]", async () => {
     open("&tool=s");
     await table();
     expect(within(tools()).getByRole("button", { name: "Smartsheet" })).toHaveAttribute("aria-pressed", "true");

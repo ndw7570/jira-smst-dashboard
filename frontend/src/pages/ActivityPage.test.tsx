@@ -57,7 +57,7 @@ describe("activity option builders", () => {
 });
 
 describe("activity page #11 top bars", () => {
-  it("draws both top-10 lists as bar buttons, longest first, with the full name as a tooltip", async () => {
+  it("draws both top-10 lists as bar buttons, longest first, with the full name as a tooltip [A5-11]", async () => {
     open();
     const jira = await region("Jira 스페이스별 활동 (상위 10)");
     const bars = within(jira).getAllByRole("button");
@@ -85,7 +85,7 @@ describe("activity page #11 top bars", () => {
 });
 
 describe("activity page #12 daily bars", () => {
-  it("renders a bar series, not a line, with M/D x labels", async () => {
+  it("renders a bar series, not a line, with M/D x labels [A5-12]", async () => {
     open();
     const ss = await region("Smartsheet 일별 활동");
     const element = await within(ss).findByRole("img", {
@@ -116,7 +116,7 @@ describe("activity page #12 daily bars", () => {
 });
 
 describe("activity page #13 quiet units", () => {
-  it("lists names with 마지막 활동 or 기록 없음, counted in the title", async () => {
+  it("lists names with 마지막 활동 or 기록 없음, counted in the title [A5-13]", async () => {
     open();
     const jira = await region("Jira 활동 없는 스페이스 1");
     expect(jira).toHaveTextContent("스페이스 다");
@@ -151,7 +151,7 @@ describe("activity page #14 risk table", () => {
     expect(within(card).getByText("일정")).toBeInTheDocument();
   });
 
-  it("shows the top 6 and 전체 보기 (n), with 「-」 for a missing R/O", async () => {
+  it("shows the top 6 and 전체 보기 (n), with 「-」 for a missing R/O [A5-14]", async () => {
     open((period) =>
       buildDashboard(period, {
         risk: [...Array.from({ length: 8 }, (_, index) => risk(index + 1)), risk(9, { ro: "" })].map((row, index) =>

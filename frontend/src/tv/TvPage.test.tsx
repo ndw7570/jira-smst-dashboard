@@ -76,7 +76,7 @@ describe("tv access", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
-  it("shows 찾을 수 없음 when the api answers 404", async () => {
+  it("shows 찾을 수 없음 when the api answers 404 [A2-9]", async () => {
     server.use(http.get("*/api/usage/tv/", () => fail(404, "TV_DISABLED")));
     openTv();
     expect(await screen.findByRole("heading", { name: "찾을 수 없음" })).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("tv access", () => {
 });
 
 describe("rotation", () => {
-  it("moves to the next board every 30 seconds and wraps 6 to 1", async () => {
+  it("moves to the next board every 30 seconds and wraps 6 to 1 [A2-3]", async () => {
     serveTv();
     openTv();
     await screen.findByTestId("tv-board");
@@ -128,7 +128,7 @@ describe("rotation", () => {
     expect(boardNumber()).toBe("1");
   });
 
-  it("pauses and resumes with the space key", async () => {
+  it("pauses and resumes with the space key [A2-3]", async () => {
     serveTv();
     openTv();
     await screen.findByTestId("tv-board");
@@ -141,7 +141,7 @@ describe("rotation", () => {
     expect(boardNumber()).toBe("2");
   });
 
-  it("stays on board 3 with ?board=3", async () => {
+  it("stays on board 3 with ?board=3 [A2-3]", async () => {
     serveTv();
     openTv("/tv?board=3");
     await screen.findByTestId("tv-board");
@@ -198,7 +198,7 @@ describe("refresh and stale band", () => {
     await waitFor(() => expect(requests).toHaveLength(3));
   });
 
-  it("shows 데이터 멈춤 after 60 seconds without success, keeps the data, and clears on success", async () => {
+  it("shows 데이터 멈춤 after 60 seconds without success, keeps the data, and clears on success [A2-4]", async () => {
     serveTv();
     openTv("/tv?board=1");
     await screen.findByTestId("tv-board");
@@ -234,7 +234,7 @@ describe("refresh and stale band", () => {
 });
 
 describe("combined view", () => {
-  it("stays combined after 30 seconds and A toggles to rotation and back", async () => {
+  it("stays combined after 30 seconds and A toggles to rotation and back [A2-8]", async () => {
     serveTv();
     openTv("/tv?view=all");
     expect(await screen.findByTestId("tv-all")).toBeInTheDocument();
@@ -261,7 +261,7 @@ describe("combined view", () => {
     expect(screen.getByTestId("tv-board")).toBeInTheDocument();
   });
 
-  it("shows the same headline numbers as the boards", async () => {
+  it("shows the same headline numbers as the boards [A2-8]", async () => {
     serveTv(() => buildTv({ money: syntheticMoney }));
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
@@ -282,7 +282,7 @@ describe("combined view", () => {
 });
 
 describe("boards", () => {
-  it("board 3 shows 1 · 1 · 1 in the flow for added, changed and removed", async () => {
+  it("board 3 shows 1 · 1 · 1 in the flow for added, changed and removed [A2-6]", async () => {
     serveTv();
     openTv("/tv?board=3");
     const flow = await screen.findByTestId("event-flow");
@@ -291,7 +291,7 @@ describe("boards", () => {
     expect(within(flow).getByText("삭제 1")).toBeInTheDocument();
   });
 
-  it("board 4 becomes 좌석 정리 with no currency when money is null", async () => {
+  it("board 4 becomes 좌석 정리 with no currency when money is null [A2-7]", async () => {
     serveTv();
     openTv("/tv?board=4");
     expect(await screen.findByRole("heading", { name: "좌석 정리" })).toBeInTheDocument();
@@ -300,14 +300,14 @@ describe("boards", () => {
     expect(stage()).toHaveTextContent("해제한 좌석 · 누적");
   });
 
-  it("the combined view has no currency when money is null", async () => {
+  it("the combined view has no currency when money is null [A2-7]", async () => {
     serveTv();
     openTv("/tv?view=all");
     await screen.findByTestId("tv-all");
     expect(stage().textContent).not.toMatch(CURRENCY);
   });
 
-  it("board 4 draws the money waterfall whose four steps add up to the end", async () => {
+  it("board 4 draws the money waterfall whose four steps add up to the end [A2-7]", async () => {
     serveTv(() => buildTv({ money: syntheticMoney }));
     openTv("/tv?board=4");
     expect(await screen.findByRole("heading", { name: "돈" })).toBeInTheDocument();
@@ -321,7 +321,7 @@ describe("boards", () => {
     expect(waterfall).toHaveTextContent("87만원");
   });
 
-  it.each([1, 2, 3, 4, 5, 6])("board %i has no font under 28px", async (n) => {
+  it.each([1, 2, 3, 4, 5, 6])("board %i has no font under 28px [A2-5]", async (n) => {
     serveTv(() => buildTv({ money: n === 4 ? syntheticMoney : null }));
     openTv(`/tv?board=${n}`);
     await screen.findByTestId("tv-board");
@@ -342,7 +342,7 @@ describe("boards", () => {
     expect(smallFonts(stage(), 22)).toEqual([]);
   });
 
-  it("keeps text inside the 48px safe area", async () => {
+  it("keeps text inside the 48px safe area [A2-5]", async () => {
     serveTv();
     openTv();
     await screen.findByTestId("tv-board");
@@ -388,7 +388,7 @@ function bigSentences(root: Element) {
 }
 
 describe("round 2", () => {
-  it("has a 웹 화면 button next to the mode switch that goes to /", async () => {
+  it("has a 웹 화면 button next to the mode switch that goes to / [A2-14]", async () => {
     serveTv();
     const router = openTv();
     await screen.findByTestId("tv-board");
@@ -416,7 +416,7 @@ describe("round 2", () => {
     [4, "기록 시작 12-16 · 01-01 부터 보입니다"],
     [6, "기록 시작 12-16 · 01-15 부터 보입니다"],
     [6, "기록 시작 12-16 · 01-01 부터 보입니다"],
-  ])("board %i says when a short history fills in: %s", async (n, text) => {
+  ])("board %i says when a short history fills in: %s [A2-12]", async (n, text) => {
     serveTv(shortHistoryTv);
     openTv(`/tv?board=${n}`);
     await screen.findByTestId("tv-board");
@@ -424,7 +424,7 @@ describe("round 2", () => {
     expect(bigSentences(stage())).toEqual([]);
   });
 
-  it("the combined view shows since text, the 90+ date and no sentence in a big number with a short history", async () => {
+  it("the combined view shows since text, the 90+ date and no sentence in a big number with a short history [A2-12]", async () => {
     serveTv(shortHistoryTv);
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
@@ -459,7 +459,7 @@ describe("round 2", () => {
     expect(stage()).not.toHaveTextContent("부터 보입니다");
   });
 
-  it("puts the three usage numbers of the combined view in a fixed 3-column grid that can shrink", async () => {
+  it("puts the three usage numbers of the combined view in a fixed 3-column grid that can shrink [A2-14]", async () => {
     serveTv(() => buildTv({ total: { ...buildTv().total!, items: 6564 } }));
     openTv("/tv?view=all");
     const usage = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "사용량 현황" });
@@ -494,7 +494,7 @@ describe("round 2", () => {
     expect(stage()).toHaveTextContent("1인당 활동");
   });
 
-  it("board 5 has no 맡은 프로젝트 column", async () => {
+  it("board 5 has no 맡은 프로젝트 column [A2-14]", async () => {
     serveTv();
     openTv("/tv?board=5");
     await screen.findByTestId("tv-board");
@@ -514,7 +514,7 @@ function kpiTile(label: string) {
 }
 
 describe("round 3 null number cells", () => {
-  it("board 6 shows a big dash, the since caption, and no sparkline when reclaim_total is null", async () => {
+  it("board 6 shows a big dash, the since caption, and no sparkline when reclaim_total is null [A2-13]", async () => {
     serveTv(emptyReclaimTv);
     openTv("/tv?board=6");
     await screen.findByTestId("tv-board");
@@ -553,7 +553,7 @@ describe("round 3 null number cells", () => {
 
   it.each([
     [4, "새로 안 산 좌석"],
-  ])("board %i null cell %s shows a big dash with the since caption", async (n, label) => {
+  ])("board %i null cell %s shows a big dash with the since caption [A2-13]", async (n, label) => {
     serveTv(emptyReclaimTv);
     openTv(`/tv?board=${n}`);
     await screen.findByTestId("tv-board");
@@ -562,7 +562,7 @@ describe("round 3 null number cells", () => {
     expect(tile.children[2]).toHaveTextContent(/^01-15 부터 보입니다$/);
   });
 
-  it.each([1, 3, 4, 6])("board %i puts no sentence in a big number font with a short history", async (n) => {
+  it.each([1, 3, 4, 6])("board %i puts no sentence in a big number font with a short history [A2-13]", async (n) => {
     serveTv(emptyReclaimTv);
     openTv(`/tv?board=${n}`);
     await screen.findByTestId("tv-board");
@@ -680,7 +680,7 @@ describe("stage", () => {
     [[3840, 2160], "scale(2)"],
     [[1280, 720], `scale(${1280 / 1920})`],
     [[2560, 1080], "scale(1)"],
-  ] as const)("keeps the 16:9 stage at %j", async (size, transform) => {
+  ] as const)("keeps the 16:9 stage at %j [A2-1]", async (size, transform) => {
     serveTv();
     openTv("/tv", { size: [size[0], size[1]] });
     await screen.findByTestId("tv-board");
@@ -694,7 +694,7 @@ describe("stage", () => {
     expect(stage().closest('[data-surface="tv"]')).not.toBeNull();
   });
 
-  it("fills the width with ?fit=fill", async () => {
+  it("fills the width with ?fit=fill [A2-1]", async () => {
     serveTv();
     openTv("/tv?fit=fill", { size: [2560, 1080] });
     await screen.findByTestId("tv-board");

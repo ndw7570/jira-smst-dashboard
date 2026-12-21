@@ -30,7 +30,7 @@ async function openFromKeyboard(row: HTMLElement) {
 }
 
 describe("participants panel #19", () => {
-  it("opens from a table row with Enter, focuses 닫기 and asks for the unit once", async () => {
+  it("opens from a table row with Enter, focuses 닫기 and asks for the unit once [A4-8 A5-19]", async () => {
     serveDashboard();
     const requests = serveUnit();
     renderApp(PATH);
@@ -59,7 +59,7 @@ describe("participants panel #19", () => {
     expect(requests).toEqual([{ id: "j:1", from: "2026-12-01", to: "2026-12-10" }]);
   });
 
-  it("closes with Esc and gives the focus back to the row", async () => {
+  it("closes with Esc and gives the focus back to the row [A4-8]", async () => {
     serveDashboard();
     serveUnit();
     renderApp(PATH);
@@ -138,7 +138,7 @@ describe("participants panel #19", () => {
     expect(panel).not.toHaveTextContent("목록 밖");
   });
 
-  it("goes from a sheet to its workspace and back to the sheet with one request each", async () => {
+  it("goes from a sheet to its workspace and back to the sheet with one request each [A4-8]", async () => {
     serveDashboard();
     const requests = serveUnit();
     renderApp(PATH);
@@ -178,7 +178,7 @@ describe("participants panel #19", () => {
     expect(bar).toHaveFocus();
   });
 
-  it("shows 다시 시도 after a failure and recovers with it", async () => {
+  it("shows 다시 시도 after a failure and recovers with it [A4-8]", async () => {
     serveDashboard();
     let calls = 0;
     const requests = serveUnit((request) => {
@@ -206,7 +206,7 @@ describe("participants panel #19", () => {
     expect(backdrop().className).toMatch(/animate-\[backdrop-in/);
   });
 
-  it("has no motion when the system asks for reduced motion", async () => {
+  it("has no motion when the system asks for reduced motion [A4-8]", async () => {
     serveDashboard();
     serveUnit();
     renderApp(PATH, 1440, { reducedMotion: true });
@@ -242,7 +242,7 @@ describe("participants panel #19", () => {
     await waitFor(() => expect(requests).toHaveLength(2));
   });
 
-  it("closes when the period changes", async () => {
+  it("closes when the period changes [A4-8]", async () => {
     serveDashboard();
     serveUnit();
     const router = renderApp(PATH);
