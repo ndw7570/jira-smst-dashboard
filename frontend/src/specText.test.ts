@@ -73,6 +73,7 @@ describe("spec text search in frontend/src", () => {
     expect(notices).toMatch(/Tremor.*Apache License 2\.0/);
     for (const line of [
       /echarts.*\| Apache-2\.0/,
+      /zrender.*\| BSD-3-Clause/,
       /tailwindcss.*\| MIT/,
       /react-day-picker \| MIT/,
       /date-fns \| MIT/,
