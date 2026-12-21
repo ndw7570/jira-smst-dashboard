@@ -230,3 +230,13 @@ docker compose -p p021-verify exec web python manage.py seed_synthetic --today 2
 ```
 
 `--export <폴더>` 를 주면 최근 30일 · 직전 30일 dashboard 응답과 TV 응답을 `integrity-dashboard.json` · `integrity-tv.json` 으로 쓴다(화면 시험 픽스처용). 증분 성공 회차를 넣은 시각부터 5분이 지나면 화면에 「갱신 지연」 이 뜬다(합성 데이터라 수집기가 없으므로 정상).
+
+## 15. v0.0.4 검증판 올리기 (2026-12-21, `45ca81e` 판 위에)
+
+- 앞 판 `45ca81e`(2026-12-20 zip) 에서 이 판까지 마이그레이션은 없다. `.env` 는 그대로 쓴다. 새 설정 `SEED_SYNTHETIC_ALLOWED` 는 `.env` 에 없으면 False 다(운영에서는 넣지 않는다).
+- `COMPOSE_PROJECT_NAME` 이 `.env` 에 그대로 있는지 먼저 본다(없으면 폴더 이름이 바뀔 때 다른 볼륨을 본다).
+- 올린 뒤 확인 순서
+  1. `docker compose up -d --build`
+  2. 웹: 로그인 → 개요 → 「TV」 단추로 `/tv` 한 번
+  3. `docker compose exec web python manage.py check_integrity` (14절, 출력은 번호 · 통과/실패 · 숫자뿐)
+- 되돌리기: 앞 판 zip(`jira-smst-dashboard-v0.0.4-server-45ca81e.zip`)으로 코드 폴더를 바꾸고 `docker compose up -d --build`. 마이그레이션이 없어 코드만 바꾸면 된다.
