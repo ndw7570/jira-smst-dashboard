@@ -95,6 +95,8 @@ describe("integrity I20 number cards on the big synthetic set", () => {
     renderApp(`/?${PERIOD}`);
     const now = kpis(current);
     const before = kpis(prev);
+    expect(current.total?.per_person).toBe(now.perPerson);
+    expect(prev.total?.per_person).toBe(before.perPerson);
     const line = (diff: number, unit: string) => (diff === 0 ? "직전과 같음" : `${deltaText(diff, unit)} 직전 ${DAYS}일`);
 
     const accounts = await region("계정 · 두 도구");
@@ -207,7 +209,8 @@ describe("integrity I22 spread cards on the big synthetic set", () => {
       const days = dayNumber(current.today) - dayNumber(last);
       bins[days <= 30 ? 0 : days <= 60 ? 1 : days <= 90 ? 2 : 3] += 1;
     });
-    const labels = ["1~30일", "31~60", "61~90", "90일+", "기록 전"];
+    const labels = ["1~30일", "31~60일", "61~90일", "90일+", "기록 전"];
+    expect(current.idle_bins.map((bin) => [bin.label, bin.value])).toEqual(labels.map((label, index) => [label, bins[index]]));
     const shown = labels.map((label) => {
       const bar = within(card).getByRole("button", { name: new RegExp(`^${label.replace("+", "\\+")} \\d+명$`) });
       return Number((bar.getAttribute("aria-label") ?? "").match(/(\d+)명$/)?.[1]);

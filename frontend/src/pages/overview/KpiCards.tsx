@@ -52,9 +52,10 @@ const SUFFIX_ITEMS = { jira: " 티켓", smartsheet: " 행" };
 
 export function KpiCards({ data, className }: { data: Dashboard; className: string }) {
   const { tools } = data;
-  const prevTools: Tools | null = useDashboard({ from: data.prev.from, to: data.prev.to }).data?.tools ?? null;
-  const now = totalsOf(tools);
-  const prev = prevTools === null ? null : totalsOf(prevTools);
+  const prevData = useDashboard({ from: data.prev.from, to: data.prev.to }).data ?? null;
+  const prevTools: Tools | null = prevData?.tools ?? null;
+  const now = totalsOf(tools, data.total);
+  const prev = prevData === null ? null : totalsOf(prevData.tools, prevData.total);
   const days = data.period.days;
   const diff = (pick: (totals: Totals) => number) => (prev === null ? null : pick(now) - pick(prev));
   const spec = (pick: DeltaSpec["pick"], unit: string, toned: boolean): DeltaSpec => ({

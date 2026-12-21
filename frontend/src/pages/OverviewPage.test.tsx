@@ -4,7 +4,7 @@ import { http } from "msw";
 import { describe, expect, it } from "vitest";
 import type { Dashboard, Person, PersonTool, ReclaimedAccount, ToolStatus } from "../api/dashboard";
 import { CHART_COLORS } from "../charts/echarts";
-import { buildDashboard, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
+import { buildDashboard, idleBins, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
 import { fail, server } from "../test/server";
 
@@ -53,7 +53,8 @@ const tenPersons: Person[] = [
   person("p10", null, cell(false, null, 0)),
 ];
 
-const withPersons = (period: Period) => buildDashboard(period, { persons: tenPersons });
+const withPersons = (period: Period) =>
+  buildDashboard(period, { persons: tenPersons, idle_bins: idleBins([1, 0, 0, 1, 1]) });
 
 describe("overview #23 number cards", () => {
   it("adds both tools and compares the usage rate with one more request for the previous period [f5-2차-8 A5-23]", async () => {
@@ -139,11 +140,15 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     expect(partWidth(card, "jira")).toBe(`${(54 / 163) * 100}%`);
   });
 
-  it("totals per-person from account items over used, not from items [A5-23]", async () => {
-    open(BIG);
+  it("shows the server total.per_person as the per-person total and its delta, never dividing on screen [A5-23 f4 rule 24]", async () => {
+    open((period) => {
+      const built = BIG(period);
+      const perPerson = period.from === PREV.from ? 90 : 99;
+      return { ...built, total: built.total === null ? null : { ...built.total, per_person: perPerson } };
+    });
     const card = await region("1인당 활동");
-    expect(card).toHaveTextContent(`${Math.floor(((4120 + 2440) * 2 + 92) / 184)}건`);
-    expect(card.querySelector(".text-3xl")).toHaveTextContent("71건");
+    expect(card.querySelector(".text-3xl")).toHaveTextContent("99건");
+    await waitFor(() => expect(card).toHaveTextContent("99건▲ 9건 직전 10일"));
   });
 
   it("bolds neither per-person value when both are equal", async () => {
@@ -373,6 +378,19 @@ describe("overview #27 project bars", () => {
 });
 
 describe("overview #28 - #30 spread cards", () => {
+  it("draws the server idle_bins as they are, the head is their sum [f5 #29 f4 rule 24]", async () => {
+    open((period) => buildDashboard(period, { persons: tenPersons, idle_bins: idleBins([4, 3, 2, 1, 5]) }));
+    const idle = await region("미사용 기간 분포");
+    expect(idle).toHaveTextContent("미사용 15명");
+    expect(within(idle).getAllByRole("button").map((bar) => bar.getAttribute("aria-label"))).toEqual([
+      "1~30일 4명",
+      "31~60일 3명",
+      "61~90일 2명",
+      "90일+ 1명",
+      "기록 전 5명",
+    ]);
+  });
+
   it("finds the 80% point, the unused spans and the weekday sums [f5-2차-4 A5-28 A5-29 A5-30]", async () => {
     open(withPersons);
     const spread = await region("활동 집중도");
@@ -382,16 +400,11 @@ describe("overview #28 - #30 spread cards", () => {
     expect(idle).toHaveTextContent("미사용 3명");
     expect(within(idle).getAllByRole("button").map((bar) => bar.getAttribute("aria-label"))).toEqual([
       "1~30일 1명",
-      "31~60 0명",
-      "61~90 0명",
+      "31~60일 0명",
+      "61~90일 0명",
       "90일+ 1명",
       "기록 전 1명",
     ]);
-    const idleSum = within(idle)
-      .getAllByRole("button")
-      .reduce((sum, bar) => sum + Number((bar.getAttribute("aria-label") ?? "").match(/(\d+)명$/)?.[1]), 0);
-    const unusedPeople = tenPersons.filter((one) => one.j?.used !== true && one.s?.used !== true).length;
-    expect(idleSum).toBe(unusedPeople);
     expect(idle).toHaveTextContent("기록 전 = 활동 기록 시작(2026-01-01) 전부터 안 씀");
     const week = await region("요일 리듬");
     const pairs = within(week)
