@@ -1,0 +1,1226 @@
+{
+ "seed": 20261221,
+ "today": "2026-12-17",
+ "tv": {
+  "today": "2026-12-17",
+  "period": {
+   "from": "2026-11-18",
+   "to": "2026-12-17",
+   "days": 30
+  },
+  "prev": {
+   "from": "2026-10-19",
+   "to": "2026-11-17"
+  },
+  "tools": {
+   "jira": {
+    "accounts": 115,
+    "used": 98,
+    "unused": 17,
+    "items": 1802,
+    "per_person": 18,
+    "used_rate": 85,
+    "accounts_note": null,
+    "prev": {
+     "accounts": 113,
+     "used": 94,
+     "unused": 19,
+     "items": 1232,
+     "per_person": 13,
+     "used_rate": 83
+    },
+    "daily": [
+     {
+      "day": "2026-11-18",
+      "value": 71
+     },
+     {
+      "day": "2026-11-19",
+      "value": 65
+     },
+     {
+      "day": "2026-11-20",
+      "value": 64
+     },
+     {
+      "day": "2026-11-21",
+      "value": 56
+     },
+     {
+      "day": "2026-11-22",
+      "value": 69
+     },
+     {
+      "day": "2026-11-23",
+      "value": 60
+     },
+     {
+      "day": "2026-11-24",
+      "value": 69
+     },
+     {
+      "day": "2026-11-25",
+      "value": 66
+     },
+     {
+      "day": "2026-11-26",
+      "value": 59
+     },
+     {
+      "day": "2026-11-27",
+      "value": 60
+     },
+     {
+      "day": "2026-11-28",
+      "value": 70
+     },
+     {
+      "day": "2026-11-29",
+      "value": 68
+     },
+     {
+      "day": "2026-11-30",
+      "value": 65
+     },
+     {
+      "day": "2026-12-01",
+      "value": 60
+     },
+     {
+      "day": "2026-12-02",
+      "value": 70
+     },
+     {
+      "day": "2026-12-03",
+      "value": 55
+     },
+     {
+      "day": "2026-12-04",
+      "value": 69
+     },
+     {
+      "day": "2026-12-05",
+      "value": 58
+     },
+     {
+      "day": "2026-12-06",
+      "value": 71
+     },
+     {
+      "day": "2026-12-07",
+      "value": 70
+     },
+     {
+      "day": "2026-12-08",
+      "value": 91
+     },
+     {
+      "day": "2026-12-09",
+      "value": 102
+     },
+     {
+      "day": "2026-12-10",
+      "value": 97
+     },
+     {
+      "day": "2026-12-11",
+      "value": 95
+     },
+     {
+      "day": "2026-12-12",
+      "value": 110
+     },
+     {
+      "day": "2026-12-13",
+      "value": 111
+     },
+     {
+      "day": "2026-12-14",
+      "value": 144
+     },
+     {
+      "day": "2026-12-15",
+      "value": 128
+     },
+     {
+      "day": "2026-12-16",
+      "value": 155
+     },
+     {
+      "day": "2026-12-17",
+      "value": 243
+     }
+    ],
+    "top": [
+     {
+      "id": "j:1014",
+      "name": "합성 스페이스 13",
+      "value": 84
+     },
+     {
+      "id": "j:1003",
+      "name": "합성 스페이스 02",
+      "value": 82
+     },
+     {
+      "id": "j:1015",
+      "name": "합성 스페이스 14",
+      "value": 80
+     },
+     {
+      "id": "j:1016",
+      "name": "합성 스페이스 15",
+      "value": 80
+     },
+     {
+      "id": "j:1028",
+      "name": "합성 스페이스 27 (삭제됨)",
+      "value": 80
+     }
+    ],
+    "seat_months": [
+     {
+      "month": "2026-07",
+      "value": 111
+     },
+     {
+      "month": "2026-08",
+      "value": 111
+     },
+     {
+      "month": "2026-09",
+      "value": 113
+     },
+     {
+      "month": "2026-10",
+      "value": 113
+     },
+     {
+      "month": "2026-11",
+      "value": 112
+     },
+     {
+      "month": "2026-12",
+      "value": 115
+     }
+    ],
+    "unused_months": [
+     {
+      "month": "2026-07",
+      "value": 12
+     },
+     {
+      "month": "2026-08",
+      "value": 12
+     },
+     {
+      "month": "2026-09",
+      "value": 19
+     },
+     {
+      "month": "2026-10",
+      "value": 20
+     },
+     {
+      "month": "2026-11",
+      "value": 17
+     },
+     {
+      "month": "2026-12",
+      "value": 17
+     }
+    ],
+    "reclaimed_months": [
+     {
+      "month": "2026-07",
+      "value": 2
+     },
+     {
+      "month": "2026-08",
+      "value": 1
+     },
+     {
+      "month": "2026-09",
+      "value": 0
+     },
+     {
+      "month": "2026-10",
+      "value": 2
+     },
+     {
+      "month": "2026-11",
+      "value": 2
+     },
+     {
+      "month": "2026-12",
+      "value": 1
+     }
+    ],
+    "reclaim": {
+     "target": 19,
+     "reclaimed": 1,
+     "new": 4,
+     "remaining": 17,
+     "note": null,
+     "rate": 5
+    }
+   },
+   "smartsheet": {
+    "accounts": 45,
+    "used": 40,
+    "unused": 5,
+    "items": 1015,
+    "per_person": 25,
+    "used_rate": 89,
+    "accounts_note": null,
+    "prev": {
+     "accounts": 44,
+     "used": 39,
+     "unused": 5,
+     "items": 619,
+     "per_person": 16,
+     "used_rate": 89
+    },
+    "daily": [
+     {
+      "day": "2026-11-18",
+      "value": 29
+     },
+     {
+      "day": "2026-11-19",
+      "value": 23
+     },
+     {
+      "day": "2026-11-20",
+      "value": 27
+     },
+     {
+      "day": "2026-11-21",
+      "value": 28
+     },
+     {
+      "day": "2026-11-22",
+      "value": 22
+     },
+     {
+      "day": "2026-11-23",
+      "value": 36
+     },
+     {
+      "day": "2026-11-24",
+      "value": 30
+     },
+     {
+      "day": "2026-11-25",
+      "value": 32
+     },
+     {
+      "day": "2026-11-26",
+      "value": 29
+     },
+     {
+      "day": "2026-11-27",
+      "value": 23
+     },
+     {
+      "day": "2026-11-28",
+      "value": 30
+     },
+     {
+      "day": "2026-11-29",
+      "value": 32
+     },
+     {
+      "day": "2026-11-30",
+      "value": 22
+     },
+     {
+      "day": "2026-12-01",
+      "value": 26
+     },
+     {
+      "day": "2026-12-02",
+      "value": 30
+     },
+     {
+      "day": "2026-12-03",
+      "value": 28
+     },
+     {
+      "day": "2026-12-04",
+      "value": 27
+     },
+     {
+      "day": "2026-12-05",
+      "value": 32
+     },
+     {
+      "day": "2026-12-06",
+      "value": 28
+     },
+     {
+      "day": "2026-12-07",
+      "value": 35
+     },
+     {
+      "day": "2026-12-08",
+      "value": 36
+     },
+     {
+      "day": "2026-12-09",
+      "value": 44
+     },
+     {
+      "day": "2026-12-10",
+      "value": 31
+     },
+     {
+      "day": "2026-12-11",
+      "value": 44
+     },
+     {
+      "day": "2026-12-12",
+      "value": 46
+     },
+     {
+      "day": "2026-12-13",
+      "value": 47
+     },
+     {
+      "day": "2026-12-14",
+      "value": 45
+     },
+     {
+      "day": "2026-12-15",
+      "value": 34
+     },
+     {
+      "day": "2026-12-16",
+      "value": 53
+     },
+     {
+      "day": "2026-12-17",
+      "value": 421
+     }
+    ],
+    "top": [
+     {
+      "id": "s:3010",
+      "name": "합성 시트 09",
+      "value": 37
+     },
+     {
+      "id": "s:3020",
+      "name": "합성 시트 19",
+      "value": 37
+     },
+     {
+      "id": "s:3011",
+      "name": "합성 시트 10",
+      "value": 36
+     },
+     {
+      "id": "s:3016",
+      "name": "합성 시트 15",
+      "value": 36
+     },
+     {
+      "id": "s:3021",
+      "name": "합성 시트 20",
+      "value": 36
+     }
+    ],
+    "seat_months": [
+     {
+      "month": "2026-07",
+      "value": 45
+     },
+     {
+      "month": "2026-08",
+      "value": 45
+     },
+     {
+      "month": "2026-09",
+      "value": 46
+     },
+     {
+      "month": "2026-10",
+      "value": 45
+     },
+     {
+      "month": "2026-11",
+      "value": 45
+     },
+     {
+      "month": "2026-12",
+      "value": 45
+     }
+    ],
+    "unused_months": [
+     {
+      "month": "2026-07",
+      "value": 4
+     },
+     {
+      "month": "2026-08",
+      "value": 4
+     },
+     {
+      "month": "2026-09",
+      "value": 6
+     },
+     {
+      "month": "2026-10",
+      "value": 6
+     },
+     {
+      "month": "2026-11",
+      "value": 6
+     },
+     {
+      "month": "2026-12",
+      "value": 5
+     }
+    ],
+    "reclaimed_months": [
+     {
+      "month": "2026-07",
+      "value": 0
+     },
+     {
+      "month": "2026-08",
+      "value": 0
+     },
+     {
+      "month": "2026-09",
+      "value": 0
+     },
+     {
+      "month": "2026-10",
+      "value": 1
+     },
+     {
+      "month": "2026-11",
+      "value": 1
+     },
+     {
+      "month": "2026-12",
+      "value": 2
+     }
+    ],
+    "reclaim": {
+     "target": 5,
+     "reclaimed": 0,
+     "new": 3,
+     "remaining": 5,
+     "note": null,
+     "rate": 0
+    }
+   }
+  },
+  "total": {
+   "accounts": 160,
+   "used": 138,
+   "unused": 22,
+   "items": 2817,
+   "per_person": 20,
+   "used_rate": 86,
+   "prev": {
+    "accounts": 157,
+    "used": 133,
+    "unused": 24,
+    "items": 1851,
+    "per_person": 14,
+    "used_rate": 85
+   }
+  },
+  "events": {
+   "totals": {
+    "added": 7,
+    "changed": 2,
+    "removed": 4
+   },
+   "by_tool": {
+    "jira": {
+     "added": 4,
+     "changed": 0,
+     "removed": 2
+    },
+    "smartsheet": {
+     "added": 3,
+     "changed": 2,
+     "removed": 2
+    }
+   },
+   "prev": {
+    "added": 2,
+    "changed": 0,
+    "removed": 2
+   },
+   "daily": [
+    {
+     "day": "2026-11-18",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-19",
+     "added": 0,
+     "changed": 1,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-20",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-21",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-22",
+     "added": 1,
+     "changed": 0,
+     "removed": 1
+    },
+    {
+     "day": "2026-11-23",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-24",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-25",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-26",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-27",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-28",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-29",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-11-30",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-01",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-02",
+     "added": 1,
+     "changed": 0,
+     "removed": 1
+    },
+    {
+     "day": "2026-12-03",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-04",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-05",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-06",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-07",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-08",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-09",
+     "added": 2,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-10",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-11",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-12",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-13",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-14",
+     "added": 1,
+     "changed": 0,
+     "removed": 2
+    },
+    {
+     "day": "2026-12-15",
+     "added": 0,
+     "changed": 1,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-16",
+     "added": 0,
+     "changed": 0,
+     "removed": 0
+    },
+    {
+     "day": "2026-12-17",
+     "added": 2,
+     "changed": 0,
+     "removed": 0
+    }
+   ],
+   "recent": [
+    {
+     "day": "2026-12-17",
+     "tool": "smartsheet",
+     "kind": "added",
+     "name": "합○○",
+     "reason": null
+    },
+    {
+     "day": "2026-12-17",
+     "tool": "jira",
+     "kind": "added",
+     "name": "가○○",
+     "reason": null
+    },
+    {
+     "day": "2026-12-15",
+     "tool": "smartsheet",
+     "kind": "changed",
+     "name": "합○○",
+     "reason": null
+    },
+    {
+     "day": "2026-12-14",
+     "tool": "smartsheet",
+     "kind": "removed",
+     "name": "합○○",
+     "reason": "inactive"
+    },
+    {
+     "day": "2026-12-14",
+     "tool": "jira",
+     "kind": "added",
+     "name": "합○○",
+     "reason": null
+    }
+   ]
+  },
+  "persons": {
+   "used": 118,
+   "unused": 9,
+   "review": 4,
+   "used_rate": 93,
+   "idle_bins": {
+    "1-30": 0,
+    "31-60": 0,
+    "61-90": 0,
+    "90+": 4,
+    "none": 5
+   },
+   "rows": [
+    {
+     "name": "SY***",
+     "j": {
+      "used": false,
+      "last": null,
+      "count": 0,
+      "units": []
+     },
+     "s": {
+      "used": true,
+      "last": "2026-12-17",
+      "count": 24,
+      "units": [
+       [
+        "합성 기타 시트 0",
+        3
+       ],
+       [
+        "합성 시트 08",
+        3
+       ],
+       [
+        "합성 시트 04",
+        2
+       ],
+       [
+        "합성 시트 05",
+        2
+       ],
+       [
+        "합성 시트 09",
+        2
+       ],
+       [
+        "합성 기타 시트 2",
+        1
+       ],
+       [
+        "합성 시트 00",
+        1
+       ],
+       [
+        "합성 시트 03",
+        1
+       ],
+       [
+        "합성 시트 14",
+        1
+       ],
+       [
+        "합성 시트 17",
+        1
+       ],
+       [
+        "합성 시트 18",
+        1
+       ],
+       [
+        "합성 시트 19",
+        1
+       ],
+       [
+        "합성 시트 20",
+        1
+       ],
+       [
+        "합성 시트 21",
+        1
+       ],
+       [
+        "합성 시트 23",
+        1
+       ],
+       [
+        "합성 시트 25",
+        1
+       ],
+       [
+        "합성 시트 28",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "name": "SY***",
+     "j": {
+      "used": false,
+      "last": null,
+      "count": 0,
+      "units": []
+     },
+     "s": {
+      "used": true,
+      "last": "2026-12-17",
+      "count": 30,
+      "units": [
+       [
+        "합성 시트 13",
+        3
+       ],
+       [
+        "합성 시트 02",
+        2
+       ],
+       [
+        "합성 시트 03",
+        2
+       ],
+       [
+        "합성 시트 04",
+        2
+       ],
+       [
+        "합성 시트 08",
+        2
+       ],
+       [
+        "합성 시트 11",
+        2
+       ],
+       [
+        "합성 시트 27",
+        2
+       ],
+       [
+        "합성 기타 시트 0",
+        1
+       ],
+       [
+        "합성 시트 00",
+        1
+       ],
+       [
+        "합성 시트 01",
+        1
+       ],
+       [
+        "합성 시트 05",
+        1
+       ],
+       [
+        "합성 시트 06",
+        1
+       ],
+       [
+        "합성 시트 09",
+        1
+       ],
+       [
+        "합성 시트 15",
+        1
+       ],
+       [
+        "합성 시트 18",
+        1
+       ],
+       [
+        "합성 시트 19",
+        1
+       ],
+       [
+        "합성 시트 20",
+        1
+       ],
+       [
+        "합성 시트 22",
+        1
+       ],
+       [
+        "합성 시트 23",
+        1
+       ],
+       [
+        "합성 시트 25",
+        1
+       ],
+       [
+        "합성 시트 28",
+        1
+       ],
+       [
+        "합성 시트 29",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "name": "SY***",
+     "j": {
+      "used": true,
+      "last": "2026-12-15",
+      "count": 19,
+      "units": [
+       [
+        "합성 스페이스 06",
+        2
+       ],
+       [
+        "합성 스페이스 10",
+        2
+       ],
+       [
+        "합성 스페이스 16",
+        2
+       ],
+       [
+        "합성 스페이스 26 (삭제됨)",
+        2
+       ],
+       [
+        "합성 스페이스 00",
+        1
+       ],
+       [
+        "합성 스페이스 03",
+        1
+       ],
+       [
+        "합성 스페이스 04",
+        1
+       ],
+       [
+        "합성 스페이스 05",
+        1
+       ],
+       [
+        "합성 스페이스 11",
+        1
+       ],
+       [
+        "합성 스페이스 14",
+        1
+       ],
+       [
+        "합성 스페이스 15",
+        1
+       ],
+       [
+        "합성 스페이스 17",
+        1
+       ],
+       [
+        "합성 스페이스 19",
+        1
+       ],
+       [
+        "합성 스페이스 20",
+        1
+       ],
+       [
+        "합성 스페이스 27 (삭제됨)",
+        1
+       ]
+      ]
+     },
+     "s": {
+      "used": false,
+      "last": null,
+      "count": 0,
+      "units": []
+     }
+    },
+    {
+     "name": "SY***",
+     "j": {
+      "used": false,
+      "last": null,
+      "count": 0,
+      "units": []
+     },
+     "s": {
+      "used": true,
+      "last": "2026-12-17",
+      "count": 20,
+      "units": [
+       [
+        "합성 시트 28",
+        3
+       ],
+       [
+        "합성 기타 시트 1",
+        2
+       ],
+       [
+        "합성 시트 06",
+        2
+       ],
+       [
+        "합성 시트 08",
+        2
+       ],
+       [
+        "합성 시트 27",
+        2
+       ],
+       [
+        "합성 시트 02",
+        1
+       ],
+       [
+        "합성 시트 04",
+        1
+       ],
+       [
+        "합성 시트 07",
+        1
+       ],
+       [
+        "합성 시트 09",
+        1
+       ],
+       [
+        "합성 시트 11",
+        1
+       ],
+       [
+        "합성 시트 15",
+        1
+       ],
+       [
+        "합성 시트 19",
+        1
+       ],
+       [
+        "합성 시트 21",
+        1
+       ],
+       [
+        "합성 시트 22",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "name": "SY***",
+     "j": {
+      "used": false,
+      "last": null,
+      "count": 0,
+      "units": []
+     },
+     "s": null
+    },
+    {
+     "name": "SY***",
+     "j": {
+      "used": false,
+      "last": "2026-08-19",
+      "count": 0,
+      "units": []
+     },
+     "s": null
+    },
+    {
+     "name": "SY***",
+     "j": {
+      "used": false,
+      "last": null,
+      "count": 0,
+      "units": []
+     },
+     "s": null
+    }
+   ]
+  },
+  "reclaim_total": {
+   "target": 24,
+   "reclaimed": 1,
+   "new": 7,
+   "remaining": 22,
+   "rate": 4
+  },
+  "reclaimed_list": [
+   {
+    "day": "2026-11-22",
+    "tool": "jira",
+    "name": "합○○",
+    "reason": "deleted"
+   }
+  ],
+  "seats": {
+   "jira": {
+    "seats": 115,
+    "unused": 17,
+    "freed": 1,
+    "reused": 1,
+    "freed_total": 11
+   },
+   "smartsheet": {
+    "seats": 45,
+    "unused": 5,
+    "freed": 0,
+    "reused": 0,
+    "freed_total": 6
+   },
+   "total": {
+    "seats": 160,
+    "unused": 22,
+    "freed": 1,
+    "reused": 1,
+    "freed_total": 17
+   }
+  },
+  "money": null,
+  "J": {
+   "at": 1797476390000,
+   "error": null,
+   "stale": null
+  },
+  "S": {
+   "at": 1797476390000,
+   "error": null,
+   "stale": null
+  },
+  "since": {
+   "months": {
+    "from": "2025-12-18",
+    "since": "2026-01-01"
+   },
+   "events": {
+    "from": "2025-12-18",
+    "since": "2025-12-19"
+   },
+   "reclaim": null,
+   "review": {
+    "from": "2025-11-18",
+    "since": "2026-02-16"
+   }
+  }
+ }
+}
