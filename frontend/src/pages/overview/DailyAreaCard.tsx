@@ -74,7 +74,7 @@ export function DailyAreaCard({ tools }: { tools: Tools }) {
               );
             })}
             {days.map((day, index) =>
-              index % 7 === 0 ? (
+              index === n - 1 || (index % 7 === 0 && n - 1 - index >= 4) ? (
                 <text key={day} x={x(index)} y={H - 8} textAnchor="middle" fontSize={11} fill={colors.muted}>
                   {slash(day)}
                 </text>

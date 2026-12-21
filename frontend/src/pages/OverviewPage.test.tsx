@@ -256,6 +256,17 @@ describe("overview #25 daily area", () => {
   });
 });
 
+describe("overview #25 daily area x axis", () => {
+  it("labels the last day of the period (today T) like the TV daily axis [f7 끝 기준]", async () => {
+    open();
+    const card = await region("일별 활동");
+    const labels = Array.from(card.querySelectorAll("svg text"))
+      .map((text) => text.textContent ?? "")
+      .filter((text) => /^\d+\/\d+$/.test(text));
+    expect(labels).toEqual(["12/1", "12/10"]);
+  });
+});
+
 describe("overview #26 reclaim card", () => {
   it("shows the four totals and 직전 미사용 → 지금 미사용 per tool [f5-2차-6 A5-26]", async () => {
     open();
@@ -659,6 +670,16 @@ describe("overview v0.0.4 round 2 frame", () => {
     const seriesText = Array.from(main.querySelectorAll("[class*='text-jira'], [class*='text-ss']")).map((element) =>
       element.closest("[role='region']")?.getAttribute("aria-label"),
     );
-    expect(seriesText).toEqual(["계정 회수"]);
+    expect(seriesText).toEqual([]);
+  });
+
+  it("colors the reclaim numbers by a swatch before the number, the number itself uses text tokens [f5 #26]", async () => {
+    open();
+    const card = await region("계정 회수");
+    const numbers = Array.from(card.querySelectorAll("b.num.text-2xl")) as HTMLElement[];
+    expect(numbers).toHaveLength(4);
+    numbers.forEach((number) => expect(number.className).not.toMatch(/text-(act|idle|jira|ss|ok|bad)\b/));
+    const swatches = numbers.map((number) => number.parentElement?.querySelector("i[aria-hidden='true']")?.className ?? "");
+    expect(swatches.map((name) => name.match(/bg-(act|jira|idle)\b/)?.[1] ?? null)).toEqual([null, "act", "jira", "idle"]);
   });
 });
