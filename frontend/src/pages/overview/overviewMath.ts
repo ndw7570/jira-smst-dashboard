@@ -1,5 +1,6 @@
 import type { DayValue, Person, Tool, TreeNode } from "../../api/dashboard";
 import { pctHalfUp } from "../../format";
+import { cellOf, type CellKey } from "../../people/filter";
 import { periodDays } from "../../period/period";
 import { TOOL_KEYS, type ToolKey } from "./tools";
 
@@ -44,14 +45,10 @@ export function combinedDaily(tools: Tools): DayValue[] {
   }));
 }
 
-export type CrossKey = "both" | "jira" | "smartsheet" | "none";
-
-export function crossCounts(persons: Person[]): Record<CrossKey, number> {
-  const counts: Record<CrossKey, number> = { both: 0, jira: 0, smartsheet: 0, none: 0 };
+export function crossCounts(persons: Person[]): Record<CellKey, number> {
+  const counts: Record<CellKey, number> = { "both-used": 0, "jira-only": 0, "smartsheet-only": 0, "both-idle": 0 };
   persons.forEach((person) => {
-    const jira = person.j?.used === true;
-    const smartsheet = person.s?.used === true;
-    counts[jira && smartsheet ? "both" : jira ? "jira" : smartsheet ? "smartsheet" : "none"] += 1;
+    counts[cellOf(person)] += 1;
   });
   return counts;
 }

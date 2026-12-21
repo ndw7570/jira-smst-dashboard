@@ -215,7 +215,33 @@ describe("overview #24 two-tool cross", () => {
     ]);
     await userEvent.click(within(card).getByRole("button", { name: "3둘 다 미사용 → 1순위 검토" }));
     expect(router.state.location.pathname).toBe("/people");
-    expect(router.state.location.search).toBe("?from=2026-12-01&to=2026-12-10&f=idle");
+    expect(router.state.location.search).toBe("?from=2026-12-01&to=2026-12-10&cell=both-idle");
+  });
+
+  it.each([
+    ["2둘 다 사용", "both-used", "둘 다 사용", 2],
+    ["4Jira만", "jira-only", "Jira만", 4],
+    ["1Smartsheet만", "smartsheet-only", "Smartsheet만", 1],
+    ["3둘 다 미사용 → 1순위 검토", "both-idle", "둘 다 미사용", 3],
+  ])("cell %s opens people cell=%s with the chip and rows = cell count [f5-2차-3 I21]", async (name, key, label, count) => {
+    serveDashboard(withPersons);
+    const router = renderApp(PATH);
+    await userEvent.click(within(await region("두 도구 교차")).getByRole("button", { name }));
+    expect(new URLSearchParams(router.state.location.search).get("cell")).toBe(key);
+    const table = await screen.findByRole("table");
+    const groups = within(table).getAllByRole("rowgroup");
+    expect(within(groups[groups.length - 1]).getAllByRole("row")).toHaveLength(count);
+    expect(screen.getByRole("group", { name: "개요 칸" })).toHaveTextContent(`개요 칸 · ${label} · ${count}명`);
+    expect(screen.queryByRole("group", { name: "상태 필터" })).not.toBeInTheDocument();
+  });
+
+  it("cell labels never break inside a word [f5-2차-3]", async () => {
+    serveDashboard(withPersons);
+    renderApp(PATH);
+    const card = await region("두 도구 교차");
+    for (const text of ["둘 다 사용", "Jira만", "Smartsheet만", "둘 다 미사용 → 1순위 검토", "Smartsheet 사용", "Jira 미사용 · 없음"]) {
+      expect(within(card).getByText(text)).toHaveClass("break-keep");
+    }
   });
 });
 

@@ -223,3 +223,38 @@ describe("people tool choice", () => {
     expect(screen.getByRole("columnheader", { name: /활동 티켓/ })).toHaveAttribute("aria-sort", "descending");
   });
 });
+
+describe("people cell from the overview 2x2 [A5-24 I21]", () => {
+  const tools = () => screen.getByRole("group", { name: "도구" });
+
+  it("shows exactly the cell people with a chip in place of the filter, and the chip x drops cell", async () => {
+    const router = open("&cell=jira-only&f=idle");
+    await table();
+    expect(bodyNames()).toEqual(["다람"]);
+    const chip = screen.getByRole("group", { name: "개요 칸" });
+    expect(chip).toHaveTextContent("개요 칸 · Jira만 · 1명");
+    expect(screen.queryByRole("group", { name: "상태 필터" })).not.toBeInTheDocument();
+    await userEvent.click(within(chip).getByRole("button", { name: "개요 칸 해제" }));
+    expect(router.state.location.search).not.toContain("cell=");
+    expect(screen.getByRole("group", { name: "상태 필터" })).toBeInTheDocument();
+  });
+
+  it("keeps tool and search working inside a cell", async () => {
+    open("&cell=both-idle");
+    await table();
+    expect(bodyNames()).toEqual(["나람"]);
+    await userEvent.click(within(tools()).getByRole("button", { name: "Jira" }));
+    expect(screen.getByText("해당 인원 없음")).toBeInTheDocument();
+    await userEvent.click(within(tools()).getByRole("button", { name: "Smartsheet" }));
+    expect(bodyNames()).toEqual(["나람"]);
+    await userEvent.type(screen.getByRole("searchbox"), "zz");
+    expect(screen.getByText("해당 인원 없음")).toBeInTheDocument();
+  });
+
+  it("ignores an unknown cell value", async () => {
+    open("&cell=nope");
+    await table();
+    expect(screen.queryByRole("group", { name: "개요 칸" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전체 3" })).toBeInTheDocument();
+  });
+});

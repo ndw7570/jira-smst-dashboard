@@ -133,10 +133,10 @@ describe("integrity I20 number cards on the big synthetic set", () => {
 describe("integrity I21 two-by-two cells against the people page", () => {
   const cross = crossByHand(current.persons);
   const cells = [
-    { label: "둘 다 사용", count: cross.both, search: "?f=used" },
-    { label: "Jira만", count: cross.jira, search: "?f=used&tool=j" },
-    { label: "Smartsheet만", count: cross.smartsheet, search: "?f=used&tool=s" },
-    { label: "둘 다 미사용", count: cross.none, search: "?f=idle" },
+    { label: "둘 다 사용", count: cross.both, cell: "both-used" },
+    { label: "Jira만", count: cross.jira, cell: "jira-only" },
+    { label: "Smartsheet만", count: cross.smartsheet, cell: "smartsheet-only" },
+    { label: "둘 다 미사용", count: cross.none, cell: "both-idle" },
   ];
 
   it("I21 four cells add up to the people count and each cell shows the hand count", async () => {
@@ -153,34 +153,23 @@ describe("integrity I21 two-by-two cells against the people page", () => {
     }
   });
 
-  it.each(cells)(
-    "I21 cell $label opens $search and the people rows are counted by the f5 #9 filter, not by the cell [e4 question]",
-    async (cell) => {
-      serveFixture();
-      const router = renderApp(`/?${PERIOD}`);
-      const card = await region("두 도구 교차");
-      const button = within(card)
-        .getAllByRole("button")
-        .find((item) => (item.textContent ?? "").includes(cell.label));
-      if (button === undefined) throw new Error(`cell ${cell.label} is missing`);
-      await userEvent.click(button);
-      await waitFor(() => expect(router.state.location.pathname).toBe("/people"));
-      const params = new URLSearchParams(router.state.location.search);
-      const expected = new URLSearchParams(cell.search);
-      expect(params.get("f")).toBe(expected.get("f"));
-      expect(params.get("tool")).toBe(expected.get("tool"));
-      const rows = await bodyRowCount();
-      const persons = current.persons;
-      const byFilter =
-        cell.search === "?f=idle"
-          ? persons.filter((p) => [p.j, p.s].some((t) => t !== null && !t.used)).length
-          : cell.search === "?f=used"
-            ? persons.filter((p) => usedIn(p, "j") || usedIn(p, "s")).length
-            : persons.filter((p) => usedIn(p, cell.search.endsWith("j") ? "j" : "s")).length;
-      expect(rows).toBe(byFilter);
-      expect(rows).not.toBe(cell.count);
-    },
-  );
+  it.each(cells)("I21 cell $label opens cell=$cell and the people rows equal the cell count", async (cell) => {
+    serveFixture();
+    const router = renderApp(`/?${PERIOD}`);
+    const card = await region("두 도구 교차");
+    const button = within(card)
+      .getAllByRole("button")
+      .find((item) => (item.textContent ?? "").includes(cell.label));
+    if (button === undefined) throw new Error(`cell ${cell.label} is missing`);
+    await userEvent.click(button);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/people"));
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.get("cell")).toBe(cell.cell);
+    expect(params.get("f")).toBeNull();
+    expect(params.get("tool")).toBeNull();
+    expect(await bodyRowCount()).toBe(cell.count);
+    expect(screen.getByRole("group", { name: "개요 칸" })).toHaveTextContent(`${cell.label} · ${num(cell.count)}명`);
+  });
 });
 
 describe("integrity I22 spread cards on the big synthetic set", () => {

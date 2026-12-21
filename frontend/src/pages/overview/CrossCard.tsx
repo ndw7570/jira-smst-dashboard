@@ -4,13 +4,14 @@ import { Card } from "../../components/ui/Card";
 import { fmtNum } from "../../format";
 import { cx, focusRing } from "../../lib/cx";
 import { periodSearch } from "../../period/usePeriod";
-import { crossCounts, type CrossKey } from "./overviewMath";
+import type { CellKey } from "../../people/filter";
+import { crossCounts } from "./overviewMath";
 
-const CELLS: { key: CrossKey; label: string; tone: string; filter: Record<string, string> }[] = [
-  { key: "both", label: "둘 다 사용", tone: "bg-ok-soft", filter: { f: "used" } },
-  { key: "jira", label: "Jira만", tone: "bg-jira-soft", filter: { f: "used", tool: "j" } },
-  { key: "smartsheet", label: "Smartsheet만", tone: "bg-ss-soft", filter: { f: "used", tool: "s" } },
-  { key: "none", label: "둘 다 미사용 → 1순위 검토", tone: "bg-bad-soft", filter: { f: "idle" } },
+const CELLS: { key: CellKey; label: string; tone: string }[] = [
+  { key: "both-used", label: "둘 다 사용", tone: "bg-ok-soft" },
+  { key: "jira-only", label: "Jira만", tone: "bg-jira-soft" },
+  { key: "smartsheet-only", label: "Smartsheet만", tone: "bg-ss-soft" },
+  { key: "both-idle", label: "둘 다 미사용 → 1순위 검토", tone: "bg-bad-soft" },
 ];
 
 export function usePeopleLink() {
@@ -23,8 +24,8 @@ export function usePeopleLink() {
   };
 }
 
-const headClass = "flex items-end justify-center pb-1 text-center text-xs text-ink-3";
-const sideClass = "flex items-center justify-end pr-2 text-right text-xs text-ink-3";
+const headClass = "flex items-end justify-center pb-1 text-center text-xs break-keep text-ink-3";
+const sideClass = "flex items-center justify-end pr-2 text-right text-xs break-keep text-ink-3";
 
 export function CrossCard({ persons }: { persons: Person[] }) {
   const counts = crossCounts(persons);
@@ -35,7 +36,7 @@ export function CrossCard({ persons }: { persons: Person[] }) {
       <button
         key={item.key}
         type="button"
-        onClick={() => toPeople(item.filter)}
+        onClick={() => toPeople({ cell: item.key })}
         className={cx(
           "flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-lg text-ink hover:brightness-95",
           item.tone,
@@ -43,7 +44,7 @@ export function CrossCard({ persons }: { persons: Person[] }) {
         )}
       >
         <b className="num text-3xl leading-none font-bold">{fmtNum(counts[item.key])}</b>
-        <span className="mt-1 text-xs text-ink-2">{item.label}</span>
+        <span className="mt-1 text-xs break-keep text-ink-2">{item.label}</span>
       </button>
     );
   };

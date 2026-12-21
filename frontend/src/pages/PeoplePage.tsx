@@ -5,12 +5,16 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
-import { cx } from "../lib/cx";
+import { fmtNum } from "../format";
+import { cx, focusRing } from "../lib/cx";
 import {
+  CELL_LABELS,
+  cellOf,
   filterCounts,
   filterPersons,
   sortPersons,
   toolColumns,
+  type CellKey,
   type PersonFilter,
   type SortColumn,
   type ToolChoice,
@@ -44,6 +48,24 @@ const COLUMNS: { key: SortColumn; label: string }[] = [
 
 const personKey = (person: Person) => person.email;
 
+function CellChip({ cell, count, onClear }: { cell: CellKey; count: number; onClear: () => void }) {
+  return (
+    <div role="group" aria-label="개요 칸" className="inline-flex items-center gap-2 rounded-lg bg-surface-2 py-1 pr-1 pl-3 text-sm">
+      <span>
+        개요 칸 · {CELL_LABELS[cell]} · <span className="num">{fmtNum(count)}</span>명
+      </span>
+      <button
+        type="button"
+        aria-label="개요 칸 해제"
+        onClick={onClear}
+        className={cx("rounded-md px-2 text-ink-2 hover:text-ink", focusRing)}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 function reasonOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -51,7 +73,7 @@ function reasonOf(error: unknown) {
 export function PeoplePage() {
   const { from, to } = usePeriod();
   const dashboard = useDashboard({ from, to });
-  const { tool, filter, query, sort, setTool, setFilter, setQuery, toggleSort } = usePeopleParams();
+  const { tool, filter, cell, query, sort, setTool, setFilter, setQuery, toggleSort, clearCell } = usePeopleParams();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const data = dashboard.data;
 
@@ -69,7 +91,7 @@ export function PeoplePage() {
   }
 
   const counts = filterCounts(data.persons, tool);
-  const rows = sortPersons(filterPersons(data.persons, filter, query, tool), sort);
+  const rows = sortPersons(filterPersons(data.persons, filter, query, tool, cell), sort);
   const shown = toolColumns(tool);
   const columns = COLUMNS.filter((column) => shown.includes(column.key));
   const allOpen = rows.length > 0 && rows.every((person) => expanded.has(personKey(person)));
@@ -101,13 +123,21 @@ export function PeoplePage() {
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-xl font-semibold">사람별 현황</h2>
       <div className="flex flex-wrap items-center gap-3">
-        <SegmentedControl role="group" aria-label="상태 필터">
-          {FILTERS.map(([key, label]) => (
-            <SegmentedItem key={key} pressed={filter === key} onClick={() => setFilter(key)}>
-              {label} <span className="num">{counts[key]}</span>
-            </SegmentedItem>
-          ))}
-        </SegmentedControl>
+        {cell === null ? (
+          <SegmentedControl role="group" aria-label="상태 필터">
+            {FILTERS.map(([key, label]) => (
+              <SegmentedItem key={key} pressed={filter === key} onClick={() => setFilter(key)}>
+                {label} <span className="num">{counts[key]}</span>
+              </SegmentedItem>
+            ))}
+          </SegmentedControl>
+        ) : (
+          <CellChip
+            cell={cell}
+            count={data.persons.filter((person) => cellOf(person) === cell).length}
+            onClear={clearCell}
+          />
+        )}
         <SegmentedControl role="group" aria-label="도구">
           {TOOLS.map(([key, label]) => (
             <SegmentedItem key={key} pressed={tool === key} onClick={() => setTool(key)}>
