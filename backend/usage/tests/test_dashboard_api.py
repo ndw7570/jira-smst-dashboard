@@ -15,6 +15,7 @@ from usage.models import (
 from usage.services.api_time import KST
 from usage.services.period import Period
 from usage.services.reclaim import tool_reclaim
+from usage.services.summary import idle_bins, tool_total
 from usage.services.tool_summary import summarize_tool
 from usage.tests.factories import make_row, make_run, make_sheet
 from usage.tests.table_data import TODAY, make_jira_table, make_ss_table
@@ -23,8 +24,11 @@ from usage.tests.test_api import NOW, ApiCase, Tier, person
 DASHBOARD = "/api/usage/dashboard/"
 LAST_7 = "?from=2026-12-11&to=2026-12-17"
 TOP_KEYS = {
-    "today", "period", "prev", "max_days", "tools", "reclaim_total", "persons", "risk", "J", "S", "site", "tv_enabled",
+    "today", "period", "prev", "max_days", "tools", "total", "idle_bins", "reclaim_total", "persons", "risk", "J", "S",
+    "site", "tv_enabled",
 }
+BIN_KEYS = ["d1_30", "d31_60", "d61_90", "d91", "before"]
+BIN_LABELS = ["1~30일", "31~60일", "61~90일", "90일+", "기록 전"]
 
 
 class DashboardPermissionTest(ApiCase):
@@ -158,6 +162,83 @@ class DashboardBodyTest(ApiCase):
             body = self.get(DASHBOARD + LAST_7).content.decode()
         self.assertNotIn("tok-secret-1", body)
         self.assertNotIn("sm-secret-2", body)
+
+
+def cell(used, last):
+    return {"used": used, "last": last, "count": 1 if used else 0, "units": []}
+
+
+def bin_values(bins):
+    return dict((entry["key"], entry["value"]) for entry in bins)
+
+
+class TotalAndIdleBinsTest(SimpleTestCase):
+    def test_total_sums_tools_and_divides_account_items_by_used(self):
+        jira = {"accounts": 5, "used": 3, "unused": 2, "items": 9, "account_items": 7}
+        smartsheet = {"accounts": 4, "used": 1, "unused": 3, "items": 6, "account_items": 3}
+        self.assertEqual(tool_total([jira, smartsheet]), {
+            "accounts": 9, "used": 4, "unused": 5, "items": 15, "account_items": 10, "per_person": 3,
+        })
+        self.assertEqual(tool_total([smartsheet])["per_person"], 3)
+        self.assertEqual(tool_total([{**jira, "used": 0, "account_items": 0}])["per_person"], 0)
+        self.assertIsNone(tool_total([]))
+
+    def test_idle_bins_boundaries_and_before_history(self):
+        today = date(2026, 12, 17)
+        history = "2026-06-01"
+        persons = [
+            {"j": cell(False, "2026-11-17"), "s": None},
+            {"j": cell(False, "2026-11-16"), "s": cell(False, "2026-10-01")},
+            {"j": cell(False, "2026-10-17"), "s": None},
+            {"j": cell(False, "2026-10-18"), "s": None},
+            {"j": cell(False, "2026-09-18"), "s": None},
+            {"j": None, "s": cell(False, "2026-09-16")},
+            {"j": cell(False, None), "s": None},
+            {"j": cell(False, "2026-05-31"), "s": cell(False, None)},
+            {"j": cell(False, "2026-06-01"), "s": None},
+            {"j": cell(True, "2026-12-17"), "s": cell(False, None)},
+            {"j": cell(True, "2026-12-10"), "s": None},
+        ]
+        bins = idle_bins(persons, today, history)
+        self.assertEqual([entry["key"] for entry in bins], BIN_KEYS)
+        self.assertEqual([entry["label"] for entry in bins], BIN_LABELS)
+        self.assertEqual(bin_values(bins), {"d1_30": 1, "d31_60": 2, "d61_90": 2, "d91": 2, "before": 2})
+
+    def test_idle_bins_without_history_counts_only_missing_last_as_before(self):
+        persons = [{"j": cell(False, "2026-01-01"), "s": None}, {"j": cell(False, None), "s": None}]
+        self.assertEqual(bin_values(idle_bins(persons, date(2026, 12, 17), None)),
+                         {"d1_30": 0, "d31_60": 0, "d61_90": 0, "d91": 1, "before": 1})
+
+
+class DashboardTotalTest(ApiCase):
+    def test_total_and_idle_bins_on_table_data(self):
+        make_jira_table()
+        make_ss_table()
+        results = self.results(DASHBOARD + "?from=2026-12-14&to=2026-12-14")
+        tools = results["tools"]
+        expected = {
+            field: tools["jira"][field] + tools["smartsheet"][field]
+            for field in ("accounts", "used", "unused", "items", "account_items")
+        }
+        self.assertEqual({k: v for k, v in results["total"].items() if k != "per_person"}, expected)
+        self.assertEqual(set(results["total"]), set(expected) | {"per_person"})
+        self.assertEqual(bin_values(results["idle_bins"]), {"d1_30": 1, "d31_60": 0, "d61_90": 0, "d91": 0, "before": 2})
+
+    def test_one_tool_null_total_uses_the_other(self):
+        make_run("jira", "incremental", "failed", NOW)
+        make_ss_table()
+        results = self.results(DASHBOARD + LAST_7)
+        smartsheet = results["tools"]["smartsheet"]
+        self.assertEqual(results["total"], {
+            field: smartsheet[field] for field in ("accounts", "used", "unused", "items", "account_items", "per_person")
+        })
+
+    def test_before_any_collection_total_is_null_and_bins_are_zero(self):
+        results = self.results(DASHBOARD + LAST_7)
+        self.assertIsNone(results["tools"]["jira"])
+        self.assertIsNone(results["tools"]["smartsheet"])
+        self.assertIsNone(results["total"])
+        self.assertEqual(sum(entry["value"] for entry in results["idle_bins"]), 0)
 
 
 def clear_data():

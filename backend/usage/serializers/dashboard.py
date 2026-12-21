@@ -29,6 +29,7 @@ def tool_state(name, with_last_run):
 
 
 TOTAL_FIELDS = ("target", "reclaimed", "new", "remaining")
+SUM_FIELDS = ("accounts", "used", "unused", "items", "account_items", "per_person")
 
 DashboardResponse = inline_serializer("UsageDashboard", {
     "today": serializers.DateField(),
@@ -46,6 +47,14 @@ DashboardResponse = inline_serializer("UsageDashboard", {
         "jira": serializers.JSONField(allow_null=True),
         "smartsheet": serializers.JSONField(allow_null=True),
     }),
+    "total": inline_serializer("UsageTotal", {
+        name: serializers.IntegerField() for name in SUM_FIELDS
+    }, allow_null=True),
+    "idle_bins": inline_serializer("UsageIdleBin", {
+        "key": serializers.CharField(),
+        "label": serializers.CharField(),
+        "value": serializers.IntegerField(),
+    }, many=True),
     "reclaim_total": inline_serializer("UsageReclaimTotal", {
         name: serializers.IntegerField(allow_null=True) for name in TOTAL_FIELDS
     }),
