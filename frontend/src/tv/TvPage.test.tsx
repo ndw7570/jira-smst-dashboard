@@ -477,6 +477,23 @@ describe("round 2", () => {
     expect(grid.children[0]).toHaveTextContent("6,564");
   });
 
+  it("puts the three combined person numbers in a 3-column grid with labels under each number [f7 rule 15]", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const persons = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "개인별 현황" });
+    const grid = within(persons).getByTestId("person-numbers");
+    expect(grid.style.gridTemplateColumns).toBe("repeat(3, minmax(0, 1fr))");
+    expect(grid.style.columnGap || grid.style.gap).toBe("24px");
+    expect(grid.children).toHaveLength(3);
+    const labels = ["사용", "미사용", "검토 대상 90일+"];
+    (Array.from(grid.children) as HTMLElement[]).forEach((cell, index) => {
+      expect(cell.style.minWidth).toBe("0px");
+      expect(cell.style.containerType).toBe("inline-size");
+      expect(cell.firstElementChild).toHaveClass("tv-usage-number");
+      expect(cell.children[1]).toHaveTextContent(labels[index]);
+    });
+  });
+
   it("shows 1인당 n건 · 최근 30일 next to the combined usage title, not as a big number", async () => {
     serveTv();
     openTv("/tv?view=all");
@@ -662,9 +679,10 @@ describe("design v0.0.2 layout", () => {
     openTv("/tv?view=all");
     const persons = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "개인별 현황" });
     const columns = Array.from(persons.querySelectorAll("span"))
-      .filter((span) => ["1~30", "31~60", "61~90", "90+", "없음"].includes(span.textContent ?? ""))
+      .filter((span) => ["1~30", "31~60", "61~90", "90일+", "없음"].includes(span.textContent ?? ""))
       .map((span) => span.parentElement as HTMLElement);
-    expect(columns.map((column) => column.lastElementChild?.textContent)).toEqual(["1~30", "31~60", "61~90", "90+", "없음"]);
+    expect(columns.map((column) => column.lastElementChild?.textContent)).toEqual(["1~30", "31~60", "61~90", "90일+", "없음"]);
+    expect(persons.textContent).not.toMatch(/90\+/);
     expect(columns.map((column) => column.querySelector("b")?.textContent)).toEqual(["0", "0", "0", "-", "5"]);
     expect(columns.map((column) => (column.querySelector("i") as HTMLElement).style.background)).toEqual(
       [C.heat1, C.heat2, C.heat3, C.heat5, C.other].map(cssColor),

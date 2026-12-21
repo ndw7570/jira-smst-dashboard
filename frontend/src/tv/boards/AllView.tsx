@@ -52,7 +52,7 @@ function Big({ value, unit, label, note, color = C.ink }: { value: string; unit?
   );
 }
 
-function UsageNumber({ value, label, diff, color = C.ink }: { value: number | null; label: string; diff: ReactNode; color?: string }) {
+function UsageNumber({ value, label, diff, color = C.ink }: { value: number | null; label: string; diff?: ReactNode; color?: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", minWidth: 0, containerType: "inline-size" }}>
       <span
@@ -62,8 +62,8 @@ function UsageNumber({ value, label, diff, color = C.ink }: { value: number | nu
       >
         {fmt(value)}
       </span>
-      <span style={LAB}>{label}</span>
-      <span style={LAB}>{diff}</span>
+      <span style={{ ...LAB, whiteSpace: "normal", wordBreak: "keep-all" }}>{label}</span>
+      {diff === undefined ? null : <span style={LAB}>{diff}</span>}
     </div>
   );
 }
@@ -274,7 +274,7 @@ function Reclaim({ tv }: { tv: Tv }) {
 }
 
 const BIN_KEYS = ["1-30", "31-60", "61-90", "90+", "none"] as const;
-const BIN_LABEL = ["1~30", "31~60", "61~90", "90+", "없음"];
+const BIN_LABEL = ["1~30", "31~60", "61~90", "90일+", "없음"];
 const BIN_COLOR = [C.heat1, C.heat2, C.heat3, C.heat5, C.other];
 
 function Persons({ tv }: { tv: Tv }) {
@@ -284,10 +284,10 @@ function Persons({ tv }: { tv: Tv }) {
   const values = BIN_KEYS.map((key) => (key === "90+" && review ? null : p.idle_bins[key]));
   return (
     <Cell span={3} n={5} title="개인별 현황" note="이름 가림">
-      <div style={{ display: "flex", gap: 22 }}>
-        <Big value={fmt(p.used)} label="사용" color={C.okInk} />
-        <Big value={fmt(p.unused)} label="미사용" color={C.badInk} />
-        <Big value={fmt(p.review)} label="검토 대상 90일+" />
+      <div data-testid="person-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 24 }}>
+        <UsageNumber value={p.used} label="사용" color={C.okInk} />
+        <UsageNumber value={p.unused} label="미사용" color={C.badInk} />
+        <UsageNumber value={p.review} label="검토 대상 90일+" />
       </div>
       <div style={{ display: "flex", height: 22, borderRadius: 7, overflow: "hidden", gap: 3, margin: "10px 0 4px", background: C.track }}>
         <i style={{ width: total ? `${(p.used / total) * 100}%` : 0, background: C.ok }} />
