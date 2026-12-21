@@ -91,6 +91,8 @@ export function PeoplePage() {
   }
 
   const counts = filterCounts(data.persons, tool);
+  const idleAccounts = tool === "both" ? null : (data.tools[tool === "j" ? "jira" : "smartsheet"]?.unused ?? null);
+  const idleAccountsShown = idleAccounts !== null && idleAccounts !== counts.idle ? idleAccounts : null;
   const rows = sortPersons(filterPersons(data.persons, filter, query, tool, cell), sort);
   const shown = toolColumns(tool);
   const columns = COLUMNS.filter((column) => shown.includes(column.key));
@@ -128,6 +130,11 @@ export function PeoplePage() {
             {FILTERS.map(([key, label]) => (
               <SegmentedItem key={key} pressed={filter === key} onClick={() => setFilter(key)}>
                 {label} <span className="num">{counts[key]}</span>
+                {key === "idle" && idleAccountsShown !== null && (
+                  <>
+                    명 · 계정 <span className="num">{fmtNum(idleAccountsShown)}</span>
+                  </>
+                )}
               </SegmentedItem>
             ))}
           </SegmentedControl>

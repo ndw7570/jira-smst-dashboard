@@ -258,3 +258,32 @@ describe("people cell from the overview 2x2 [A5-24 I21]", () => {
     expect(screen.getByRole("button", { name: "전체 3" })).toBeInTheDocument();
   });
 });
+
+describe("people tool idle head when merged accounts differ [A4-9 I23]", () => {
+  function openWithUnused(unused: number, search: string) {
+    serveDashboard((period) => {
+      const base = buildDashboard(period, { persons });
+      const jira = base.tools.jira === null ? null : { ...base.tools.jira, accounts: 1 + unused, used: 1, unused };
+      return { ...base, persons, tools: { ...base.tools, jira } };
+    });
+    return renderApp(`/people?${PERIOD}${search}`);
+  }
+
+  it("shows 미사용 n명 · 계정 k when the Jira idle people differ from the Jira card idle accounts", async () => {
+    openWithUnused(3, "&tool=j");
+    await table();
+    expect(screen.getByRole("button", { name: "미사용 1명 · 계정 3" })).toBeInTheDocument();
+  });
+
+  it("keeps the plain idle count when they are the same", async () => {
+    openWithUnused(1, "&tool=j");
+    await table();
+    expect(screen.getByRole("button", { name: "미사용 1" })).toBeInTheDocument();
+  });
+
+  it("does not compare in the both-tools view", async () => {
+    openWithUnused(3, "");
+    await table();
+    expect(screen.getByRole("button", { name: "미사용 2" })).toBeInTheDocument();
+  });
+});

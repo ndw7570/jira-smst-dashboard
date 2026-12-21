@@ -291,7 +291,7 @@ describe("integrity I23 people and projects pages on the big synthetic set", () 
     expect(merged).toBe(MERGED_JIRA_PERSONS);
     expect(idle).toBe(current.persons.filter((p) => p.j !== null && !p.j.used).length);
     expect(jira.unused - idle).toBe(merged);
-    expect(screen.getByRole("button", { name: `미사용 ${idle}` })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: `미사용 ${idle}명 · 계정 ${jira.unused}` })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("I23 Jira project rows equal the first tree level plus quiet", async () => {
