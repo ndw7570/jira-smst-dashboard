@@ -57,7 +57,7 @@
 | A4-21 | THIRD_PARTY_NOTICES | 통과 | `specText [A4-21]` | 물음 13 |
 | A5-1 ~ 31 | 화면 대조표 | 통과(31 있음) | 시험 이름 `[A5-n]` · describe `#n` | 1 · 3 → 23, 2 → 26, 4 → 27 대체. 31 은 `ef089bd` 뒤 |
 | A6-1 ~ 6 | f3 account_event · 목록에서 빠진 계정 · 403 회차 · account_day · 규칙 8 · 9 | 통과 | `WriteDayTests` · `test_unlisted_user_cleared` · `test_plan_403_no_account_day` · 규칙 8 시험 4 · 규칙 9 시험 2 | |
-| A7 | 기존 시험 전부 | 통과 | 백엔드 833 → 855(58 모듈, 모듈마다 실행, `C:	mp\p021-verifyfter2.txt` · `after3.txt`) · 화면 354 → 393 · lint · build · `rules/check.py` 0 · makemigrations 변경 없음 | |
+| A7 | 기존 시험 전부 | 통과 | 백엔드 833 → 855(58 모듈, 모듈마다 실행, `C:\tmp\p021-verify\after2.txt` · `after3.txt`) · 화면 354 → 393 · lint · build · `rules/check.py` 0 · makemigrations 변경 없음 | |
 | A8-1 ~ 4 | 로그인 · 30일 · 7일 · 과거 기간 · 숫자 카드 비교 줄 | 통과 | `a8-01` ~ `a8-03b` | 달력에서 날짜 고르기 대신 URL 로 과거 기간을 열었다 |
 | A8-5 | 2×2 칸 누르기 | 통과 | 합성 스택 `/people?cell=…` 줄 수 9 · 78 · 20 · 20 = 칸 수 | 첫 판정 실패. `cell=` 필터 + 칩 `d8511e5` |
 | A8-6 ~ 17 | 사람별 필터 URL · 막대 · 참여자 패널 · 일별 · 하루 활동 · 회수 상세 · PDF · TV 단추 · 순환 · `?view=all` · 웹 화면 · 로그아웃 | 통과 | `a8-06` ~ `a8-17` · `shots\pdf\` | 막대 값 = 하루 패널 건수 대조와 PDF 내용은 눈으로 안 봄. 콘솔 오류 0 |
