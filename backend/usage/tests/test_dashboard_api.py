@@ -1,8 +1,11 @@
+import re
 import time
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
+from django.conf import settings
 from django.db import connection
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
@@ -244,3 +247,17 @@ class DashboardScaleTest(ApiCase):
                 self.assertEqual(big["tools"]["jira"]["accounts"], 115)
                 self.assertEqual(len(big["persons"]), 115)
                 self.assertEqual(len(big["risk"]), 100)
+
+
+class V001LeftoversTest(SimpleTestCase):
+    def test_a1_19_v001_leftovers_gone(self):
+        root = Path(settings.BASE_DIR)
+        pattern = re.compile("original_build|DailyUsage|editor_account_ids")
+        here = Path(__file__).resolve()
+        hits = [
+            str(path.relative_to(root)) for path in root.rglob("*.py")
+            if ".venv" not in path.parts and path.resolve() != here and pattern.search(path.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(hits, [])
+        self.assertFalse((root / "usage" / "tests" / "golden").exists())
+        self.assertNotIn("def build", (root / "usage" / "services" / "judge.py").read_text(encoding="utf-8"))
