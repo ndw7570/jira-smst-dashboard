@@ -104,7 +104,7 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
         classNames={calendarClasses}
       />
       <p className={cx("text-xs", ready ? "text-ink-3" : "text-ink-2")} aria-live="polite">
-        {problem ?? `최대 ${maxDays}일 · 오늘 이후 날짜는 고를 수 없습니다`}
+        {problem ?? `최대 ${maxDays}일, 오늘 이후 날짜는 고를 수 없습니다`}
       </p>
       <div className="flex justify-end gap-2">
         <Button onClick={onCancel}>취소</Button>

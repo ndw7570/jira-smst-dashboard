@@ -95,7 +95,7 @@ export function DailyAreaCard({ tools }: { tools: Tools }) {
                 type="button"
                 tabIndex={-1}
                 aria-haspopup="dialog"
-                aria-label={`${slash(day)} Jira ${valueOf("jira", index)} · Smartsheet ${valueOf("smartsheet", index)}`}
+                aria-label={`${slash(day)} Jira ${valueOf("jira", index)}, Smartsheet ${valueOf("smartsheet", index)}`}
                 className="h-full flex-1 cursor-pointer"
                 onMouseEnter={() => setHover(index)}
                 onClick={(event) => openDay(index, event.currentTarget)}

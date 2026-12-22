@@ -69,9 +69,9 @@ export function KpiCards({ data, className }: { data: Dashboard; className: stri
   return (
     <div className={className}>
       <Kpi
-        label="계정 · 두 도구"
+        label="두 도구 계정"
         value={fmtNum(now.accounts)}
-        line={`사용 ${fmtNum(now.used)} · 미사용 ${fmtNum(now.unused)}`}
+        line={`사용 ${fmtNum(now.used)}, 미사용 ${fmtNum(now.unused)}`}
         compare={
           <CompareStrip label="계정" tools={tools} delta={spec((tool) => tool.accounts, "", false)}>
             <SplitBar tools={tools} pick={(tool) => tool.accounts} suffix={SUFFIX_NONE} />

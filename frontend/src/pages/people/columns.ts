@@ -12,10 +12,17 @@ export const COLUMN_LABEL: Record<SortColumn, string> = {
 
 const JIRA_COLUMNS: SortColumn[] = ["js", "jl", "jc"];
 
-export const NAME_AXIS = "bg-surface-2 border-x-2 border-x-line-strong text-center";
+const COUNT_COLUMNS: SortColumn[] = ["jc", "sc"];
+
+export const NAME_AXIS = "border-x-2 border-x-line-strong text-center";
+
+export const NAME_HEAD = "bg-surface-2";
+
+export const NAME_WIDTH = "w-[180px]";
 
 export function columnClass(column: SortColumn, mirrored: boolean): string {
-  if (!mirrored) return column === "jc" || column === "sc" ? "text-right" : "";
+  if (COUNT_COLUMNS.includes(column)) return "text-right";
+  if (!mirrored) return "";
   if (column === "name") return NAME_AXIS;
   return JIRA_COLUMNS.includes(column) ? "text-right" : "text-left";
 }

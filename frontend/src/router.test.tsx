@@ -45,7 +45,7 @@ describe("app shell", () => {
     expect(within(bar).getByTestId("status-dot")).toBeInTheDocument();
     await waitFor(() => expect(bar).toHaveTextContent("기준 12-17 09:20"));
     expect(within(bar).getByRole("button", { name: "새로고침" })).toBeInTheDocument();
-    expect(within(bar).getByRole("button", { name: "PDF 저장" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "보고서 PDF" })).toBeInTheDocument();
     expect(within(bar).getByRole("button", { name: "테마 바꾸기" })).toHaveTextContent("◐");
     expect(await within(bar).findByRole("button", { name: "kim" })).toBeInTheDocument();
   });
@@ -88,7 +88,7 @@ describe("app shell", () => {
   it("disables refresh and PDF before the first response", async () => {
     renderApp("/");
     expect(await screen.findByRole("button", { name: "새로고침" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "PDF 저장" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "보고서 PDF" })).toBeDisabled();
   });
 
   it("toggles the theme and keeps only the chosen value", async () => {
@@ -105,7 +105,7 @@ describe("app shell", () => {
     expect(screen.queryByRole("button", { name: "새로고침" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "더보기" }));
     expect(screen.getByRole("button", { name: "새로고침" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "PDF 저장" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "보고서 PDF" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "테마 바꾸기" })).toBeInTheDocument();
     expect(await screen.findByText("kim")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "비밀번호 바꾸기" })).toBeInTheDocument();

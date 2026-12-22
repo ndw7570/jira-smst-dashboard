@@ -15,7 +15,7 @@ function Fields({ risk, today }: { risk: Risk; today: string }) {
     ["R/O", <Badge>{orDash(risk.ro)}</Badge>],
     ["상태", orDash(risk.st)],
     ["담당", orDash(risk.as)],
-    ["마지막 수정", risk.m === null ? "-" : `${risk.m} · ${daysAgo(risk.m, today)}`],
+    ["마지막 수정", risk.m === null ? "-" : `${risk.m} (${daysAgo(risk.m, today)})`],
     ["설명", <span className="whitespace-pre-wrap">{orDash(risk.desc)}</span>],
   ];
   return (
@@ -71,7 +71,7 @@ export function RiskContent({ target, titleId, show }: ContentProps<RiskTarget>)
   if (risk === undefined) throw new Error(`risk row ${target.index} missing`);
   return (
     <>
-      <PanelHead titleId={titleId} title={orDash(risk.t)} subtitle={`Smartsheet 리스크 · ${risk.sh}`} back={null} />
+      <PanelHead titleId={titleId} title={orDash(risk.t)} subtitle={`Smartsheet 리스크, ${risk.sh}`} back={null} />
       <PanelBody key={target.index}>
         <Fields risk={risk} today={target.today} />
         <SameSheet target={target} onShow={show} />

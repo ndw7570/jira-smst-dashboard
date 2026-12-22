@@ -10,6 +10,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { PasswordPage } from "./pages/PasswordPage";
 import { PeoplePage } from "./pages/PeoplePage";
 import { ProjectsPage } from "./pages/ProjectsPage";
+import { PrintPage } from "./pdf/PrintPage";
 import { TvPage } from "./tv/TvPage";
 
 export const routes: RouteObject[] = [
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireViewer />,
         children: [
+          { path: "/print", element: <PrintPage /> },
           {
             element: <AppShell />,
             children: [

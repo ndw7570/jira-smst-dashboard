@@ -31,7 +31,7 @@ const SHOWN_ROWS = 5;
 function StateBar({ tool, node, top }: { tool: ToolKey; node: TreeNode; top: number }) {
   const states = orderedStates(tool, node);
   const sum = states.reduce((total, state) => total + state.value, 0);
-  const label = states.map((state) => `${state.name} ${fmtNum(state.value)}`).join(" · ");
+  const label = states.map((state) => `${state.name} ${fmtNum(state.value)}`).join(", ");
   return (
     <div
       role="img"
@@ -62,7 +62,7 @@ function BarsTable({ tool, nodes }: { tool: ToolKey; nodes: TreeNode[] }) {
           <TableHead>
             <TableRow>
               <TableHeaderCell>{UNIT_WORD[tool]}</TableHeaderCell>
-              <TableHeaderCell className="w-[42%]">활동 · 상태</TableHeaderCell>
+              <TableHeaderCell className="w-[42%]">활동과 상태</TableHeaderCell>
               <TableHeaderCell className="text-right">활동</TableHeaderCell>
               <TableHeaderCell className="text-right">참여자</TableHeaderCell>
               <TableHeaderCell>최근 활동</TableHeaderCell>
@@ -111,7 +111,7 @@ export function ProjectBars({ tool, data, error }: ProjectBarsProps) {
           className="ml-auto"
           items={[
             ...["할 일", "진행 중", "완료"].map((label, index) => ({ label, swatch: LEGEND[tool][index] })),
-            { label: `· 막대 길이 = 활동 ${ITEM_WORD[tool]}` },
+            { label: `막대 길이 = 활동 ${ITEM_WORD[tool]}` },
           ]}
         />
       </div>
@@ -128,7 +128,7 @@ export function ProjectBars({ tool, data, error }: ProjectBarsProps) {
         </p>
       ) : null}
       <p className="mt-1 text-xs text-ink-3">
-        상태 띠 = 지금 {ITEM_WORD[tool]}의 상태 비율 · 줄을 누르면 참여자
+        상태 띠 = 지금 {ITEM_WORD[tool]}의 상태 비율, 줄을 누르면 참여자
       </p>
     </Card>
   );

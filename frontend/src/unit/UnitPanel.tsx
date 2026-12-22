@@ -121,7 +121,7 @@ function QuietBody({ unit }: { unit: Unit }) {
   return (
     <>
       <p className="num text-sm text-ink-2">
-        기간 활동 없음 · 마지막 활동 {unit.last_day}({daysAgo(unit.last_day, unit.period.to)})
+        기간 활동 없음, 마지막 활동 {unit.last_day}({daysAgo(unit.last_day, unit.period.to)})
       </p>
       <Section title="그날 활동한 사람">
         <CountTable label="그날 활동한 사람" persons={unit.last_persons} empty="그날 활동한 사람 없음" />
@@ -164,7 +164,7 @@ export function UnitContent({ target, period, titleId, show }: ContentProps<Unit
       <PanelHead
         titleId={titleId}
         title={data?.name ?? target.name}
-        subtitle={`${kindText(target.id)} · ${mdDot(period.from)} - ${mdDot(period.to)}`}
+        subtitle={`${kindText(target.id)} (${mdDot(period.from)} - ${mdDot(period.to)})`}
         back={back}
       />
       <PanelBody key={target.id}>

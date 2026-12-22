@@ -20,10 +20,10 @@ const SCREEN = {
 };
 
 const PRINT = {
-  kpi: "grid grid-cols-4 gap-4",
-  three: "grid grid-cols-[1fr_1.6fr_1fr] gap-4",
-  two: "grid grid-cols-2 gap-4",
-  spread: "grid grid-cols-[1.2fr_1fr_1fr] gap-4",
+  kpi: "grid grid-cols-2 gap-4",
+  three: "grid grid-cols-1 gap-4",
+  two: "grid grid-cols-1 gap-4",
+  spread: "grid grid-cols-1 gap-4",
 };
 
 export function OverviewBody({ data, withDetail }: { data: Dashboard; withDetail: boolean }) {

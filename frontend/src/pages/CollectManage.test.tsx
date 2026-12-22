@@ -145,14 +145,14 @@ describe("overview fill notice", () => {
       buildDashboard(period, { tools: { jira: jiraTool(period, { fill_pending: 3 }), smartsheet: smartsheetTool(period) } }),
     );
     renderApp(PATH);
-    expect(await screen.findByText("Jira 활동 채우는 중 · 3일 남음")).toBeInTheDocument();
+    expect(await screen.findByText("Jira 활동 채우는 중, 3일 남음")).toBeInTheDocument();
   });
 
   it("is absent when fill_pending is 0", async () => {
     serveDashboard();
     renderApp(PATH);
     await strip();
-    await waitFor(() => expect(screen.getByRole("region", { name: "계정 · 두 도구" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("region", { name: "두 도구 계정" })).toBeInTheDocument());
     expect(screen.queryByText(/활동 채우는 중/)).toBeNull();
   });
 });

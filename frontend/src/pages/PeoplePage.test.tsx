@@ -109,7 +109,7 @@ describe("people table", () => {
     expect(second[1]).toBe("활동 없음");
     expect(second[4]).toBe("● 사용");
     expect(second[5]).toBe("2일 전");
-    expect(within(rows[2]).getByText("daram")).toBeInTheDocument();
+    expect(within(rows[2]).getByRole("button", { name: /다람/ })).toHaveAttribute("title", "다람 (daram)");
     expect(screen.queryByRole("columnheader", { name: /맡은 프로젝트/ })).not.toBeInTheDocument();
   });
 
@@ -152,9 +152,11 @@ describe("people mirror layout [f5 v0.0.5-1차-4]", () => {
     const nameHead = within(heads).getAllByRole("columnheader")[3];
     expect(nameHead).toHaveClass("bg-surface-2", "border-x-2", "text-center");
     const cells = within(within(grid).getAllByRole("row")[2]).getAllByRole("cell");
-    expect(cells[3]).toHaveClass("bg-surface-2", "border-x-2", "text-center");
+    expect(cells[3]).toHaveClass("border-x-2", "text-center");
+    expect(cells[3]).not.toHaveClass("bg-surface-2");
     cells.slice(0, 3).forEach((cell) => expect(cell).toHaveClass("text-right"));
-    cells.slice(4).forEach((cell) => expect(cell).toHaveClass("text-left"));
+    cells.slice(4, 6).forEach((cell) => expect(cell).toHaveClass("text-left"));
+    expect(cells[6]).toHaveClass("num", "text-right");
   });
 
   it("puts the name first with only that tool and no group heads when one tool is chosen", async () => {
@@ -184,6 +186,32 @@ describe("people mirror layout [f5 v0.0.5-1차-4]", () => {
     expect(header).toHaveAttribute("aria-sort", "ascending");
   });
 
+  it("fixes the column widths with the name column at 180px and shades only the name head [f5-2차-11]", async () => {
+    open();
+    const grid = await table();
+    expect(grid).toHaveClass("table-fixed");
+    const cols = grid.querySelectorAll("col");
+    expect(cols).toHaveLength(7);
+    expect(cols[3]).toHaveClass("w-[180px]");
+    const nameHead = screen.getByRole("columnheader", { name: /^이름/ });
+    expect(nameHead).toHaveClass("bg-surface-2");
+    const groupMiddle = within(within(grid).getAllByRole("row")[0]).getAllByRole("columnheader")[1];
+    expect(groupMiddle).not.toHaveClass("bg-surface-2");
+    const name = screen.getByRole("button", { name: /다람/ });
+    expect(name.querySelector(".truncate")).toHaveTextContent("다람");
+    expect(name).toHaveAttribute("title", "다람 (daram)");
+  });
+
+  it("puts the name first in the fixed grid with one tool and keeps counts right aligned [f5-2차-11]", async () => {
+    open("&tool=s");
+    const grid = await table();
+    const cols = grid.querySelectorAll("col");
+    expect(cols).toHaveLength(4);
+    expect(cols[0]).toHaveClass("w-[180px]");
+    const cells = within(within(grid).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells[3]).toHaveClass("num", "text-right");
+  });
+
   it("has no middle dot in the people screen text", async () => {
     open();
     await table();
@@ -192,29 +220,40 @@ describe("people mirror layout [f5 v0.0.5-1차-4]", () => {
   });
 });
 
+const detailOf = (name: string) => {
+  const button = screen.getByRole("button", { name: new RegExp(name) });
+  const id = button.getAttribute("aria-controls");
+  return id === null ? null : document.getElementById(id);
+};
+
 describe("people expand", () => {
-  it("expands a row from the keyboard with units and counts [A5-10]", async () => {
+  it("expands a row from the keyboard with the email id, units and counts on a second line in the same cell [A5-10 f5-2차-11]", async () => {
     open();
     await table();
+    const rowsBefore = screen.getAllByRole("row").length;
     const button = screen.getByRole("button", { name: /다람/ });
+    expect(button).not.toHaveTextContent("daram");
     button.focus();
     await userEvent.keyboard("{Enter}");
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Jira 스페이스")).toBeInTheDocument();
-    expect(screen.getByText("스페이스 가")).toBeInTheDocument();
-    expect(screen.getByText("3건")).toBeInTheDocument();
-    expect(screen.getByText("Smartsheet 시트")).toBeInTheDocument();
-    expect(screen.getByText("계정 없음", { selector: "p" })).toBeInTheDocument();
+    const detail = detailOf("다람");
+    expect(detail).not.toBeNull();
+    expect(detail).toHaveTextContent("daram");
+    expect(detail).toHaveTextContent("Jira 스페이스 가 3건, 스페이스 나 2건");
+    expect(detail).toHaveTextContent("Smartsheet 계정 없음");
+    expect(detail).toHaveClass("truncate", "text-xs");
+    expect(detail?.closest("td")).toBe(button.closest("td"));
+    expect(screen.getAllByRole("row")).toHaveLength(rowsBefore);
     await userEvent.keyboard("{Enter}");
-    expect(screen.queryByText("Jira 스페이스")).not.toBeInTheDocument();
+    expect(detailOf("다람")).toBeNull();
   });
 
   it("shows 활동 없음 for an account without units", async () => {
     open();
     await table();
     await userEvent.click(screen.getByRole("button", { name: /가람/ }));
-    expect(screen.getByText("활동 없음", { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByText("9건")).toBeInTheDocument();
+    expect(detailOf("가람")).toHaveTextContent("Jira 활동 없음");
+    expect(detailOf("가람")).toHaveTextContent("Smartsheet 시트 가 9건");
   });
 
   it("expands and collapses every shown row", async () => {
@@ -266,8 +305,8 @@ describe("people tool choice", () => {
     expect(screen.queryByRole("columnheader", { name: /활동 티켓/ })).not.toBeInTheDocument();
     expect(bodyNames()).toEqual(["가람", "나람"]);
     await userEvent.click(screen.getByRole("button", { name: /가람/ }));
-    expect(screen.getByText("Smartsheet 시트")).toBeInTheDocument();
-    expect(screen.queryByText("Jira 스페이스")).not.toBeInTheDocument();
+    expect(detailOf("가람")).toHaveTextContent("Smartsheet 시트 가 9건");
+    expect(detailOf("가람")).not.toHaveTextContent("Jira");
   });
 
   it("keeps filter and search but drops a sort on the hidden tool", async () => {

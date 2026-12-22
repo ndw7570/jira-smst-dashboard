@@ -56,11 +56,11 @@ export function CrossCard({ persons }: { persons: Person[] }) {
       <div className="grid flex-1 grid-cols-[5.5rem_1fr_1fr] grid-rows-[auto_1fr_1fr] gap-1.5">
         <span />
         <span className={headClass}>Smartsheet 사용</span>
-        <span className={headClass}>Smartsheet 미사용 · 없음</span>
+        <span className={headClass}>Smartsheet 미사용 또는 없음</span>
         <span className={sideClass}>Jira 사용</span>
         {cell(0)}
         {cell(1)}
-        <span className={sideClass}>Jira 미사용 · 없음</span>
+        <span className={sideClass}>Jira 미사용 또는 없음</span>
         {cell(2)}
         {cell(3)}
       </div>

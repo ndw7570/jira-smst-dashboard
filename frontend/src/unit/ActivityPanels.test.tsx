@@ -128,7 +128,7 @@ describe("day panel #20", () => {
     await userEvent.click(within(table).getByRole("row", { name: /스페이스 가/ }));
 
     await waitFor(() => expect(panel).toHaveAccessibleName("스페이스 가"));
-    expect(panel).toHaveTextContent("Jira 스페이스 · 12.01 - 12.10");
+    expect(panel).toHaveTextContent("Jira 스페이스 (12.01 - 12.10)");
     await waitFor(() => expect(panel).toHaveTextContent("참여자4명"));
     expect(units).toEqual([{ id: "j:1", from: "2026-12-01", to: "2026-12-10" }]);
     expect(panel.className).toMatch(/animate-\[panel-in/);
@@ -204,7 +204,7 @@ describe("quiet units #13 · #19", () => {
 
     const panel = await screen.findByRole("dialog");
     expect(panel).toHaveAccessibleName("스페이스 다");
-    expect(await within(panel).findByText("기간 활동 없음 · 마지막 활동 2026-12-05(5일 전)")).toBeInTheDocument();
+    expect(await within(panel).findByText("기간 활동 없음, 마지막 활동 2026-12-05(5일 전)")).toBeInTheDocument();
     const people = within(panel).getByRole("table", { name: "그날 활동한 사람" });
     expect(within(people).getAllByRole("row").map((item) => item.textContent)).toEqual([
       "이름활동 건수",
@@ -281,12 +281,12 @@ describe("risk panel #14 · #21", () => {
 
     const panel = await screen.findByRole("dialog");
     expect(panel).toHaveAccessibleName("작업 1");
-    expect(panel).toHaveTextContent("Smartsheet 리스크 · 시트 가");
+    expect(panel).toHaveTextContent("Smartsheet 리스크, 시트 가");
     const fields = within(panel).getByRole("list", { name: "리스크 칸" });
     expect(fields).toHaveTextContent("R/OR");
     expect(fields).toHaveTextContent("상태진행 중");
     expect(fields).toHaveTextContent("담당사용자 01");
-    expect(fields).toHaveTextContent("마지막 수정2026-12-08 · 2일 전");
+    expect(fields).toHaveTextContent("마지막 수정2026-12-08 (2일 전)");
     expect(within(fields).getByText(/첫 줄/).textContent).toBe("첫 줄\n둘째 줄");
     const same = within(panel).getByRole("table", { name: "같은 시트 리스크 1건" });
     expect(within(same).getAllByRole("row").map((item) => item.textContent)).toEqual(["작업R/O상태", "작업 3O-›"]);

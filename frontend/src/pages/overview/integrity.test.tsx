@@ -97,8 +97,8 @@ describe("integrity I20 number cards on the big synthetic set", () => {
     const before = kpis(prev);
     const line = (diff: number, unit: string) => (diff === 0 ? "직전과 같음" : `${deltaText(diff, unit)} (직전 ${DAYS}일)`);
 
-    const accounts = await region("계정 · 두 도구");
-    expect(accounts).toHaveTextContent(`${num(now.accounts)}사용 ${num(now.used)} · 미사용 ${num(now.unused)}`);
+    const accounts = await region("두 도구 계정");
+    expect(accounts).toHaveTextContent(`${num(now.accounts)}사용 ${num(now.used)}, 미사용 ${num(now.unused)}`);
     const rate = await region("사용률");
     await waitFor(() => expect(rate).toHaveTextContent(`${now.rate}%${line(now.rate - before.rate, "%p")}`));
     expect(await region("활동 건수")).toHaveTextContent(`${num(now.items)}${line(now.items - before.items, "")}`);
@@ -243,7 +243,7 @@ describe("integrity I22 spread cards on the big synthetic set", () => {
     const jira = hand("jira");
     const smartsheet = hand("smartsheet");
     labels.forEach((label, index) => {
-      expect(within(card).getByRole("img", { name: `${label} Jira ${jira[index]} · Smartsheet ${smartsheet[index]}` })).toBeInTheDocument();
+      expect(within(card).getByRole("img", { name: `${label} Jira ${jira[index]}, Smartsheet ${smartsheet[index]}` })).toBeInTheDocument();
     });
     for (const key of KEYS) {
       const daily = tool(current, key).daily.reduce((total, item) => total + item.value, 0);
@@ -279,7 +279,7 @@ describe("integrity I22 spread cards on the big synthetic set", () => {
       expect(cells[0]).toHaveTextContent(top[index].name);
       expect(cells[2]).toHaveTextContent(new RegExp(`^${num(top[index].value)}$`));
       const band = within(cells[1]).getByRole("img");
-      const parts = [...(band.getAttribute("aria-label") ?? "").matchAll(/ ([\d,]+)(?: · |$)/g)].map((m) =>
+      const parts = [...(band.getAttribute("aria-label") ?? "").matchAll(/ ([\d,]+)(?:, |$)/g)].map((m) =>
         Number(m[1].replace(/,/g, "")),
       );
       expect(parts.length).toBeGreaterThan(0);

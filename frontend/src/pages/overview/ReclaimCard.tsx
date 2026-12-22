@@ -86,7 +86,7 @@ export function ReclaimCard({ total, tools, days }: ReclaimCardProps) {
           {note}
         </p>
       ))}
-      <p className="mt-3 text-xs text-ink-3">미사용 수 · 연한 색 직전, 진한 색 최근</p>
+      <p className="mt-3 text-xs text-ink-3">미사용 수 (연한 색 직전, 진한 색 최근)</p>
       {rows.map((row) => (
         <CompareRow key={row.tool} tool={row.tool} before={row.before} now={row.now} max={max} />
       ))}

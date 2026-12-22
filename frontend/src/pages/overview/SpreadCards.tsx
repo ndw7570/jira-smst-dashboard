@@ -134,7 +134,7 @@ export function IdleSpanCard({ data }: { data: Dashboard }) {
       </Columns>
       <p className={note}>
         기록 전 = 활동 기록 시작({start ?? "-"}) 전부터 안 씀
-        {trueFrom !== null && trueFrom > data.today ? ` · ${trueFrom} 부터 90일 구간이 참` : ""}
+        {trueFrom !== null && trueFrom > data.today ? `, ${trueFrom} 부터 90일 구간이 참` : ""}
       </p>
     </Card>
   );
@@ -166,7 +166,7 @@ export function WeekdayCard({ data }: { data: Dashboard }) {
             <div
               key={label}
               role="img"
-              aria-label={`${label} Jira ${jira[index]} · Smartsheet ${smartsheet[index]}`}
+              aria-label={`${label} Jira ${jira[index]}, Smartsheet ${smartsheet[index]}`}
               className="relative flex h-full flex-1 flex-col items-center justify-end"
             >
               <div className="flex h-full w-4/5 items-end gap-0.75">

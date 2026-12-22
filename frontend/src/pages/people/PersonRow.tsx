@@ -6,9 +6,7 @@ import { columnOrder, isMirrored, type SortColumn, type ToolChoice } from "../..
 import { TOOL_NAME, type ToolKey } from "../overview/tools";
 import { columnClass } from "./columns";
 
-const UNIT_LABEL: Record<ToolKey, string> = { jira: "Jira 스페이스", smartsheet: "Smartsheet 시트" };
-
-type ToolColumn = Exclude<SortColumn, "name">;
+export type ToolColumn = Exclude<SortColumn, "name">;
 type CellKind = "status" | "last" | "count";
 
 const TOOL_CELL: Record<ToolColumn, { side: "j" | "s"; kind: CellKind }> = {
@@ -30,7 +28,7 @@ function lastText(tool: PersonTool | null, end: string): string {
   return tool.last === null ? agoText(null) : daysAgo(tool.last, end);
 }
 
-function ToolCell({ column, person, end, mirrored }: { column: ToolColumn; person: Person; end: string; mirrored: boolean }) {
+export function ToolCell({ column, person, end, mirrored }: { column: ToolColumn; person: Person; end: string; mirrored: boolean }) {
   const { side, kind } = TOOL_CELL[column];
   const tool = person[side];
   const place = columnClass(column, mirrored);
@@ -39,26 +37,10 @@ function ToolCell({ column, person, end, mirrored }: { column: ToolColumn; perso
   return <TableCell className={cx("num", place)}>{tool === null ? "-" : fmtNum(tool.count)}</TableCell>;
 }
 
-function Units({ tool, kind }: { tool: PersonTool | null; kind: ToolKey }) {
-  return (
-    <div className="min-w-0 flex-1">
-      <h4 className="mb-1 text-xs font-semibold text-ink-3">{UNIT_LABEL[kind]}</h4>
-      {tool === null ? (
-        <p className="text-sm text-ink-3">계정 없음</p>
-      ) : tool.units.length === 0 ? (
-        <p className="text-sm text-ink-3">활동 없음</p>
-      ) : (
-        <ul aria-label={`${TOOL_NAME[kind]} 단위별 건수`} className="flex flex-col gap-0.5 text-sm">
-          {tool.units.map(([unit, count]) => (
-            <li key={unit} className="flex justify-between gap-3">
-              <span className="truncate">{unit}</span>
-              <span className="num shrink-0">{count}건</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+function unitsText(tool: PersonTool | null): string {
+  if (tool === null) return "계정 없음";
+  if (tool.units.length === 0) return "활동 없음";
+  return tool.units.map(([unit, count]) => `${unit} ${fmtNum(count)}건`).join(", ");
 }
 
 export function PersonRow({
@@ -77,48 +59,46 @@ export function PersonRow({
   onToggle: () => void;
 }) {
   const detailId = `person-${person.email}`;
-  const showJira = tool !== "s";
-  const showSmartsheet = tool !== "j";
+  const emailId = person.email.split("@")[0];
   const mirrored = isMirrored(tool, wide);
   const columns = columnOrder(tool, wide);
+  const units: [ToolKey, PersonTool | null][] = [];
+  if (tool !== "s") units.push(["jira", person.j]);
+  if (tool !== "j") units.push(["smartsheet", person.s]);
+  const detail = [emailId, ...units.map(([kind, value]) => `${TOOL_NAME[kind]} ${unitsText(value)}`)];
   return (
-    <>
-      <TableRow>
-        {columns.map((column) =>
-          column === "name" ? (
-            <TableCell key={column} className={columnClass(column, mirrored)}>
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={open ? detailId : undefined}
-                onClick={onToggle}
-                className={cx(
-                  "flex items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                  mirrored && "mx-auto text-center",
-                )}
-              >
-                <span aria-hidden="true">{open ? "▾" : "▸"}</span>
-                <span>
-                  <span className="block font-medium">{person.name}</span>
-                  <span className="block text-xs text-ink-3">{person.email.split("@")[0]}</span>
-                </span>
-              </button>
-            </TableCell>
-          ) : (
-            <ToolCell key={column} column={column} person={person} end={end} mirrored={mirrored} />
-          ),
-        )}
-      </TableRow>
-      {open ? (
-        <TableRow id={detailId}>
-          <TableCell colSpan={columns.length} className="bg-page">
-            <div className="flex flex-col gap-4 whitespace-normal sm:flex-row">
-              {showJira ? <Units tool={person.j} kind="jira" /> : null}
-              {showSmartsheet ? <Units tool={person.s} kind="smartsheet" /> : null}
-            </div>
+    <TableRow>
+      {columns.map((column) =>
+        column === "name" ? (
+          <TableCell key={column} className={cx(columnClass(column, mirrored), "py-1")}>
+            <button
+              type="button"
+              title={`${person.name} (${emailId})`}
+              aria-expanded={open}
+              aria-controls={open ? detailId : undefined}
+              onClick={onToggle}
+              className={cx(
+                "flex w-full min-w-0 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                mirrored && "justify-center text-center",
+              )}
+            >
+              <span aria-hidden="true">{open ? "▾" : "▸"}</span>
+              <span className="min-w-0 truncate font-medium leading-5">{person.name}</span>
+            </button>
+            {open ? (
+              <div id={detailId} title={detail.join(" | ")} className="truncate text-xs leading-4 text-ink-3">
+                {detail.map((part, index) => (
+                  <span key={index} className={index > 0 ? "ml-3" : undefined}>
+                    {part}
+                  </span>
+                ))}
+              </div>
+            ) : null}
           </TableCell>
-        </TableRow>
-      ) : null}
-    </>
+        ) : (
+          <ToolCell key={column} column={column} person={person} end={end} mirrored={mirrored} />
+        ),
+      )}
+    </TableRow>
   );
 }

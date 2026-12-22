@@ -172,7 +172,7 @@ function AccountsAdmin({ actor, selfId }: { actor: Tier; selfId: number }) {
       <div>
         <h2 className="text-xl font-semibold">계정 관리</h2>
         <p className="mt-1 text-sm text-ink-3">
-          회원가입 · 메일 재설정 없음. 계정은 여기서 만들고 비밀번호는 재발급합니다
+          회원가입과 메일 재설정 없음. 계정은 여기서 만들고 비밀번호는 재발급합니다
         </p>
       </div>
       <AccountForm busy={busy} onCreate={create} />

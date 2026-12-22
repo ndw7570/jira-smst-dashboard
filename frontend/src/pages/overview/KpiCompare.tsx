@@ -245,7 +245,7 @@ export function TwoSpark({ tools, days }: { tools: Tools; days: number }) {
   const height = 36;
   const top = Math.max(1, ...series.flatMap((item) => item.values));
   return (
-    <svg role="img" aria-label="활동 추세 Jira · Smartsheet" width={width} height={height} className="shrink-0">
+    <svg role="img" aria-label="활동 추세 Jira와 Smartsheet" width={width} height={height} className="shrink-0">
       {series.map(({ tool, values }) => (
         <polyline
           key={tool}

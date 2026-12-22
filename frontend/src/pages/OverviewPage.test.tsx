@@ -65,7 +65,7 @@ describe("overview #23 number cards", () => {
         },
       }),
     );
-    expect(await region("계정 · 두 도구")).toHaveTextContent("22사용 14 · 미사용 8");
+    expect(await region("두 도구 계정")).toHaveTextContent("22사용 14, 미사용 8");
     const rate = await region("사용률");
     await waitFor(() => expect(rate).toHaveTextContent("64%▲ 19%p (직전 10일)"));
     expect(requests).toContainEqual(PREV);
@@ -81,7 +81,7 @@ describe("overview #23 number cards", () => {
       ),
     );
     renderApp(PATH);
-    expect(await region("계정 · 두 도구")).toHaveTextContent("22사용 14 · 미사용 8");
+    expect(await region("두 도구 계정")).toHaveTextContent("22사용 14, 미사용 8");
     const rate = await region("사용률");
     await waitFor(() => expect(rate).toHaveTextContent(/^사용률64%-67%/));
     expect(await region("활동 건수")).toHaveTextContent(/^활동 건수100-Jira/);
@@ -102,7 +102,7 @@ const partWidth = (card: HTMLElement, tool: string) =>
 describe("overview #23 Jira : Smartsheet compare strips", () => {
   it("splits the accounts bar by account count with both numbers [f5-2차-7 A5-23]", async () => {
     open(BIG);
-    const card = await region("계정 · 두 도구");
+    const card = await region("두 도구 계정");
     const strip = within(card).getByRole("group", { name: "계정 도구별" });
     expect(strip).toHaveTextContent("Jira 115Smartsheet 45");
     expect(partWidth(card, "jira")).toBe(`${(115 / 160) * 100}%`);
@@ -121,7 +121,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
   it("draws two trend lines on one scale and splits the activity bar into tickets and rows [f5-2차-7]", async () => {
     open(BIG);
     const card = await region("활동 건수");
-    const spark = within(card).getByRole("img", { name: "활동 추세 Jira · Smartsheet" });
+    const spark = within(card).getByRole("img", { name: "활동 추세 Jira와 Smartsheet" });
     expect(spark.querySelectorAll("polyline")).toHaveLength(2);
     expect(spark.querySelector('[data-series="jira"]')).not.toBeNull();
     expect(spark.querySelector('[data-series="smartsheet"]')).not.toBeNull();
@@ -186,7 +186,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
 
   it("keeps the strips readable when one tool is not collected", async () => {
     open((period) => buildDashboard(period, { tools: { jira: null, smartsheet: smartsheetTool(period) } }));
-    const accounts = await region("계정 · 두 도구");
+    const accounts = await region("두 도구 계정");
     expect(accounts).toHaveTextContent("Jira -Smartsheet 10");
     expect(partWidth(accounts, "jira")).toBeNull();
     expect(partWidth(accounts, "smartsheet")).toBe("100%");
@@ -196,7 +196,7 @@ describe("overview #23 Jira : Smartsheet compare strips", () => {
     const perPerson = await region("1인당 활동");
     expect(perPerson).toHaveTextContent("Jira-Smartsheet10건");
     expect(within(perPerson).getByText("10건")).toHaveClass("font-extrabold");
-    const spark = within(await region("활동 건수")).getByRole("img", { name: "활동 추세 Jira · Smartsheet" });
+    const spark = within(await region("활동 건수")).getByRole("img", { name: "활동 추세 Jira와 Smartsheet" });
     expect(spark.querySelectorAll("polyline")).toHaveLength(1);
   });
 });
@@ -225,7 +225,7 @@ describe("overview #25 daily area", () => {
     const card = await region("일별 활동");
     expect(within(card).queryByRole("img", { name: /사용률/ })).not.toBeInTheDocument();
     expect(card).not.toHaveTextContent("사용률");
-    await userEvent.click(within(card).getByRole("button", { name: "12/1 Jira 3 · Smartsheet 4" }));
+    await userEvent.click(within(card).getByRole("button", { name: "12/1 Jira 3, Smartsheet 4" }));
     expect(await screen.findByRole("dialog")).toHaveTextContent("12월 1일 (화) Smartsheet 활동");
   });
 });
@@ -272,14 +272,14 @@ describe("overview #27 project bars", () => {
   it("draws bars against the top unit with one strip piece per status child [f5-2차-5 A5-27 A4-7]", async () => {
     open();
     const jira = await region("Jira 프로젝트");
-    expect(jira).toHaveTextContent("할 일진행 중완료· 막대 길이 = 활동 티켓");
+    expect(jira).toHaveTextContent("할 일진행 중완료막대 길이 = 활동 티켓");
     const rows = within(within(jira).getByRole("table")).getAllByRole("row");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "프로젝트활동 · 상태활동참여자최근 활동",
+      "프로젝트활동과 상태활동참여자최근 활동",
       "스페이스 가254명오늘›",
       "스페이스 나152명9일 전›",
     ]);
-    const first = within(rows[1]).getByRole("img", { name: "진행 중 10 · 완료 15" });
+    const first = within(rows[1]).getByRole("img", { name: "진행 중 10, 완료 15" });
     expect(first).toHaveStyle({ width: "100%" });
     expect(first.children).toHaveLength(2);
     const second = within(rows[2]).getByRole("img", { name: "할 일 15" });
@@ -288,7 +288,7 @@ describe("overview #27 project bars", () => {
     expect(jira).toHaveTextContent("활동 없는 스페이스 1개는 빠짐");
     const ss = await region("Smartsheet 시트");
     expect(within(within(ss).getByRole("table")).getAllByRole("row").map((row) => row.textContent)).toEqual([
-      "시트활동 · 상태활동참여자최근 활동",
+      "시트활동과 상태활동참여자최근 활동",
       "시트 가605명1일 전›",
     ]);
     expect(ss).toHaveTextContent("활동 없는 시트 1개는 빠짐");
@@ -577,7 +577,7 @@ describe("overview #8 notice lines", () => {
 
   it("shows no notice when history covers the period", async () => {
     open();
-    await region("계정 · 두 도구");
+    await region("두 도구 계정");
     expect(screen.queryByText(/이후 활동만/)).not.toBeInTheDocument();
   });
 });
@@ -597,7 +597,7 @@ describe("overview #16 errors", () => {
     const detail = await region("계정 회수 상세");
     expect(within(within(detail).getByRole("region", { name: "Jira 회수" })).getByRole("alert")).toBeInTheDocument();
     expect(within(await region("Smartsheet 시트")).queryByRole("alert")).not.toBeInTheDocument();
-    expect(await region("계정 · 두 도구")).toHaveTextContent("10사용 6 · 미사용 4");
+    expect(await region("두 도구 계정")).toHaveTextContent("10사용 6, 미사용 4");
     const reclaim = await region("계정 회수");
     expect(reclaim).toHaveTextContent("남은 대상-");
     expect(reclaim).not.toHaveTextContent("Jira");
@@ -613,7 +613,7 @@ describe("overview #16 errors", () => {
       }),
     );
     expect(await screen.findByText("데이터를 불러오지 못했습니다. 두 도구 모두 조회 실패")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "계정 · 두 도구" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "두 도구 계정" })).not.toBeInTheDocument();
     expect(await region("수집 상태")).toBeInTheDocument();
   });
 
@@ -625,7 +625,7 @@ describe("overview #16 errors", () => {
 
   it("asks for the period in the URL", async () => {
     const requests = open();
-    await region("계정 · 두 도구");
+    await region("두 도구 계정");
     expect(requests).toContainEqual({ from: "2026-12-01", to: "2026-12-10" });
   });
 });
@@ -633,7 +633,7 @@ describe("overview #16 errors", () => {
 describe("overview v0.0.4 round 2 frame", () => {
   it("has no treemap, path line or tile set [f5-2차-1]", async () => {
     open();
-    await region("계정 · 두 도구");
+    await region("두 도구 계정");
     const main = screen.getByRole("main");
     expect(main.querySelector("[_echarts_instance_]")).toBeNull();
     expect(within(main).queryByRole("navigation")).not.toBeInTheDocument();
@@ -646,7 +646,7 @@ describe("overview v0.0.4 round 2 frame", () => {
     expect(main).toHaveClass("px-6");
     expect(main.className).not.toMatch(/max-w-|mx-auto/);
     const rows = [
-      (await region("계정 · 두 도구")).parentElement,
+      (await region("두 도구 계정")).parentElement,
       (await region("두 도구 교차")).parentElement,
       (await region("Jira 프로젝트")).parentElement,
       (await region("활동 집중도")).parentElement,

@@ -1,10 +1,10 @@
-import { forwardRef, useCallback, useContext, useRef, type ChangeEvent } from "react";
+import { forwardRef, useCallback, useRef, type ChangeEvent } from "react";
 import type { DayValue } from "../../api/dashboard";
 import { Card } from "../../components/ui/Card";
 import { ErrorBox } from "../../components/ErrorBox";
 import { dayKo, weekdayKo } from "../../format";
 import { cx, focusRing } from "../../lib/cx";
-import { ForcedTheme, type Theme } from "../../theme";
+import type { Theme } from "../../theme";
 import { useOpenPanel } from "../../unit/unitPanelContext";
 import { ToolDot } from "../overview/ToolDot";
 import { TOOL_NAME, type ToolKey } from "../overview/tools";
@@ -56,7 +56,6 @@ const DayPicker = forwardRef<HTMLSelectElement, DayPickerProps>(function DayPick
 export function DailyBars({ tool, daily, error }: DailyBarsProps) {
   const title = `${TOOL_NAME[tool]} 일별 활동`;
   const openPanel = useOpenPanel();
-  const printing = useContext(ForcedTheme) !== null;
   const pickerRef = useRef<HTMLSelectElement>(null);
   const build = useCallback((theme: Theme) => dailyOption(tool, daily ?? [], theme), [tool, daily]);
   const openDay = useCallback(
@@ -78,7 +77,7 @@ export function DailyBars({ tool, daily, error }: DailyBarsProps) {
           <ToolDot tool={tool} />
           {title}
         </h3>
-        {daily === null || printing ? null : <DayPicker ref={pickerRef} daily={daily} onPick={openDay} />}
+        {daily === null ? null : <DayPicker ref={pickerRef} daily={daily} onPick={openDay} />}
       </div>
       {daily === null ? (
         <div className="mt-3">

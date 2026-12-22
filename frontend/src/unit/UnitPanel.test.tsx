@@ -42,7 +42,7 @@ describe("participants panel #19", () => {
     expect(panel).toHaveAttribute("aria-modal", "true");
     expect(panel).toHaveAccessibleName("스페이스 가");
     expect(within(panel).getByRole("button", { name: "닫기" })).toHaveFocus();
-    expect(panel).toHaveTextContent("Jira 스페이스 · 12.01 - 12.10");
+    expect(panel).toHaveTextContent("Jira 스페이스 (12.01 - 12.10)");
     await waitFor(() => expect(panel).toHaveTextContent("참여자4명"));
     expect(panel).toHaveTextContent("활동 건수25");
     expect(panel).toHaveTextContent("최근 활동오늘");
@@ -144,12 +144,12 @@ describe("participants panel #19", () => {
     renderApp(PATH);
     const panel = await openFromKeyboard(await ssRow());
     expect(panel).toHaveAccessibleName("시트 가");
-    expect(panel).toHaveTextContent("Smartsheet 시트 · 12.01 - 12.10");
+    expect(panel).toHaveTextContent("Smartsheet 시트 (12.01 - 12.10)");
 
     await userEvent.click(await within(panel).findByRole("button", { name: "‹ 워크스페이스 가" }));
 
     await waitFor(() => expect(panel).toHaveAccessibleName("워크스페이스 가"));
-    expect(panel).toHaveTextContent("Smartsheet 워크스페이스 · 12.01 - 12.10");
+    expect(panel).toHaveTextContent("Smartsheet 워크스페이스 (12.01 - 12.10)");
     const sheets = await within(panel).findByRole("table", { name: "시트" });
     expect(within(sheets).getAllByRole("row").map((item) => item.textContent)).toEqual(["시트참여자활동 건수", "시트 가5명60›"]);
 

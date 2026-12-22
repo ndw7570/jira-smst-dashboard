@@ -8,7 +8,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
 import { cx, focusRing } from "../lib/cx";
 import { shortStamp } from "../lib/format";
-import { PdfMenu } from "../pdf/PdfMenu";
+import { ReportButton } from "../pdf/ReportButton";
 import { periodSearch, refreshToday, usePeriod } from "../period/usePeriod";
 import { useIsMobile } from "../useLayout";
 import { StatusDot } from "./StatusDot";
@@ -131,7 +131,7 @@ export function TopBar() {
         {mobile ? (
           <MenuButton label="⋯" ariaLabel="더보기">
             <RefreshButton />
-            <PdfMenu />
+            <ReportButton />
             <TvLink />
             <ThemeToggle withLabel />
             <span className="px-3 py-1 text-xs text-ink-3">{username}</span>
@@ -140,7 +140,7 @@ export function TopBar() {
         ) : (
           <>
             <RefreshButton />
-            <PdfMenu />
+            <ReportButton />
             <TvLink />
             <ThemeToggle />
             <MenuButton label={username}>

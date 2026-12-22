@@ -71,7 +71,7 @@ export function LevelTable({ tools }: LevelTableProps) {
     <Card role="region" aria-label="단계별 비교">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium text-ink-2">단계별 비교</h3>
-        <span className="text-xs text-ink-3">전체 · 활동 · 비율</span>
+        <span className="text-xs text-ink-3">전체, 활동, 비율</span>
       </div>
       <TableRoot>
         <Table className="min-w-130">

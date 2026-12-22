@@ -16,8 +16,9 @@ import {
   type ToolChoice,
 } from "../people/filter";
 import { usePeriod } from "../period/usePeriod";
+import { cx } from "../lib/cx";
 import { useIsDesktop } from "../useLayout";
-import { COLUMN_LABEL, columnClass } from "./people/columns";
+import { COLUMN_LABEL, columnClass, NAME_HEAD, NAME_WIDTH } from "./people/columns";
 import { PersonRow } from "./people/PersonRow";
 import { ToolHeads } from "./people/ToolHeads";
 import { usePeopleParams } from "./people/usePeopleParams";
@@ -122,12 +123,21 @@ export function PeoplePage() {
       </div>
       <Card className="p-0">
         <TableRoot>
-          <Table>
+          <Table className="min-w-[960px] table-fixed">
+            <colgroup>
+              {columns.map((column) => (
+                <col key={column} className={column === "name" ? NAME_WIDTH : undefined} />
+              ))}
+            </colgroup>
             <TableHead>
               <ToolHeads tool={tool} mirrored={mirrored} />
               <TableRow>
                 {columns.map((column) => (
-                  <TableHeaderCell key={column} aria-sort={ariaSort(column)} className={columnClass(column, mirrored)}>
+                  <TableHeaderCell
+                    key={column}
+                    aria-sort={ariaSort(column)}
+                    className={cx(columnClass(column, mirrored), column === "name" && NAME_HEAD)}
+                  >
                     <button
                       type="button"
                       onClick={() => toggleSort(column)}
