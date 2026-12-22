@@ -745,12 +745,13 @@ describe("short previous period [v0.0.41]", () => {
     return { ...tv, prev: { ...tv.prev, covered: { jira: 5, smartsheet: 0 } } };
   };
 
-  it("board 2 shows the deltas without a days tag [f7-32, f7-33, f7-42]", async () => {
+  it("board 2 tags only the card whose days differ from the header and none at 0 days [f7-32, f7-33, f7-42]", async () => {
     serveTv(shortPrevTv);
     openTv("/tv?board=2");
     await screen.findByTestId("tv-board");
-    expect(stage()).toHaveTextContent("▲ 8");
-    expect(stage()).not.toHaveTextContent(/\(직전 \d+일\)/);
+    expect(kpiTile("Jira 티켓")).toHaveTextContent("▲ 8 (직전 5일)");
+    expect(kpiTile("Smartsheet 행")).toHaveTextContent(/▲ 6$/);
+    expect(kpiTile("활동 건수")).not.toHaveTextContent("(직전");
     expect(stage()).not.toHaveTextContent("직전 기록 없음");
     expect(stage()).not.toHaveTextContent("직전 30일");
   });
@@ -763,12 +764,12 @@ describe("short previous period [v0.0.41]", () => {
     expect(stage()).not.toHaveTextContent("직전 기록 없음");
   });
 
-  it("the combined view shows the item deltas without a days tag [f7-42]", async () => {
+  it("the combined view tags only the item delta whose days differ from the header [f7-42]", async () => {
     serveTv(shortPrevTv);
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
-    expect(all).toHaveTextContent("▲ 8");
-    expect(all).not.toHaveTextContent(/\(직전 \d+일\)/);
+    expect(all).toHaveTextContent("▲ 8 (직전 5일)");
+    expect(all).not.toHaveTextContent("▲ 6 (직전");
     expect(all).not.toHaveTextContent("직전 기록 없음");
     expect(all).not.toHaveTextContent("()");
   });
@@ -1725,10 +1726,6 @@ describe("v0.0.6.4 v3 structure and words [f7-42]", () => {
     "미사용인 사람이 위로",
     "전체 목록은 로그인 화면에서",
   ];
-  const shortPrevTv = () => {
-    const tv = buildTv();
-    return { ...tv, prev: { ...tv.prev, covered: { jira: 5, smartsheet: 5 } } };
-  };
   const sevenRecentTv = () => {
     const base = buildTv();
     const row = base.events.recent[1];
@@ -1777,14 +1774,67 @@ describe("v0.0.6.4 v3 structure and words [f7-42]", () => {
     expect(kpiTile("회수율").querySelector("[data-kpi-row]")).not.toHaveTextContent(/\S/);
   });
 
-  it.each(["/tv?board=2", "/tv?board=3", "/tv?view=all"])("%s keeps the previous days in the header only [drop_prev_tag]", async (path) => {
-    serveTv(shortPrevTv);
+  it.each(["/tv?board=2", "/tv?board=3", "/tv?view=all"])("%s with full history keeps the previous days in the header only [drop_prev_tag]", async (path) => {
+    serveTv();
     openTv(path);
     await shown();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("직전 5일과 비교");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("직전 30일과 비교");
     const main = stage().querySelector("main") as HTMLElement;
     expect(main).toHaveTextContent(/▲ \d/);
     expect(main).not.toHaveTextContent(/\(직전 \d+일\)/);
+  });
+
+  it.each(["/tv?board=2", "/tv?board=3", "/tv?view=all"])("%s with the same short days everywhere tags no card [drop_prev_tag]", async (path) => {
+    serveTv(() => {
+      const tv = buildTv();
+      return { ...tv, period: { ...tv.period, days: 5 }, prev: { ...tv.prev, covered: { jira: 5, smartsheet: 5 } } };
+    });
+    openTv(path);
+    await shown();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("직전 5일과 비교");
+    expect(stage().querySelector("main")).not.toHaveTextContent(/\(직전 \d+일\)/);
+  });
+
+  it("a card whose comparison days differ from the header gets (직전 n일) on board 2, board 3 and the combined view [f7-42 ⓑ]", async () => {
+    const mixed = () => {
+      const tv = buildTv();
+      return { ...tv, prev: { ...tv.prev, covered: { jira: 5, smartsheet: 30 } } };
+    };
+    serveTv(mixed);
+    openTv("/tv?board=2");
+    await screen.findByRole("region", { name: "사용량 현황" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("직전 5일과 비교");
+    expect(kpiTile("Smartsheet 행")).toHaveTextContent("▲ 6 (직전 30일)");
+    expect(kpiTile("Jira 티켓")).not.toHaveTextContent("(직전");
+    expect(kpiTile("활동 건수")).not.toHaveTextContent("(직전");
+    expect(kpiTile("1인당 활동")).not.toHaveTextContent("(직전");
+    cleanup();
+    serveTv(mixed);
+    openTv("/tv?board=3");
+    expect(await screen.findByRole("region", { name: "변동 현황" })).toHaveTextContent("▲ 1건 (직전 30일)");
+    cleanup();
+    serveTv(mixed);
+    openTv("/tv?view=all");
+    const usage = within(await screen.findByTestId("tv-all")).getByTestId("usage-numbers");
+    expect(usage).toHaveTextContent("▲ 6 (직전 30일)");
+    expect(usage).not.toHaveTextContent("▲ 8 (직전");
+  });
+
+  it("board 6 puts 신규 n개 at the right of the split bar card head, and 신규 - without a number [f7-42 ⓐ]", async () => {
+    serveTv();
+    openTv("/tv?board=6");
+    const board = await screen.findByRole("region", { name: "회수 목록" });
+    const head = within(board).getByText("회수 대상 → 회수, 남은 대상");
+    const note = head.lastElementChild as HTMLElement;
+    expect(note.textContent).toBe("신규 2개");
+    expect(note.style.fontSize).toBe("28px");
+    expect(note.style.color).toBe(cssColor(C.ink3));
+    expect(within(board).getByTestId("reclaim-split")).not.toHaveTextContent("신규");
+    cleanup();
+    serveTv(emptyReclaimTv);
+    openTv("/tv?board=6");
+    const empty = await screen.findByRole("region", { name: "회수 목록" });
+    expect(within(empty).getByText("회수 대상 → 회수, 남은 대상").lastElementChild?.textContent).toBe("신규 -");
   });
 
   it("renames 많이 쓰는 곳 상위 5 and 계정 업무 흐름 and puts the period on the flow card [RETITLE, REWORD]", async () => {

@@ -48,6 +48,10 @@ export function prevDays(tv: Tv, tool?: TvToolKey): number {
   return (tool ? tv.prev.covered[tool] : shortestCovered(tv.prev.covered)) ?? tv.period.days;
 }
 
+export function cardTag(tv: Tv, days: number): string {
+  return days === 0 || days === prevDays(tv) ? "" : `직전 ${days}일`;
+}
+
 export function rangeText(tv: Tv | undefined, range: TvRange): string {
   if (range.from === null && range.to === null) return "최근 30일";
   if (tv) return `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;

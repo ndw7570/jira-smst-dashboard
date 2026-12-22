@@ -1,6 +1,6 @@
 import type { Tv } from "../../api/tv";
 import { CARD_TITLE, Card, Delta, Kpi, Waiting } from "../charts";
-import { BoardHead, KINDS, KIND_COLOR, KIND_LABEL, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, reasonText } from "../parts";
+import { BoardHead, KINDS, KIND_COLOR, KIND_LABEL, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, reasonText, cardTag } from "../parts";
 import { C, ROTATION_SCALE, dayLabel } from "../theme";
 import { EventLine } from "./EventLine";
 
@@ -43,7 +43,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
             label={<KindTag kind={kind} font={28} />}
             value={totals[kind].toLocaleString("ko-KR")}
             unit="건"
-            delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} />}
+            delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} suffix={cardTag(tv, tv.period.days)} />}
           />
         ))}
       </div>

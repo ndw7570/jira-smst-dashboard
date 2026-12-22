@@ -50,7 +50,7 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
         />
       </div>
       <div style={midRow("1.2fr 1fr")}>
-        <Card title="회수 대상 → 회수, 남은 대상">
+        <Card title="회수 대상 → 회수, 남은 대상" note={r.new === null ? "신규 -" : `신규 ${fmt(r.new)}개`}>
           <div style={{ height: 230, display: "flex", flexDirection: "column", justifyContent: "center" }}>
             <ReclaimSplit tv={tv} />
           </div>

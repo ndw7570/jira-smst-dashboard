@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { ToolDot, activityFrom, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, seatSum } from "../parts";
+import { ToolDot, activityFrom, cardTag, prevDays, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, seatSum } from "../parts";
 import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, monthLabel, useMotion } from "../theme";
 import { EventLine } from "./EventLine";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -86,12 +86,13 @@ function UsageNumber({ value, label, diff, tool }: { value: number | null; label
   );
 }
 
-function Diff({ diff, unit, goodUp }: { diff: number | null; unit: string; goodUp: boolean }) {
+function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: string; goodUp: boolean; tag?: string }) {
   if (diff === null) return null;
-  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
+  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음{tag ? ` (${tag})` : ""}</span>;
   return (
     <span style={{ color: diff > 0 === goodUp ? C.okInk : C.badInk }}>
       {`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}
+      {tag ? <span style={{ color: C.ink3 }}> ({tag})</span> : null}
     </span>
   );
 }
@@ -173,13 +174,13 @@ function Usage({ tv }: { tv: Tv }) {
           value={jira?.items ?? null}
           label="Jira 티켓"
           tool="jira"
-          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp />}
+          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp tag={cardTag(tv, prevDays(tv, "jira"))} />}
         />
         <UsageNumber
           value={ss?.items ?? null}
           label="Smartsheet 행"
           tool="smartsheet"
-          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp />}
+          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp tag={cardTag(tv, prevDays(tv, "smartsheet"))} />}
         />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", marginTop: 6 }}>
