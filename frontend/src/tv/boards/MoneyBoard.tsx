@@ -1,7 +1,7 @@
 import type { Tv, TvMoney } from "../../api/tv";
-import { Card, Kpi, VBars, Waiting } from "../charts";
-import { BoardHead, boardStyle, filledMonths, kpiRow, midRow, monthTotals, periodWord, seatSum } from "../parts";
-import { C, fmt, monthLabel, won } from "../theme";
+import { Card, Kpi, Legend, VBars, Waiting } from "../charts";
+import { BoardHead, boardStyle, filledMonths, kpiRow, midRow, monthStacks, periodWord, seatSum } from "../parts";
+import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fmt, monthLabel, won } from "../theme";
 
 export interface Step {
   label: string;
@@ -165,7 +165,7 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
 
 function SeatView({ tv }: { tv: Tv }) {
   const seats = seatSum(tv);
-  const months = monthTotals(tv, "unused_months");
+  const months = monthStacks(tv, "unused_months");
   return (
     <section style={boardStyle} aria-label="계정 정리">
       <BoardHead n={4} title="계정 정리" note="미사용 계정, 해제한 계정, 새로 안 산 계정">
@@ -178,10 +178,17 @@ function SeatView({ tv }: { tv: Tv }) {
         <Kpi label="지금 계정" value={fmt(seats?.seats ?? null)} unit="개" delta="두 도구 합" />
       </div>
       <div style={midRow("1fr")}>
-        <Card title="월별 미사용 계정">
+        <Card
+          title="월별 미사용 계정"
+          note={
+            <span data-testid="month-legend" style={{ fontSize: 28, color: C.ink3 }}>
+              <Legend font={28} items={TOOLS.map((key) => ({ label: TOOL_LABEL[key], color: TOOL_COLOR[key] }))} />
+            </span>
+          }
+        >
           {months.length ? (
             <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-              <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={28} />
+              <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={28} stacks={months.map((m) => m.pieces)} />
             </div>
           ) : (
             <Waiting font={28}>{seats ? "-" : "두 도구 모두 수집 전입니다"}</Waiting>

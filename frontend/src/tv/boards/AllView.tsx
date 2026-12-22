@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { activityFrom, filledMonths, fromDay, midRow, monthTotals, overall, periodWord, prevDays, prevSuffix, prevWord, reviewPending, seatSum } from "../parts";
+import { activityFrom, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, prevDays, prevSuffix, prevWord, reviewPending, seatSum } from "../parts";
 import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
 import { EventLine } from "./EventLine";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -224,7 +224,7 @@ function Money({ tv }: { tv: Tv }) {
     );
   }
   const seats = seatSum(tv);
-  const months = monthTotals(tv, "seat_months");
+  const months = monthStacks(tv, "seat_months");
   return (
     <Cell span={3} n={4} title="계정 정리" note="월별 계정 수">
       <div style={{ display: "flex", gap: 24 }}>
@@ -233,7 +233,7 @@ function Money({ tv }: { tv: Tv }) {
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
         {months.length ? (
-          <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={22} />
+          <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={22} stacks={months.map((m) => m.pieces)} />
         ) : (
           <Waiting font={24}>{seats ? "-" : "수집 전입니다"}</Waiting>
         )}

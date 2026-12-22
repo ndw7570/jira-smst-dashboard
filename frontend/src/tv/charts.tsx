@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { chart } from "../styles/tokens";
 import { C, ROTATION_SCALE, fmt, growX, growY, useMotion, type Scale } from "./theme";
 
 export interface Segment {
@@ -220,23 +221,54 @@ export function HBars({ rows, font, nameWidth }: { rows: BarRow[]; font: number;
   );
 }
 
+export interface StackPiece {
+  key: string;
+  value: number;
+  color: string;
+}
+
+const PIECE_MIN = 4;
+const PIECE_ROUND = "4px 4px 0 0";
+
+function Stack({ pieces, height, maxHeight }: { pieces: StackPiece[]; height: string; maxHeight: string }) {
+  const motion = useMotion();
+  const drawn = pieces.filter((piece) => piece.value > 0).reverse();
+  return (
+    <span
+      data-stack
+      style={{ display: "flex", flexDirection: "column", width: "70%", height, minHeight: PIECE_MIN, maxHeight, gap: chart.segmentGap, ...growY(motion) }}
+    >
+      {drawn.map((piece, i) => (
+        <i
+          key={piece.key}
+          data-seg={piece.key}
+          style={{ display: "block", flexGrow: piece.value, flexShrink: 1, flexBasis: 0, minHeight: PIECE_MIN, background: piece.color, borderRadius: i === 0 ? PIECE_ROUND : 0 }}
+        />
+      ))}
+    </span>
+  );
+}
+
 export function VBars({
   values,
   labels,
   colors,
   font,
   format = fmt,
+  stacks,
 }: {
   values: (number | null)[];
   labels: string[];
   colors: string | string[];
   font: number;
   format?: (value: number | null) => string;
+  stacks?: StackPiece[][];
 }) {
   const motion = useMotion();
   const max = Math.max(1, ...values.map((v) => v ?? 0));
+  const maxHeight = `calc(100% - ${font + 12}px)`;
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 13, flex: 1, minHeight: 0, paddingBottom: font + 12, height: "100%" }}>
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 13, flex: 1, minHeight: 0, paddingBottom: Math.round(font * 1.2 + 6), height: "100%" }}>
       {values.map((value, i) => (
         <div
           key={labels[i]}
@@ -244,19 +276,23 @@ export function VBars({
           style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", position: "relative" }}
         >
           <b style={{ fontSize: font, marginBottom: 6, whiteSpace: "nowrap" }}>{format(value)}</b>
-          <i
-            style={{
-              display: "block",
-              width: "70%",
-              height: `${((value ?? 0) / max) * 100}%`,
-              minHeight: 6,
-              maxHeight: `calc(100% - ${font + 12}px)`,
-              borderRadius: "9px 9px 0 0",
-              background: Array.isArray(colors) ? colors[i] : colors,
-              ...growY(motion),
-            }}
-          />
-          <span style={{ position: "absolute", bottom: -(font + 10), fontSize: font, color: C.ink3, whiteSpace: "nowrap" }}>{labels[i]}</span>
+          {stacks ? (
+            <Stack pieces={stacks[i]} height={`${((value ?? 0) / max) * 100}%`} maxHeight={maxHeight} />
+          ) : (
+            <i
+              style={{
+                display: "block",
+                width: "70%",
+                height: `${((value ?? 0) / max) * 100}%`,
+                minHeight: 6,
+                maxHeight,
+                borderRadius: "9px 9px 0 0",
+                background: Array.isArray(colors) ? colors[i] : colors,
+                ...growY(motion),
+              }}
+            />
+          )}
+          <span style={{ position: "absolute", top: "calc(100% + 6px)", lineHeight: 1.2, fontSize: font, color: C.ink3, whiteSpace: "nowrap" }}>{labels[i]}</span>
         </div>
       ))}
     </div>

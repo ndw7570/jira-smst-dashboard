@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { KindCounts, Tv, TvHeadline, TvKind, TvMonth, TvRange, TvSeats, TvToolKey, TvToolSeats } from "../api/tv";
 import { prevTag, reasonKo, shortestCovered } from "../format";
-import { C, ROTATION_SCALE, TOOL_LABEL, TOOLS } from "./theme";
+import type { StackPiece } from "./charts";
+import { C, ROTATION_SCALE, TOOL_COLOR, TOOL_LABEL, TOOLS } from "./theme";
 
 export function BoardHead({ n, title, note, children }: { n: number; title: string; note: string; children?: ReactNode }) {
   return (
@@ -106,6 +107,22 @@ export function monthTotals(tv: Tv, pick: "seat_months" | "unused_months" | "rec
     if (parts.every((v) => v === null) || !recorded(tv, i)) return [];
     return [{ month: point.month, value: parts.reduce<number>((sum, v) => sum + (v ?? 0), 0) }];
   });
+}
+
+export interface MonthStack extends MonthPoint {
+  pieces: StackPiece[];
+}
+
+export function monthStacks(tv: Tv, pick: "seat_months" | "unused_months"): MonthStack[] {
+  const present = TOOLS.filter((key) => tv.tools[key] !== null);
+  return monthTotals(tv, pick).map((point) => ({
+    ...point,
+    pieces: present.map((key) => ({
+      key,
+      value: tv.tools[key]![pick].find((m) => m.month === point.month)?.value ?? 0,
+      color: TOOL_COLOR[key],
+    })),
+  }));
 }
 
 export function filledMonths(months: TvMonth[]): MonthPoint[] {

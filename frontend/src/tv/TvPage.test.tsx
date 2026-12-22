@@ -1458,3 +1458,103 @@ describe("v0.0.6.1 TV 정리 [f7-30, 32, 33, 36, 37, 39, 40]", () => {
     expect(tokens.all.mid).toBe(32);
   });
 });
+
+describe("v0.0.6.2 stacked monthly bars [f7-31, f7-36]", () => {
+  const segments = (bar: HTMLElement) => Array.from(bar.querySelectorAll("[data-seg]")) as HTMLElement[];
+
+  it("board 1 stacks Jira under Smartsheet each month with the sum on top [f7-31]", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    const bars = monthBars();
+    expect(bars).toHaveLength(5);
+    const base = buildTv();
+    bars.forEach((bar, n) => {
+      const i = n + 1;
+      const jira = base.tools.jira!.seat_months[i].value!;
+      const ss = base.tools.smartsheet!.seat_months[i].value!;
+      expect(bar.querySelector("b")?.textContent).toBe(String(jira + ss));
+      const pieces = segments(bar);
+      expect(pieces.map((piece) => piece.getAttribute("data-seg"))).toEqual(["smartsheet", "jira"]);
+      expect(pieces.map((piece) => cssColor(piece.style.background))).toEqual([cssColor(C.ss), cssColor(C.jira)]);
+      expect(pieces.map((piece) => Number(piece.style.flexGrow))).toEqual([ss, jira]);
+    });
+  });
+
+  it("leaves a 2px background gap, rounds only the top of the top piece and keeps each piece at least 4px [f7-31]", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    const bar = monthBars()[0];
+    const stack = bar.querySelector("[data-stack]") as HTMLElement;
+    expect(stack.style.gap).toBe("2px");
+    expect(stack.style.background).toBe("");
+    const [top, bottom] = segments(bar);
+    expect(top.style.borderRadius).toBe("4px 4px 0 0");
+    expect(bottom.style.borderRadius).toBe("0px");
+    expect([top.style.minHeight, bottom.style.minHeight]).toEqual(["4px", "4px"]);
+  });
+
+  it("draws one color when only one tool is collected and skips a zero piece [f7-31]", async () => {
+    const base = buildTv();
+    const zeroSs = { ...base.tools.smartsheet!, seat_months: base.tools.smartsheet!.seat_months.map((m) => ({ month: m.month, value: m.value === null ? null : 0 })) };
+    serveTv(() => ({ ...base, tools: { jira: base.tools.jira, smartsheet: zeroSs } }));
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    for (const bar of monthBars()) {
+      const pieces = segments(bar);
+      expect(pieces.map((piece) => piece.getAttribute("data-seg"))).toEqual(["jira"]);
+      expect(pieces[0].style.borderRadius).toBe("4px 4px 0 0");
+    }
+    cleanup();
+    serveTv(() => ({ ...base, tools: { jira: base.tools.jira, smartsheet: null }, total: null, seats: { ...base.seats, smartsheet: null, total: null } }));
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    expect(monthBars().flatMap((bar) => segments(bar).map((piece) => piece.getAttribute("data-seg")))).toEqual(Array(5).fill("jira"));
+  });
+
+  it("puts the month name outside below the bar [f7-31, v3]", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    const bar = monthBars()[0];
+    const name = bar.lastElementChild as HTMLElement;
+    expect(name.textContent).toBe("8월");
+    expect(name.style.top).toBe("calc(100% + 6px)");
+    expect(name.style.lineHeight).toBe("1.2");
+    expect((bar.parentElement as HTMLElement).style.paddingBottom).toBe("40px");
+  });
+
+  it("board 1 has no separate legend on the monthly card [f7-31]", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    const card = within(stage()).getByText("월별 계정 수").closest("div")?.parentElement as HTMLElement;
+    expect(card).not.toHaveTextContent(/Jira|Smartsheet/);
+  });
+
+  it("board 4 stacks 월별 미사용 계정 and puts a Jira, Smartsheet legend in the card head [f7-36]", async () => {
+    serveTv();
+    openTv("/tv?board=4");
+    await screen.findByRole("heading", { name: "계정 정리" });
+    const title = within(stage()).getByText("월별 미사용 계정");
+    const legend = within(title).getByTestId("month-legend");
+    expect(legend).toHaveTextContent(/^Jira\s*Smartsheet$/);
+    expect(legend.style.fontSize).toBe("28px");
+    expect(cssColor(legend.style.color)).toBe(cssColor(C.ink3));
+    const bars = monthBars();
+    expect(bars.map((bar) => bar.querySelector("b")?.textContent)).toEqual(Array(5).fill("6"));
+    expect(segments(bars[0]).map((piece) => piece.getAttribute("data-seg"))).toEqual(["smartsheet", "jira"]);
+  });
+
+  it("the combined 계정 정리 cell stacks the monthly account count the same way without a legend [f7-31]", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const cell = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "계정 정리" });
+    const bars = monthBars(cell);
+    expect(bars).toHaveLength(5);
+    expect(segments(bars[0]).map((piece) => piece.getAttribute("data-seg"))).toEqual(["smartsheet", "jira"]);
+    expect((bars[0].parentElement as HTMLElement).style.paddingBottom).toBe("32px");
+    expect(within(cell).queryByTestId("month-legend")).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Card, Donut, Gauge, Legend, VBars, Waiting } from "../charts";
-import { BoardHead, boardStyle, midRow, monthTotals, overall } from "../parts";
+import { BoardHead, boardStyle, midRow, monthStacks, overall } from "../parts";
 import { C, ROTATION_SCALE, SUB_BIG, TOOL_COLOR, TOOL_LABEL, fmt, growX, monthLabel, useMotion } from "../theme";
 
 function ratio(part: number, whole: number) {
@@ -67,7 +67,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
     { value: tv.tools.smartsheet?.used ?? 0, color: C.ss },
     { value: all?.unused ?? 0, color: C.other },
   ];
-  const months = monthTotals(tv, "seat_months");
+  const months = monthStacks(tv, "seat_months");
   const labels = months.map((m) => monthLabel(m.month));
   return (
     <section style={boardStyle} aria-label="이용자 현황">
@@ -107,7 +107,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
         <Card title="월별 계정 수" note={labels.length ? `${labels[0]} → ${labels[labels.length - 1]}` : undefined}>
           {months.length ? (
             <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-              <VBars values={months.map((m) => m.value)} labels={labels} colors={C.jira} font={28} />
+              <VBars values={months.map((m) => m.value)} labels={labels} colors={C.jira} font={28} stacks={months.map((m) => m.pieces)} />
             </div>
           ) : (
             <Waiting font={28}>-</Waiting>
