@@ -86,6 +86,27 @@ describe("overview login section [f5-2차-4]", () => {
     expect(within(within(failTable).getAllByRole("row")[2]).getAllByRole("cell")[1]).not.toHaveClass("text-bad-ink");
   });
 
+  it("puts the collect strip last, right under the login records [f5-2차-13]", async () => {
+    asTier("admin");
+    serveDashboard();
+    serveLogins();
+    renderApp(PATH);
+    const area = await section();
+    const strip = await screen.findByRole("region", { name: "수집 상태" });
+    const overview = area.parentElement as HTMLElement;
+    expect(strip.parentElement).toBe(overview);
+    expect(overview.lastElementChild).toBe(strip);
+    expect(strip.previousElementSibling).toBe(area);
+  });
+
+  it("keeps the collect strip last for an operator without login records [f5-2차-13]", async () => {
+    asTier("operator");
+    serveDashboard();
+    renderApp(PATH);
+    const strip = await screen.findByRole("region", { name: "수집 상태" });
+    expect((strip.parentElement as HTMLElement).lastElementChild).toBe(strip);
+  });
+
   it("is absent for an operator and never asks for the records", async () => {
     asTier("operator");
     serveDashboard();

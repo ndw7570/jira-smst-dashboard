@@ -33,8 +33,8 @@ export function OverviewPage() {
       ) : null}
       {data === undefined && !dashboard.isError ? <p className="text-sm text-ink-3">불러오는 중</p> : null}
       {data ? <Body data={data} /> : null}
-      <CollectStrip states={states} />
       <LoginSection />
+      <CollectStrip states={states} />
     </section>
   );
 }
