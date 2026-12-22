@@ -360,7 +360,7 @@ export function TvPage() {
       <Stage fill={params.fill}>
         <header style={{ display: "flex", alignItems: "center", gap: 28, height: 64, flex: "none" }}>
           <h1 style={{ fontSize: 40, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
-            Jira · Smartsheet 사용 현황
+            Jira와 Smartsheet 사용 현황
             <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14, whiteSpace: "pre" }}>{compareText(data, params.range)}</small>
           </h1>
           {blocked ? null : (

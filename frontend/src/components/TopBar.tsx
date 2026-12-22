@@ -125,7 +125,7 @@ export function TopBar() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3">
       <span className="hidden text-xs font-extrabold tracking-[.14em] text-ink-3 sm:inline">INTERX</span>
-      <h1 className="text-base font-semibold">Jira · Smartsheet 사용률 현황</h1>
+      <h1 className="text-base font-semibold">Jira와 Smartsheet 사용 현황</h1>
       <div className="ml-auto flex items-center gap-1">
         <Status />
         {mobile ? (

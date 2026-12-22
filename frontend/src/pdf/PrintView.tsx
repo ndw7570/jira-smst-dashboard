@@ -170,7 +170,7 @@ export function PrintView({ data, scope, people, projects, onReady }: PrintViewP
         <header className="flex items-end justify-between">
           <div>
             <div className="text-xs font-extrabold tracking-[.14em] text-ink-3">INTERX</div>
-            <h1 className="text-xl font-semibold">Jira · Smartsheet 사용률 현황</h1>
+            <h1 className="text-xl font-semibold">Jira와 Smartsheet 사용 현황</h1>
           </div>
           <div className="num text-sm text-ink-2">
             {dotted(from)} - {dotted(to)} ({periodDays(from, to)}일)

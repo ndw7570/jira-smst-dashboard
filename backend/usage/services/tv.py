@@ -26,19 +26,28 @@ SEAT_FIELDS = ("seats", "unused", "freed", "reused", "freed_total")
 IDLE_BINS = (("1-30", 30), ("31-60", 60), ("61-90", 90))
 MASK_DOT = "○"
 SHORT_WORD = 3
+MAX_DOTS = 2
+NAME_TAG = re.compile(r"([^/(\[]*)(.*)", re.DOTALL)
 MASK_OTHER = "***"
 NO_NAME = "이름 없음"
 NOTE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def mask(name: str | None) -> str:
-    text = (name or "").strip()
+    whole = (name or "").strip()
+    text, tag = NAME_TAG.match(whole).groups()
+    text = text.strip()
     if not text or not text[0].isalpha():
         return NO_NAME
+    return mask_name(text) + tag
+
+
+def mask_name(text: str) -> str:
     first, last = text[0], text[-1]
     tail = last if len(text) > 2 and last.isalpha() else ""
     if first.upper() == first.lower():
-        return first + MASK_DOT * max(1, len(text) - 2) + tail
+        text = "".join(text.split())
+        return first + MASK_DOT * min(MAX_DOTS, max(1, len(text) - 2)) + tail
     second = text[1] if len(text) > 1 and text[1].isalpha() else ""
     if not second or len(text) <= SHORT_WORD:
         return first.upper() + MASK_OTHER

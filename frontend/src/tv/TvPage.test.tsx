@@ -759,8 +759,8 @@ describe("short previous period [v0.0.41]", () => {
     serveTv(shortPrevTv);
     openTv("/tv?board=2");
     await screen.findByTestId("tv-board");
-    expect(stage()).toHaveTextContent("▲ 8 직전 5일");
-    expect(stage()).toHaveTextContent("▲ 6 직전 기록 없음");
+    expect(stage()).toHaveTextContent("▲ 8 (직전 5일)");
+    expect(stage()).toHaveTextContent("▲ 6 (직전 기록 없음)");
     expect(stage()).not.toHaveTextContent("직전 30일");
   });
 
@@ -776,8 +776,8 @@ describe("short previous period [v0.0.41]", () => {
     serveTv(shortPrevTv);
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
-    expect(all).toHaveTextContent("▲ 8, 직전 5일");
-    expect(all).toHaveTextContent("▲ 6, 직전 기록 없음");
+    expect(all).toHaveTextContent("▲ 8 (직전 5일)");
+    expect(all).toHaveTextContent("▲ 6 (직전 기록 없음)");
   });
 });
 

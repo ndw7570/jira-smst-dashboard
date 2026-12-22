@@ -41,7 +41,7 @@ describe("app shell", () => {
     renderApp("/");
     const bar = await screen.findByRole("banner");
     expect(bar).toHaveTextContent("INTERX");
-    expect(within(bar).getByRole("heading", { name: "Jira · Smartsheet 사용률 현황" })).toBeInTheDocument();
+    expect(within(bar).getByRole("heading", { name: "Jira와 Smartsheet 사용 현황" })).toBeInTheDocument();
     expect(within(bar).getByTestId("status-dot")).toBeInTheDocument();
     await waitFor(() => expect(bar).toHaveTextContent("기준 12-17 09:20"));
     expect(within(bar).getByRole("button", { name: "새로고침" })).toBeInTheDocument();

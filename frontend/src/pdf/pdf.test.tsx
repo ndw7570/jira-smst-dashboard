@@ -249,7 +249,7 @@ describe("pdf menu", () => {
     expect(shot.theme).toBe("light");
     expect(shot.rootTheme).toBe("dark");
     expect(shot.page).toBe(palette.light.page);
-    expect(shot.text).toContain("Jira · Smartsheet 사용률 현황");
+    expect(shot.text).toContain("Jira와 Smartsheet 사용 현황");
     expect(document.querySelector("[data-print-view]")).toBeNull();
   });
 

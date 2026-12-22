@@ -19,7 +19,7 @@ TOP_KEYS = {
     "today", "period", "prev", "tools", "total", "events", "persons", "reclaim_total", "reclaimed_list",
     "seats", "money", "J", "S", "since",
 }
-MASKED = re.compile(r"^([가-힣]○+[가-힣]?|[A-Z]{2}\*\*\*[a-zA-Z]?|[A-Z]\*\*\*|이름 없음)$")
+MASKED = re.compile(r"^([가-힣]○{1,2}[가-힣]?|[A-Z]{2}\*\*\*[a-zA-Z]?|[A-Z]\*\*\*|이름 없음)$")
 PRICES = {"TV_SHOW_MONEY": True, "TV_SEAT_PRICE_JIRA": 15000, "TV_SEAT_PRICE_SMARTSHEET": 20000}
 
 
@@ -67,6 +67,18 @@ class MaskTest(SimpleTestCase):
         self.assertEqual(mask("a@x.test"), "A***")
         self.assertEqual(mask("j.kim"), "J***")
         self.assertEqual(mask("john2"), "JO***")
+
+    def test_mask_keeps_at_most_two_dots(self):
+        self.assertEqual(mask("남궁민수"), "남○○수")
+        self.assertEqual(mask("남궁민수아"), "남○○아")
+
+    def test_mask_hides_only_the_name_before_a_tag(self):
+        self.assertEqual(mask("홍길동/개발팀"), "홍○동/개발팀")
+        self.assertEqual(mask("홍길동(퇴사)"), "홍○동(퇴사)")
+        self.assertEqual(mask("Hong[ext]"), "HO***g[ext]")
+        self.assertEqual(mask("John Smith"), "JO***h")
+        self.assertEqual(mask("/개발팀"), "이름 없음")
+        self.assertEqual(mask("홍 길동"), "홍○동")
 
     def test_mask_uncased_scripts_keep_first_and_last(self):
         self.assertEqual(mask("山田"), "山○")

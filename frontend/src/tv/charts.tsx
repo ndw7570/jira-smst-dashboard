@@ -284,7 +284,7 @@ export function Delta({
         {up ? "▲" : "▼"} {fmt(Math.abs(diff))}
         {unit}
       </span>
-      {suffix ? <span style={{ color: C.ink3 }}> {suffix}</span> : null}
+      {suffix ? <span style={{ color: C.ink3 }}> ({suffix})</span> : null}
     </span>
   );
 }

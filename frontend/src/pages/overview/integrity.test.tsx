@@ -95,7 +95,7 @@ describe("integrity I20 number cards on the big synthetic set", () => {
     renderApp(`/?${PERIOD}`);
     const now = kpis(current);
     const before = kpis(prev);
-    const line = (diff: number, unit: string) => (diff === 0 ? "직전과 같음" : `${deltaText(diff, unit)} 직전 ${DAYS}일`);
+    const line = (diff: number, unit: string) => (diff === 0 ? "직전과 같음" : `${deltaText(diff, unit)} (직전 ${DAYS}일)`);
 
     const accounts = await region("계정 · 두 도구");
     expect(accounts).toHaveTextContent(`${num(now.accounts)}사용 ${num(now.used)} · 미사용 ${num(now.unused)}`);

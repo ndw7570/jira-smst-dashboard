@@ -41,7 +41,7 @@ export interface DeltaSpec {
 
 function shortTag(tool: ToolKey, { covered, days }: DeltaSpec): string {
   const known = covered[tool];
-  return known === null || known >= days ? "" : ` · ${prevTag(known)}`;
+  return known === null || known >= days ? "" : ` (${prevTag(known)})`;
 }
 
 function toolDiff(tools: Tools, tool: ToolKey, { prev, pick }: DeltaSpec): number | null {

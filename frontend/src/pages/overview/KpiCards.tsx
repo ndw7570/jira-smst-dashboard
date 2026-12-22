@@ -56,7 +56,7 @@ export function KpiCards({ data, className }: { data: Dashboard; className: stri
   const now = totalsOf(tools);
   const prev = prevTools === null ? null : totalsOf(prevTools);
   const days = data.period.days;
-  const tag = prevTag(shortestCovered(data.prev.covered) ?? days);
+  const tag = `(${prevTag(shortestCovered(data.prev.covered) ?? days)})`;
   const diff = (pick: (totals: Totals) => number) => (prev === null ? null : pick(now) - pick(prev));
   const spec = (pick: DeltaSpec["pick"], unit: string, toned: boolean): DeltaSpec => ({
     prev: prevTools,

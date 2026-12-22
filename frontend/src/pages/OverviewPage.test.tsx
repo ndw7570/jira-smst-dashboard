@@ -67,10 +67,10 @@ describe("overview #23 number cards", () => {
     );
     expect(await region("계정 · 두 도구")).toHaveTextContent("22사용 14 · 미사용 8");
     const rate = await region("사용률");
-    await waitFor(() => expect(rate).toHaveTextContent("64%▲ 19%p 직전 10일"));
+    await waitFor(() => expect(rate).toHaveTextContent("64%▲ 19%p (직전 10일)"));
     expect(requests).toContainEqual(PREV);
     expect(await region("활동 건수")).toHaveTextContent("100직전과 같음");
-    expect(await region("1인당 활동")).toHaveTextContent("7건▼ 3건 직전 10일");
+    expect(await region("1인당 활동")).toHaveTextContent("7건▼ 3건 (직전 10일)");
   });
 
   it("shows - only on the delta lines when the previous period fails [f5-2차-8]", async () => {
@@ -687,17 +687,17 @@ describe("short previous period [v0.0.41]", () => {
 
   it("tags the delta with the days the previous period actually has", async () => {
     open(shortPrev({ jira: 4, smartsheet: 7 }));
-    await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 직전 4일"));
+    await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 (직전 4일)"));
     expect(screen.queryByText(/비교 11-/)).not.toBeInTheDocument();
     const card = await region("활동 건수");
     await userEvent.hover(within(card).getByRole("group", { name: "활동 건수 도구별" }));
     await waitFor(() =>
-      expect(within(card).getByRole("tooltip")).toHaveTextContent("직전 10일 대비Jira ▲ 10 · 직전 4일Smartsheet 직전과 같음 · 직전 7일"),
+      expect(within(card).getByRole("tooltip")).toHaveTextContent("직전 10일 대비Jira ▲ 10 (직전 4일)Smartsheet 직전과 같음 (직전 7일)"),
     );
   });
 
   it("says 직전 기록 없음 when a tool has no record in the previous period", async () => {
     open(shortPrev({ jira: 10, smartsheet: 0 }));
-    await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 직전 기록 없음"));
+    await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 (직전 기록 없음)"));
   });
 });

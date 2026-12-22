@@ -94,7 +94,7 @@ function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: str
 }
 
 function shortTag(tv: Tv, tool?: TvToolKey): string {
-  return prevDays(tv, tool) < tv.period.days ? `, ${prevSuffix(tv, tool)}` : "";
+  return prevDays(tv, tool) < tv.period.days ? ` (${prevSuffix(tv, tool)})` : "";
 }
 
 function Accounts({ tv }: { tv: Tv }) {
