@@ -32,3 +32,6 @@ v0.0.5 2차 4/4(마지막). 커밋 `f051699`, `c0b04b3`. 계정 상태 저장, �
 
 ## 결과
 백엔드 963 통과, 실패 0(5.3 최신 위에 얹은 뒤 Postgres. 365일 대시보드 2초 시험은 5.4 작업 폴더에서 부하로 한 번 실패했고 여기서는 통과). 규칙 검사 위반 0, `makemigrations --check` 변경 없음. 화면 516 중 514 통과: 실패 1 은 알려진 1101px, 1 은 백엔드 시험과 동시에 돌 때만 실패한 `UnitPanel.test`「opens from a table row with Enter」(따로 두 번 돌려 통과, 부하로 봄).
+
+## 후속 (실제 감사 로그 구조 확인 뒤)
+기획 0c 가 실제 감사 로그 4,463건의 구조만 보고 알려 준 대로 고쳤다. `from` 매개변수는 어떤 형식(+0000, Z, 날짜만)으로도 걸러 주지 않아 빼고, 최신순으로 offset 을 넘기며 받다가 이미 있는 id 나 마지막 `created` 이하가 나오면 멈춘다(첫 실행은 끝까지). 「Project roles changed」 는 accountId 가 없어(objectItem `PROJECT_ROLE`, associatedItems 는 `PROJECT` 뿐, changedValues `Users` 에 이름 글자) 사용자별 변동을 만들지 않고 `jira_audit` 에 보관만 한다(이름 맞추기는 다음 버전 후보). 「User updated」 의 「Active / Inactive」 는 새 줄을 만들지 않고, 같은 사람의 snapshot `inactive` 또는 `reactivated` 줄 중 감사 기록 날(KST)이 그 줄의 「앞 저장일 다음 날 ~ 그날」 안에 들고 방향(Inactive, Active)이 맞는 것에 `changed_at`, `actor_key`, `source = audit` 를 채운다(줄이 없으면 아무것도 안 함, 같은 날 다시 돌아 줄이 새로 써져도 다시 채움). 「User removed from group」(USER accountId 있음)은 권한 변경, 「Project created」 는 그대로. 합성 픽스처를 실제 키 이름과 구조로 바꿨다(값은 합성).

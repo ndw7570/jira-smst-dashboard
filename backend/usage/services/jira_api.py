@@ -75,14 +75,11 @@ class JiraApi:
     def application_roles(self):
         return self.http.get("/rest/api/3/applicationrole", {})
 
-    def audit_records(self, since):
+    def audit_records(self):
         path = "/rest/api/3/auditing/record"
         offset = 0
         while True:
-            params = {"offset": offset, "limit": AUDIT_PAGE_SIZE}
-            if since is not None:
-                params["from"] = since
-            page = self.http.get(path, params)
+            page = self.http.get(path, {"offset": offset, "limit": AUDIT_PAGE_SIZE})
             if "records" not in page:
                 raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
             records = page["records"]

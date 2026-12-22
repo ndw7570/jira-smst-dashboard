@@ -1,15 +1,15 @@
 import logging
 import re
-from datetime import UTC, timedelta
-
 from django.db.models import Max, Q
 
 from usage.models import AccountEvent, JiraAudit, JiraProject
 from usage.services.api_time import kst_day, parse_time
 from usage.services.http import ApiCallError
 
-PERMISSION_SUMMARIES = ("Project roles changed", "User added to group", "User removed from group", "User updated")
+PERMISSION_SUMMARIES = ("User added to group", "User removed from group", "User updated")
 USER_UPDATED = "User updated"
+ACTIVE_FIELD = "active / inactive"
+STATUS_REASON = {"inactive": AccountEvent.Reason.INACTIVE, "active": AccountEvent.Reason.REACTIVATED}
 PROJECT_CREATED = "Project created"
 NAME_EMAIL_FIELDS = {"name", "full name", "fullname", "display name", "displayname", "email", "email address"}
 SECRET_FIELD = re.compile(r"password|token|secret|credential", re.IGNORECASE)
@@ -31,11 +31,16 @@ def cut(text, size):
     return text if len(text) <= size else text[: size - 1] + "…"
 
 
-def since_text():
+def new_records(api):
     last = JiraAudit.objects.aggregate(last=Max("created"))["last"]
-    if last is None:
-        return None
-    return (last + timedelta(seconds=1)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000+0000")
+    found = []
+    for raw in api.audit_records():
+        if last is not None and (
+            parse_time(raw["created"]) <= last or JiraAudit.objects.filter(id=int(raw["id"])).exists()
+        ):
+            break
+        found.append(raw)
+    return found
 
 
 def scrub(changed):
@@ -80,6 +85,19 @@ def name_or_email_only(row):
     return fields <= NAME_EMAIL_FIELDS
 
 
+def status_change(row):
+    for value in row.changed or []:
+        if (value.get("fieldName") or "").strip().lower() == ACTIVE_FIELD:
+            return STATUS_REASON.get((value.get("changedTo") or "").strip().lower())
+    return None
+
+
+def is_status_update(row):
+    return row.summary == USER_UPDATED and any(
+        (value.get("fieldName") or "").strip().lower() == ACTIVE_FIELD for value in row.changed or []
+    )
+
+
 def detail_of(row, others):
     if row.object_type != "USER" and row.object_name:
         return cut(f"{row.summary} {row.object_name}", DETAIL_MAX)
@@ -90,7 +108,7 @@ def detail_of(row, others):
 def record_event(row):
     if row.summary not in PERMISSION_SUMMARIES:
         return
-    if row.summary == USER_UPDATED and name_or_email_only(row):
+    if row.summary == USER_UPDATED and (name_or_email_only(row) or is_status_update(row)):
         return
     user_key, others = target_user(row)
     if user_key is None:
@@ -105,6 +123,23 @@ def record_event(row):
         day=day, tool="jira", user_key=user_key, kind=KIND.CHANGED, prev_day=day, reason=REASON.PERMISSION,
         changed_at=row.created, detail=detail_of(row, others), source=SOURCE.AUDIT, actor_key=row.author_key,
     )
+
+
+def fill_status_times():
+    events = AccountEvent.objects.filter(
+        tool="jira", kind=KIND.CHANGED, reason__in=list(STATUS_REASON.values()), source=SOURCE.SNAPSHOT,
+    )
+    for event in events:
+        candidates = JiraAudit.objects.filter(
+            summary=USER_UPDATED, object_type="USER", object_id=event.user_key,
+        ).order_by("-created")
+        for row in candidates:
+            if status_change(row) == event.reason and event.prev_day < kst_day(row.created) <= event.day:
+                event.changed_at = row.created
+                event.actor_key = row.author_key
+                event.source = SOURCE.AUDIT
+                event.save(update_fields=["changed_at", "actor_key", "source"])
+                break
 
 
 def apply_project_created():
@@ -122,14 +157,14 @@ def apply_project_created():
 
 def collect(api):
     try:
-        raws = list(api.audit_records(since_text()))
+        raws = new_records(api)
     except ApiCallError as error:
         logger.error("Jira 감사 로그를 받지 못했습니다: %s", error)
         return f"{FAILED}: {error}"
-    known = set(JiraAudit.objects.filter(id__in=[int(raw["id"]) for raw in raws]).values_list("id", flat=True))
-    rows = sorted((to_row(raw) for raw in raws if int(raw["id"]) not in known), key=lambda row: (row.created, row.id))
-    JiraAudit.objects.bulk_create(rows)
+    rows = sorted((to_row(raw) for raw in raws), key=lambda row: (row.created, row.id))
+    JiraAudit.objects.bulk_create(rows, ignore_conflicts=True)
     for row in rows:
         record_event(row)
+    fill_status_times()
     apply_project_created()
     return None
