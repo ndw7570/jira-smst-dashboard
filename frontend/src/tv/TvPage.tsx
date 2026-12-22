@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/envelope";
-import { rangeSearch, useTv, type Tv } from "../api/tv";
+import { tierLabels, type Tier } from "../api/accounts";
+import { rangeSearch, useTv, type Tv, type TvLogin } from "../api/tv";
 import { AccountsBoard } from "./boards/AccountsBoard";
 import { AllView } from "./boards/AllView";
 import { EventsBoard } from "./boards/EventsBoard";
@@ -35,6 +36,26 @@ const BoardView = memo(function BoardView({ n, tv }: { n: number; tv: Tv }) {
     </div>
   );
 });
+
+export const FAIL_ALERT = 3;
+
+function LoginLine({ login }: { login: TvLogin | undefined }) {
+  if (login === undefined || login.last === null) return <span data-testid="tv-login" />;
+  const { last, fail_today: fails } = login;
+  const who = [last.name, tierLabels[last.role as Tier] ?? last.role].filter(Boolean).join(" ");
+  return (
+    <span data-testid="tv-login" style={{ display: "flex", gap: 28, color: C.ink2 }}>
+      <span>
+        최근 로그인 <span style={{ fontVariantNumeric: "tabular-nums" }}>{kstTime(last.at, false)}</span> {who}
+      </span>
+      {fails > 0 ? (
+        <span style={{ color: fails >= FAIL_ALERT ? C.badInk : undefined, fontWeight: fails >= FAIL_ALERT ? 700 : undefined }}>
+          오늘 로그인 실패 {fails}건
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 function Clock() {
   const now = useNow(1000);
@@ -376,6 +397,7 @@ export function TvPage() {
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
         {blocked || all ? null : (
           <footer style={{ height: 40, flex: "none", display: "flex", alignItems: "center", gap: 22, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+            <LoginLine login={data?.login} />
             <span style={{ display: "flex", gap: 10 }} aria-hidden="true">
               {order.map((n, i) => (
                 <i key={n} style={{ width: 14, height: 14, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
@@ -387,6 +409,7 @@ export function TvPage() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={rotating || paused ? Math.round(Math.min(1, elapsed / params.intervalMs) * 100) : 0}
+              aria-valuetext={paused ? "멈춤" : undefined}
               data-testid={paused ? "tv-paused" : undefined}
               style={{ flex: 1, height: 6, background: C.line, borderRadius: 3, overflow: "hidden" }}
             >

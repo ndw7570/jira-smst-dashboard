@@ -1171,3 +1171,68 @@ describe("v0.0.5 1차 words [f7-18, f7-25]", () => {
     expect(stage()).toHaveTextContent("BO***b");
   });
 });
+
+describe("v0.0.5 2차 login line [f7-27, f5-2차-6]", () => {
+  const line = () => screen.getByTestId("tv-login");
+
+  it("shows the latest login and today's failures on the rotation footer only", async () => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    expect(line()).toHaveTextContent("최근 로그인 13:05 김○수 관리자");
+    expect(line()).toHaveTextContent("오늘 로그인 실패 2건");
+    expect(screen.getByRole("contentinfo")).toContainElement(line());
+  });
+
+  it("drops the failure words at 0 and paints them red from 3", async () => {
+    serveTv(() => buildTv({ login: { last: { at: Date.UTC(2026, 11, 17, 4, 5), name: "김○수", role: "operator" }, fail_today: 0 } }));
+    openTv();
+    await screen.findByTestId("tv-board");
+    expect(line()).toHaveTextContent("최근 로그인 13:05 김○수 운영자");
+    expect(line()).not.toHaveTextContent("실패");
+    cleanup();
+    serveTv(() => buildTv({ login: { last: { at: Date.UTC(2026, 11, 17, 4, 5), name: "김○수", role: "admin" }, fail_today: 3 } }));
+    openTv();
+    await screen.findByTestId("tv-board");
+    expect(cssColor(within(line()).getByText("오늘 로그인 실패 3건").style.color)).toBe(cssColor(C.badInk));
+  });
+
+  it("leaves the line empty when nobody logged in", async () => {
+    serveTv(() => buildTv({ login: { last: null, fail_today: 4 } }));
+    openTv();
+    await screen.findByTestId("tv-board");
+    expect(line()).toBeEmptyDOMElement();
+  });
+
+  it("is not on the combined view", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    expect(screen.queryByTestId("tv-login")).toBeNull();
+    expect(stage()).not.toHaveTextContent("최근 로그인");
+  });
+
+  it("tells screen readers the frozen progress bar is paused [review M6]", async () => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuetext");
+    fireEvent.click(screen.getByRole("button", { name: "순환 멈춤" }));
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "멈춤");
+    expect(stage()).not.toHaveTextContent("멈춤");
+  });
+});
+
+describe("v0.0.5.2 board names [f7-29]", () => {
+  it.each(["/tv", "/tv?view=all"])("%s never shows the old names", async (path) => {
+    serveTv();
+    openTv(path);
+    await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
+    const rounds = path.includes("all") ? 1 : 6;
+    for (let board = 0; board < rounds; board += 1) {
+      expect(stage()).not.toHaveTextContent(/계정 현황|개인별 현황/);
+      expect(document.querySelector('[aria-label="계정 현황"], [aria-label="개인별 현황"]')).toBeNull();
+      press("ArrowRight");
+    }
+  });
+});
