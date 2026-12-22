@@ -70,7 +70,7 @@ describe("reasonKo", () => {
     expect(reasonKo("inactive")).toBe("비활성");
     expect(reasonKo("unassigned")).toBe("배정 해제");
     expect(reasonKo("declined")).toBe("초대 거절");
-    expect(reasonKo("seat_changed")).toBe("좌석 변경");
+    expect(reasonKo("seat_changed")).toBe("계정 종류 변경");
     expect(reasonKo("other")).toBe("기타");
     expect(reasonKo(null)).toBe("-");
   });

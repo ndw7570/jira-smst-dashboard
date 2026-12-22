@@ -59,7 +59,7 @@ const REASON_KO: Record<ReclaimReason, string> = {
   inactive: "비활성",
   unassigned: "배정 해제",
   declined: "초대 거절",
-  seat_changed: "좌석 변경",
+  seat_changed: "계정 종류 변경",
   other: "기타",
 };
 

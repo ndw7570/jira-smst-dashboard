@@ -441,7 +441,7 @@ describe("overview #6 reclaim detail", () => {
     expect(within(added).getAllByRole("row").map((row) => row.textContent)).toEqual(["이름들어온 날", "사용자 1112-09"]);
     const ss = within(card).getByRole("region", { name: "Smartsheet 회수" });
     const [ssReclaimed, ssAdded] = within(ss).getAllByRole("table");
-    expect(within(ssReclaimed).getAllByRole("row")[1]).toHaveTextContent("사용자 0812-06 11:30좌석 변경12일 전");
+    expect(within(ssReclaimed).getAllByRole("row")[1]).toHaveTextContent("사용자 0812-06 11:30계정 종류 변경12일 전");
     expect(ssAdded).toHaveTextContent("없음");
   });
 
