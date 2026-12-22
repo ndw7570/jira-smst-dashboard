@@ -135,8 +135,8 @@ describe("rotation", () => {
     press(" ");
     await advance(90_000);
     expect(boardNumber()).toBe("1");
-    expect(screen.getByTestId("tv-paused")).toHaveTextContent("멈춤");
-    expect(screen.getByTestId("tv-board-name")).not.toHaveTextContent("멈춤");
+    expect(screen.getByTestId("tv-paused")).toHaveTextContent("");
+    expect(stage().querySelector("footer")).not.toHaveTextContent("멈춤");
     press(" ");
     await advance(30_000);
     expect(boardNumber()).toBe("2");
@@ -797,20 +797,25 @@ function textOf(root: Element) {
 }
 
 describe("v0.0.5 1차 pause button [f7-19]", () => {
-  it("toggles rotation from the header, shows 멈춤 where the progress bar was and keeps refreshing", async () => {
+  it("toggles rotation from the header, freezes the progress bar without a word and keeps refreshing", async () => {
     const requests = serveTv();
     openTv();
     await screen.findByTestId("tv-board");
     const pause = screen.getByRole("button", { name: "순환 멈춤" });
     expect(pause).toHaveTextContent("❚❚");
     expect(screen.getByRole("banner")).toContainElement(pause);
+    await advance(10_000);
+    const before = screen.getByRole("progressbar").getAttribute("aria-valuenow");
+    expect(Number(before)).toBeGreaterThan(0);
     fireEvent.click(pause);
     const play = screen.getByRole("button", { name: "순환 재생" });
     expect(play).toHaveTextContent("▶");
-    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     const paused = screen.getByTestId("tv-paused");
-    expect(paused).toHaveTextContent("멈춤");
-    expect(sizeOf(paused)).toBeGreaterThanOrEqual(28);
+    expect(paused).toBe(screen.getByRole("progressbar"));
+    expect(paused).toHaveTextContent("");
+    expect(stage()).not.toHaveTextContent("멈춤");
+    await advance(5_000);
+    expect(paused.getAttribute("aria-valuenow")).toBe(before);
     await advance(20_000);
     await waitFor(() => expect(requests).toHaveLength(2));
     await advance(70_000);
@@ -1046,6 +1051,15 @@ describe("v0.0.5 1차 space key limits [f7-19]", () => {
 });
 
 describe("v0.0.5 1차 combined layout [f7-23]", () => {
+  it("has no footer line, so the combined grid takes the freed height", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    expect(stage()).not.toHaveTextContent("한 화면 대시보드");
+    expect(stage()).not.toHaveTextContent("20초 갱신");
+    expect(stage().querySelector("footer")).toBeNull();
+  });
+
   it("puts 개인별 4, 변동 5, 회수 3 under 계정 4, 사용량 5, 돈 3 in two equal rows", async () => {
     serveTv();
     openTv("/tv?view=all");

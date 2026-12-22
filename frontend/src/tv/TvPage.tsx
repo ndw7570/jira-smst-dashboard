@@ -374,41 +374,28 @@ export function TvPage() {
           )}
         </header>
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
-        {blocked ? null : (
+        {blocked || all ? null : (
           <footer style={{ height: 40, flex: "none", display: "flex", alignItems: "center", gap: 22, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
-            {all ? (
-              <span>
-                <b style={{ color: C.ink }}>합본</b>  한 화면 대시보드, 20초 갱신
-              </span>
-            ) : (
-              <>
-                <span style={{ display: "flex", gap: 10 }} aria-hidden="true">
-                  {order.map((n, i) => (
-                    <i key={n} style={{ width: 14, height: 14, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
-                  ))}
-                </span>
-                {paused ? (
-                  <span data-testid="tv-paused" style={{ flex: 1, fontSize: 28, fontWeight: 700, color: C.ink }}>
-                    멈춤
-                  </span>
-                ) : (
-                  <span
-                    role="progressbar"
-                    aria-label="다음 보드까지"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={rotating ? Math.round(Math.min(1, elapsed / params.intervalMs) * 100) : 0}
-                    style={{ flex: 1, height: 6, background: C.line, borderRadius: 3, overflow: "hidden" }}
-                  >
-                    <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating ? Math.min(100, (elapsed / params.intervalMs) * 100) : 0}%` }} />
-                  </span>
-                )}
-                <span data-testid="tv-board-name">
-                  <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {boardName(board, data)}
-                  {status}
-                </span>
-              </>
-            )}
+            <span style={{ display: "flex", gap: 10 }} aria-hidden="true">
+              {order.map((n, i) => (
+                <i key={n} style={{ width: 14, height: 14, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
+              ))}
+            </span>
+            <span
+              role="progressbar"
+              aria-label="다음 보드까지"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={rotating || paused ? Math.round(Math.min(1, elapsed / params.intervalMs) * 100) : 0}
+              data-testid={paused ? "tv-paused" : undefined}
+              style={{ flex: 1, height: 6, background: C.line, borderRadius: 3, overflow: "hidden" }}
+            >
+              <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / params.intervalMs) * 100) : 0}%` }} />
+            </span>
+            <span data-testid="tv-board-name">
+              <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {boardName(board, data)}
+              {status}
+            </span>
           </footer>
         )}
         {data ? <StaleBand updatedAt={tv.dataUpdatedAt} hasData={hasData} /> : null}
