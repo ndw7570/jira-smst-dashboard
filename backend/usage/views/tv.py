@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from core.views.response import success_response
 from usage.roles import TvEnabled, TvNetworkOnly
 from usage.serializers.tv import TvResponse
-from usage.services import tv
+from usage.services import logins, tv
 from usage.services.api_time import kst_day
 from usage.services.period import PeriodError, parse_period
 from usage.views.dashboard import InvalidPeriod
@@ -30,4 +30,4 @@ class TvView(APIView):
             period = parse_period(request.query_params, kst_day(now), settings.DASHBOARD_MAX_DAYS)
         except PeriodError as error:
             raise InvalidPeriod(str(error)) from error
-        return success_response(tv.build(now, period))
+        return success_response({**tv.build(now, period), "login": logins.tv_line(now)})

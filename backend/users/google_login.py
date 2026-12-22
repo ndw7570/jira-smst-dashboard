@@ -71,6 +71,11 @@ def _conflict(pks) -> GoogleLoginError:
     return GoogleLoginError(ACCOUNT_CONFLICT)
 
 
+def single_by_email(email: str):
+    matches = list(User.objects.filter(email__iexact=email)[:2])
+    return matches[0] if len(matches) == 1 else None
+
+
 def _single(matches):
     if len(matches) > 1:
         raise _conflict(u.pk for u in matches)

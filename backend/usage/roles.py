@@ -4,10 +4,9 @@ from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import BasePermission
-from rest_framework.settings import api_settings
-from rest_framework.throttling import BaseThrottle
 
 from core import errors
+from core.net import client_ip
 from users import tier
 
 
@@ -19,6 +18,16 @@ class IsOperatorOrAbove(BasePermission):
         if user is None or not user.is_authenticated:
             return False
         return tier.at_least(user, tier.Tier.OPERATOR)
+
+
+class IsAdminOrAbove(BasePermission):
+    message = "관리자 이상만 볼 수 있습니다."
+
+    def has_permission(self, request, view) -> bool:
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return False
+        return tier.at_least(user, tier.Tier.ADMIN)
 
 
 class IsSystemAdmin(BasePermission):
@@ -45,12 +54,6 @@ class TvForbidden(APIException):
     status_code = TV_FORBIDDEN.status
     error_code = TV_FORBIDDEN.name
     default_detail = TV_FORBIDDEN.message
-
-
-def client_ip(request) -> str:
-    if api_settings.NUM_PROXIES:
-        return BaseThrottle().get_ident(request)
-    return request.META.get("REMOTE_ADDR", "")
 
 
 def inside(ip_text: str, networks) -> bool:

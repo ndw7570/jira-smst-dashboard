@@ -22,6 +22,19 @@ def positive_int_env(name, default):
     return value
 
 
+def non_negative_int_env(name, default):
+    text = env.str(name, default="").strip()
+    if not text:
+        return default
+    try:
+        value = int(text)
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} 은 0 이상의 정수") from None
+    if value < 0:
+        raise ImproperlyConfigured(f"{name} 은 0 이상의 정수")
+    return value
+
+
 def optional_positive_int_env(name):
     text = env.str(name, default="").strip()
     return positive_int_env(name, None) if text else None
@@ -92,6 +105,7 @@ TV_ALLOWED_NETS = networks_env("TV_ALLOWED_NETS", "10.0.0.0/8,172.16.0.0/12,192.
 TV_SHOW_MONEY = env.bool("TV_SHOW_MONEY", default=False)
 TV_SEAT_PRICE_JIRA = optional_positive_int_env("TV_SEAT_PRICE_JIRA")
 TV_SEAT_PRICE_SMARTSHEET = optional_positive_int_env("TV_SEAT_PRICE_SMARTSHEET")
+LOGIN_LOG_KEEP_DAYS = non_negative_int_env("LOGIN_LOG_KEEP_DAYS", 365)
 SYSTEM_ADMIN_WRITABLE_PATHS = ["/api/usage/collect/full/"]
 
 NO_PAGE_MAX_ROWS = env.int("NO_PAGE_MAX_ROWS", default=1000)

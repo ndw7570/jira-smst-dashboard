@@ -17,7 +17,7 @@ TV = "/api/usage/tv/"
 DASHBOARD = "/api/usage/dashboard/"
 TOP_KEYS = {
     "today", "period", "prev", "tools", "total", "events", "persons", "reclaim_total", "reclaimed_list",
-    "seats", "money", "J", "S", "since",
+    "seats", "money", "J", "S", "since", "login",
 }
 MASKED = re.compile(r"^([가-힣]○{1,2}[가-힣]?|[A-Z]{2}\*\*\*[a-zA-Z]?|[A-Z]\*\*\*|이름 없음)$")
 PRICES = {"TV_SHOW_MONEY": True, "TV_SEAT_PRICE_JIRA": 15000, "TV_SEAT_PRICE_SMARTSHEET": 20000}

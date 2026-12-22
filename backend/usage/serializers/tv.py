@@ -55,6 +55,14 @@ TvResponse = inline_serializer("UsageTv", {
     "reclaimed_list": serializers.JSONField(),
     "seats": serializers.JSONField(),
     "money": serializers.JSONField(allow_null=True),
+    "login": inline_serializer("UsageTvLogin", {
+        "last": inline_serializer("UsageTvLoginLast", {
+            "at": serializers.IntegerField(help_text="epoch ms"),
+            "name": serializers.CharField(allow_null=True, help_text="가린 이름"),
+            "role": serializers.CharField(help_text="로그인 때 권한 등급"),
+        }, allow_null=True),
+        "fail_today": serializers.IntegerField(help_text="오늘(KST) 로그인 실패 건수"),
+    }),
     "J": inline_serializer("UsageTvJira", dict(TOOL_FIELDS)),
     "S": inline_serializer("UsageTvSmartsheet", dict(TOOL_FIELDS)),
     "since": inline_serializer("UsageTvSince", {

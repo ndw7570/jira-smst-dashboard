@@ -13,6 +13,7 @@ from users.views import (
     LogoutView,
     ThrottledTokenObtainPairView,
 )
+from usage.views.logins import LoginListView, LoginSummaryView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -24,6 +25,8 @@ urlpatterns = [
     path("users/auth/verify/", EnvelopedTokenVerifyView.as_view(), name="token_verify"),
 
     path("api/usage/", include("usage.urls")),
+    path("api/auth/logins/", LoginListView.as_view(), name="auth-logins"),
+    path("api/auth/logins/summary/", LoginSummaryView.as_view(), name="auth-logins-summary"),
 
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
