@@ -7,6 +7,7 @@ import { useModalFocus } from "../components/ui/useModalFocus";
 import { cx } from "../lib/cx";
 import { LoginContent } from "../logins/LoginContent";
 import { DayContent } from "./DayContent";
+import { JiraRiskContent } from "./JiraRiskContent";
 import { RiskContent } from "./RiskContent";
 import { UnitContent } from "./UnitPanel";
 import type { PanelTarget } from "./unitPanelContext";
@@ -33,6 +34,7 @@ function Content({ target, ...rest }: ContentProps<PanelTarget>) {
   if (target.kind === "day") return <DayContent target={target} {...rest} />;
   if (target.kind === "collect") return <CollectContent target={target} {...rest} />;
   if (target.kind === "login") return <LoginContent target={target} {...rest} />;
+  if (target.kind === "jira-risk") return <JiraRiskContent target={target} {...rest} />;
   return <RiskContent target={target} {...rest} />;
 }
 

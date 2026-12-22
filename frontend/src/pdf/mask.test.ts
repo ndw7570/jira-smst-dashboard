@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { maskName } from "./mask";
+import { buildDashboard, jiraRisk, jiraTool, smartsheetTool } from "../test/fixtures/dashboard";
+import { maskDashboard, maskName } from "./mask";
 
 describe("report name mask, same cases as the server tv mask [f5-2차-9 f4-32]", () => {
   it.each([
@@ -60,5 +61,27 @@ describe("report name mask, same cases as the server tv mask [f5-2차-9 f4-32]",
     ["ㄱ나", "ㄱ○"],
   ])("keeps first and last for uncased scripts: %j", (name, masked) => {
     expect(maskName(name)).toBe(masked);
+  });
+});
+
+describe("report mask of owners and Jira risk [f5-2차-9]", () => {
+  it("masks tree and quiet owners, drops their email, and masks the Jira risk assignee", () => {
+    const period = { from: "2026-12-01", to: "2026-12-10" };
+    const data = buildDashboard(period, {
+      tools: {
+        jira: jiraTool(period, {
+          quiet: [{ id: "j:3", name: "다", last_day: null, workspace: null, owner: { name: "이서연", email: "s@x.test" } }],
+        }),
+        smartsheet: smartsheetTool(period),
+      },
+      risk_jira: [jiraRisk(1, { assignee: "김민준" }), jiraRisk(2, { assignee: "" })],
+    });
+    const masked = maskDashboard(data);
+    expect(masked.tools.jira?.tree[0].owner).toEqual({ name: "사○○", email: "" });
+    expect(masked.tools.jira?.tree[0].children[0].owner).toBeUndefined();
+    expect(masked.tools.jira?.quiet[0].owner).toEqual({ name: "이○연", email: "" });
+    expect(masked.tools.smartsheet?.tree[0].children[0].owner).toEqual({ name: "사○○", email: "" });
+    expect(masked.risk_jira?.map((row) => row.assignee)).toEqual(["김○준", ""]);
+    expect(maskDashboard(buildDashboard(period, { risk_jira: null })).risk_jira).toBeNull();
   });
 });

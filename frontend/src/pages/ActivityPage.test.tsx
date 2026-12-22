@@ -2,7 +2,8 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Dashboard, Risk } from "../api/dashboard";
 import { CHART_COLORS, echarts } from "../charts/echarts";
-import { buildDashboard, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
+import userEvent from "@testing-library/user-event";
+import { buildDashboard, jiraRisk, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
 import { dailyOption, monthDay } from "./activity/barOptions";
 
@@ -141,13 +142,13 @@ describe("activity page #13 quiet units", () => {
 });
 
 describe("activity page #14 risk table", () => {
-  it("sits in the right Smartsheet column with the left Jira column empty [f5 v0.0.5-1차-5]", async () => {
+  it("sits in the right Smartsheet column with the Jira risk table on the left [f5 v0.0.5-1차-5 f5-2차-3]", async () => {
     open();
     const card = await region("Smartsheet 리스크 표시 작업");
     const cells = [...(card.parentElement as HTMLElement).children];
     expect(cells).toHaveLength(2);
     expect(cells[1]).toBe(card);
-    expect(cells[0]).toBeEmptyDOMElement();
+    expect(cells[0]).toBe(await region("Jira 리스크 티켓"));
   });
 
   it("shows 작업 · 시트 · R/O with the description in the tooltip", async () => {
@@ -185,6 +186,67 @@ describe("activity page #14 risk table", () => {
   it("says 해당 없음 for an empty list", async () => {
     open((period) => buildDashboard(period, { risk: [] }));
     expect(await region("Smartsheet 리스크 표시 작업")).toHaveTextContent("해당 없음");
+  });
+});
+
+describe("activity page Jira risk table [f5-2차-3]", () => {
+  it("heads with the count and 기한 지난 미완료 n (MM-DD 기준)", async () => {
+    open();
+    const card = await region("Jira 리스크 티켓");
+    expect(within(card).getByTestId("jira-risk-count")).toHaveTextContent("1");
+    expect(card).toHaveTextContent("기한 지난 미완료 803 (12-10 기준)");
+    expect(within(card).getAllByRole("columnheader").map((cell) => cell.textContent).filter(Boolean)).toEqual([
+      "프로젝트",
+      "티켓",
+      "담당자",
+      "기한",
+      "지난 일수",
+      "우선순위",
+    ]);
+    const link = within(card).getByRole("link", { name: "ABC-1" });
+    expect(link).toHaveAttribute("href", "https://example-jira.test/browse/ABC-1");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noreferrer");
+    expect(within(card).getByText("5일")).toHaveClass("text-bad-ink");
+  });
+
+  it("shows 6 rows, 전체 보기 (n), a flag mark and 「-」 for no due date", async () => {
+    open((period) =>
+      buildDashboard(period, {
+        risk_jira: [
+          ...Array.from({ length: 6 }, (_, index) => jiraRisk(index + 1)),
+          jiraRisk(7, { due: null, overdue_days: null, flagged: true, priority: null }),
+        ],
+      }),
+    );
+    const card = await region("Jira 리스크 티켓");
+    expect(within(card).getAllByRole("row")).toHaveLength(7);
+    await userEvent.click(within(card).getByRole("button", { name: "전체 보기 (7)" }));
+    const last = within(card).getAllByRole("row")[7];
+    expect(within(last).getByLabelText("깃발")).toHaveTextContent("🚩");
+    expect(last).toHaveTextContent("ABC-7");
+    expect(within(last).getAllByText("-")).toHaveLength(3);
+  });
+
+  it("opens the side panel from a row and not from the ticket link", async () => {
+    open();
+    const card = await region("Jira 리스크 티켓");
+    await userEvent.click(within(card).getByRole("link", { name: "ABC-1" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(within(card).getByText("스페이스 가"));
+    const panel = await screen.findByRole("dialog");
+    expect(panel).toHaveAccessibleName("합성 리스크 1");
+    expect(panel).toHaveTextContent("Jira 리스크, 스페이스 가");
+    for (const text of ["담당자사용자 02", "기한2026-12-05 (5일 지남)", "상태진행 중", "최근 활동2026-12-09", "우선순위High"]) {
+      expect(panel).toHaveTextContent(text);
+    }
+  });
+
+  it("shows 「-」 counts when Jira failed and 해당 없음 for an empty list", async () => {
+    open((period) => buildDashboard(period, { risk_jira: [], risk_jira_total: null }));
+    const card = await region("Jira 리스크 티켓");
+    expect(card).toHaveTextContent("해당 없음");
+    expect(card).not.toHaveTextContent("기한 지난 미완료");
   });
 });
 

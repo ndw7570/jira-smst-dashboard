@@ -2,6 +2,7 @@ import { useDashboard, type Dashboard } from "../api/dashboard";
 import { ErrorBox } from "../components/ErrorBox";
 import { usePeriod } from "../period/usePeriod";
 import { DailyBars } from "./activity/DailyBars";
+import { JiraRiskTable } from "./activity/JiraRiskTable";
 import { QuietList } from "./activity/QuietList";
 import { RiskTable } from "./activity/RiskTable";
 import { TopBars } from "./activity/TopBars";
@@ -32,7 +33,12 @@ function Body({ data }: { data: Dashboard }) {
         ))}
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="hidden lg:block" />
+        <JiraRiskTable
+          risk={data.risk_jira}
+          total={data.risk_jira_total}
+          toolMissing={data.tools.jira === null}
+          error={data.J.error}
+        />
         <RiskTable risk={data.risk} toolMissing={data.tools.smartsheet === null} error={data.S.error} today={data.today} />
       </div>
     </>

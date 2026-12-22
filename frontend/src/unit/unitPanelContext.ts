@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Risk } from "../api/dashboard";
+import type { JiraRisk, Risk } from "../api/dashboard";
 import type { DayTool } from "../api/day";
 import type { LoginResult } from "../api/logins";
 
@@ -26,6 +26,12 @@ export interface RiskTarget {
   today: string;
 }
 
+export interface JiraRiskTarget {
+  kind: "jira-risk";
+  rows: JiraRisk[];
+  index: number;
+}
+
 export interface CollectTarget {
   kind: "collect";
 }
@@ -36,7 +42,7 @@ export interface LoginTarget {
   loginId: string;
 }
 
-export type PanelTarget = UnitPanelTarget | DayTarget | RiskTarget | CollectTarget | LoginTarget;
+export type PanelTarget = UnitPanelTarget | DayTarget | RiskTarget | JiraRiskTarget | CollectTarget | LoginTarget;
 
 export type OpenPanel = (target: PanelTarget, opener: HTMLElement) => void;
 

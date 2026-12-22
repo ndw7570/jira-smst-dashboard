@@ -1,4 +1,4 @@
-import type { Dashboard, Tool } from "../api/dashboard";
+import type { Dashboard, Tool, TreeNode, UnitOwner } from "../api/dashboard";
 
 const MASK_DOT = "○";
 const MASK_OTHER = "***";
@@ -34,11 +34,18 @@ export function maskName(name: string | null | undefined): string {
 
 const maskPerson = <T extends { name: string; email: string }>(item: T): T => ({ ...item, name: maskName(item.name), email: "" });
 
+const maskOwner = <T extends { owner?: UnitOwner | null }>(item: T): T =>
+  item.owner ? { ...item, owner: { name: maskName(item.owner.name), email: "" } } : item;
+
+const maskNode = (node: TreeNode): TreeNode => maskOwner({ ...node, children: node.children.map(maskNode) });
+
 function maskTool(tool: Tool | null): Tool | null {
   if (tool === null) return null;
   const { reclaim } = tool;
   return {
     ...tool,
+    tree: tool.tree.map(maskNode),
+    quiet: tool.quiet.map(maskOwner),
     reclaim: { ...reclaim, reclaimed_list: reclaim.reclaimed_list.map(maskPerson), new_list: reclaim.new_list.map(maskPerson) },
   };
 }
@@ -49,5 +56,9 @@ export function maskDashboard(data: Dashboard): Dashboard {
     persons: data.persons.map(maskPerson),
     tools: { jira: maskTool(data.tools.jira), smartsheet: maskTool(data.tools.smartsheet) },
     risk: data.risk === null ? null : data.risk.map((row) => ({ ...row, as: row.as ? maskName(row.as) : "" })),
+    risk_jira:
+      data.risk_jira === null
+        ? null
+        : data.risk_jira.map((row) => ({ ...row, assignee: row.assignee ? maskName(row.assignee) : "" })),
   };
 }

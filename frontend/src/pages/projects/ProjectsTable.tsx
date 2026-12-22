@@ -15,12 +15,33 @@ const NAME_LABEL: Record<ProjectTool, string> = { j: "스페이스", s: "시트"
 
 const LABEL: Record<Exclude<ProjectColumn, "name">, string> = {
   ws: "워크스페이스",
+  owner: "오너",
   people: "참여자",
   items: "활동 건수",
+  progress: "진행율",
   last: "최근 활동",
 };
 
-const RIGHT: ProjectColumn[] = ["people", "items"];
+const RIGHT: ProjectColumn[] = ["people", "items", "progress"];
+
+function Progress({ percent }: { percent: number | null }) {
+  if (percent === null) return <span className="text-ink-3">-</span>;
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      <span className="num">{percent}%</span>
+      <span
+        role="meter"
+        aria-label={`진행율 ${percent}%`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        className="h-1.5 w-12 overflow-hidden rounded-full bg-surface-2"
+      >
+        <span className="block h-full bg-jira" style={{ width: `${percent}%` }} />
+      </span>
+    </span>
+  );
+}
 
 interface ProjectsTableProps {
   tool: ProjectTool;
@@ -41,8 +62,14 @@ function Cells({ tool, row }: { tool: ProjectTool; row: ProjectRow }) {
           {row.workspace ?? "-"}
         </TableCell>
       ) : null}
+      <TableCell className={cx("max-w-40 truncate", row.owner === null && "text-ink-3")} title={row.owner ?? undefined}>
+        {row.owner ?? "-"}
+      </TableCell>
       <TableCell className="num text-right">{fmtNum(row.people)}명</TableCell>
       <TableCell className="num text-right">{fmtNum(row.items)}</TableCell>
+      <TableCell className="text-right">
+        <Progress percent={row.progress} />
+      </TableCell>
       <TableCell className={cx(row.quiet && "text-ink-3")}>{lastText(row)}</TableCell>
     </>
   );

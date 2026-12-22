@@ -1,10 +1,10 @@
-import type { Tool } from "../api/dashboard";
+import type { Tool, UnitInfo } from "../api/dashboard";
 import { agoText } from "../format";
 import { periodDays } from "../period/period";
 
 export type ProjectTool = "j" | "s";
 export type ProjectFilter = "all" | "active" | "quiet";
-export type ProjectColumn = "name" | "ws" | "people" | "items" | "last";
+export type ProjectColumn = "name" | "ws" | "owner" | "people" | "items" | "progress" | "last";
 export type ProjectSortDirection = "asc" | "desc";
 
 export interface ProjectSort {
@@ -16,6 +16,8 @@ export interface ProjectRow {
   id: string;
   name: string;
   workspace: string | null;
+  owner: string | null;
+  progress: number | null;
   people: number;
   items: number;
   lastDays: number | null;
@@ -23,8 +25,8 @@ export interface ProjectRow {
 }
 
 const TOOL_COLUMNS: Record<ProjectTool, ProjectColumn[]> = {
-  j: ["name", "people", "items", "last"],
-  s: ["name", "ws", "people", "items", "last"],
+  j: ["name", "owner", "people", "items", "progress", "last"],
+  s: ["name", "ws", "owner", "people", "items", "progress", "last"],
 };
 
 export function projectColumns(tool: ProjectTool): ProjectColumn[] {
@@ -56,6 +58,11 @@ export function nextProjectSort(current: ProjectSort | null, column: ProjectColu
   return current.direction === "asc" ? { column, direction: "desc" } : null;
 }
 
+function infoCells(kind: ProjectTool, info: Partial<UnitInfo>) {
+  const progress = kind === "j" && info.progress ? Math.round((info.progress.done / info.progress.total) * 100) : null;
+  return { owner: info.owner?.name ?? null, progress };
+}
+
 export function projectRows(tool: Tool, kind: ProjectTool, end: string): ProjectRow[] {
   const active =
     kind === "j"
@@ -66,6 +73,7 @@ export function projectRows(tool: Tool, kind: ProjectTool, end: string): Project
       id: node.id,
       name: node.name,
       workspace,
+      ...infoCells(kind, node),
       people: node.people,
       items: node.value,
       lastDays: node.last_days,
@@ -75,6 +83,7 @@ export function projectRows(tool: Tool, kind: ProjectTool, end: string): Project
       id: unit.id,
       name: unit.name,
       workspace: unit.workspace,
+      ...infoCells(kind, unit),
       people: 0,
       items: 0,
       lastDays: unit.last_day === null ? null : periodDays(unit.last_day, end) - 1,
@@ -109,6 +118,10 @@ function valueOf(row: ProjectRow, column: ProjectColumn): number | string | null
       return row.name;
     case "ws":
       return row.workspace;
+    case "owner":
+      return row.owner;
+    case "progress":
+      return row.progress;
     case "people":
       return row.people;
     case "items":

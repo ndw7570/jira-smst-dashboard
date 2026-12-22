@@ -174,7 +174,11 @@ function activitySummary(data: Dashboard): string[] {
   const tools = toolsOf(data);
   const items = tools.map(({ key, tool }) => `${TOOL_NAME[key]} ${ITEM_WORD[key]} ${fmtNum(tool.items)}건`);
   const quiet = tools.map(({ key, tool }) => `${TOOL_NAME[key]} ${UNIT_WORD[key]} ${fmtNum(tool.quiet.length)}개`);
-  const risk = data.risk === null ? "" : `이고 Smartsheet 리스크 표시 작업은 ${fmtNum(data.risk.length)}건`;
+  const risks = [
+    data.risk_jira === null ? null : `Jira 리스크 티켓은 ${fmtNum(data.risk_jira.length)}건`,
+    data.risk === null ? null : `Smartsheet 리스크 표시 작업은 ${fmtNum(data.risk.length)}건`,
+  ].filter((part) => part !== null);
+  const risk = risks.length ? `이고 ${risks.join(", ")}` : "";
   return [`${items.join(", ")}이 활동했습니다.`, `활동 없는 단위는 ${quiet.join(", ")}${risk}입니다.`];
 }
 
@@ -229,6 +233,21 @@ function Activity({ data }: { data: Dashboard }) {
       {TOOL_KEYS.map((key) => (
         <ToolActivity key={key} data={data} tool={data.tools[key]} kind={key} />
       ))}
+      {data.risk_jira === null ? null : (
+        <ListTable
+          label="Jira 리스크 티켓"
+          heads={["티켓", "프로젝트", "담당", "기한", "지난 일수", "우선순위"]}
+          right={[4]}
+          rows={data.risk_jira.map((row) => [
+            `${row.key} ${row.summary}`,
+            row.project,
+            row.assignee || "-",
+            row.due ?? "-",
+            row.overdue_days === null ? "-" : `${fmtNum(row.overdue_days)}일`,
+            row.priority ?? "-",
+          ])}
+        />
+      )}
       {data.risk === null ? null : (
         <ListTable
           label="Smartsheet 리스크 표시 작업"

@@ -1,5 +1,5 @@
 import { http } from "msw";
-import type { Dashboard, Person, Tool, ToolStatus } from "../../api/dashboard";
+import type { Dashboard, JiraRisk, Person, Tool, ToolStatus } from "../../api/dashboard";
 import { periodDays, presetRange, todayKst } from "../../period/period";
 import { ok, server } from "../server";
 
@@ -43,6 +43,10 @@ export function jiraTool(period: Period, overrides: Partial<Tool> = {}): Tool {
         value: 25,
         people: 4,
         last_days: 0,
+        owner: { name: "사용자 01", email: "user01@example.test" },
+        progress: { done: 25, total: 40 },
+        created: { day: "2026-03-14", estimated: true },
+        first_activity: { day: "2026-11-18", before_history: true },
         children: [
           { id: "j:1:done", name: "완료", value: 15, people: 3, last_days: null, children: [] },
           { id: "j:1:indeterminate", name: "진행 중", value: 10, people: 2, last_days: null, children: [] },
@@ -54,6 +58,10 @@ export function jiraTool(period: Period, overrides: Partial<Tool> = {}): Tool {
         value: 15,
         people: 2,
         last_days: 9,
+        owner: { name: "사용자 02", email: "user02@example.test" },
+        progress: { done: 3, total: 12 },
+        created: null,
+        first_activity: null,
         children: [{ id: "j:2:new", name: "할 일", value: 15, people: 2, last_days: null, children: [] }],
       },
     ],
@@ -117,6 +125,10 @@ export function smartsheetTool(period: Period, overrides: Partial<Tool> = {}): T
             value: 60,
             people: 5,
             last_days: 1,
+            owner: { name: "사용자 04", email: "user04@example.test" },
+            progress: null,
+            created: { day: "2026-05-01", estimated: false },
+            first_activity: null,
             children: [{ id: "s:1:done", name: "완료", value: 60, people: 5, last_days: null, children: [] }],
           },
         ],
@@ -165,6 +177,23 @@ const persons: Person[] = [
   },
 ];
 
+export function jiraRisk(index: number, overrides: Partial<JiraRisk> = {}): JiraRisk {
+  return {
+    key: `ABC-${index}`,
+    project: "스페이스 가",
+    summary: `합성 리스크 ${index}`,
+    assignee: "사용자 02",
+    due: "2026-12-05",
+    overdue_days: 5,
+    priority: "High",
+    flagged: false,
+    status: "진행 중",
+    updated: "2026-12-09",
+    url: `https://example-jira.test/browse/ABC-${index}`,
+    ...overrides,
+  };
+}
+
 const healthy: ToolStatus = { at: Date.UTC(2026, 11, 17, 0, 20), error: null, stale: null, last_run: null, fill_error: null };
 
 export function buildDashboard(period: Period, overrides: Partial<Dashboard> = {}): Dashboard {
@@ -178,6 +207,8 @@ export function buildDashboard(period: Period, overrides: Partial<Dashboard> = {
     reclaim_total: { target: 5, reclaimed: 2, new: 2, remaining: 8 },
     persons,
     risk: [{ t: "일정", sh: "시트 가", as: "사용자 02", ro: "R", desc: "합성 설명", st: "진행 중", m: "2026-12-16" }],
+    risk_jira: [jiraRisk(1)],
+    risk_jira_total: { overdue_open: 803, open_total: 1200, day: period.to },
     J: healthy,
     S: healthy,
     site: { jira: "example-jira", smartsheet: "예시 플랜" },

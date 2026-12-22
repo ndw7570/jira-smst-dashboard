@@ -85,6 +85,16 @@ describe("criteria page #15", () => {
     );
   });
 
+  it("defines Jira 리스크 and 기한 지난 미완료 in two lines [f5-2차-3]", async () => {
+    renderApp("/criteria");
+    await screen.findByRole("heading", { name: "판단 기준" });
+    const risk = screen.getByRole("region", { name: "Jira 리스크" });
+    expect(within(risk).getAllByRole("term").map((term) => term.textContent)).toEqual(["Jira 리스크", "기한 지난 미완료"]);
+    const [line, overdue] = within(risk).getAllByRole("definition");
+    expect(line).toHaveTextContent("미완료이고 기한이 지났고 우선순위가 Highest 또는 High 인 티켓, 또는 깃발 표시 티켓");
+    expect(overdue).toHaveTextContent("미완료이고 기한이 지난 티켓 전부(우선순위 무관)");
+  });
+
   it("opens a detail when its line is pressed", async () => {
     renderApp("/criteria");
     await screen.findByRole("heading", { name: "판단 기준" });

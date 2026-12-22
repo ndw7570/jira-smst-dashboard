@@ -58,16 +58,16 @@ describe("projects tab #22", () => {
 
   it("Jira by default: tree spaces plus quiet spaces, 활동 건수 desc, quiet with 0 and 기록 없음 [A4-14 A5-22]", async () => {
     open();
-    expect(await headers()).toEqual(["스페이스", "참여자", "활동 건수", "최근 활동"]);
+    expect(await headers()).toEqual(["스페이스", "오너", "참여자", "활동 건수", "진행율", "최근 활동"]);
     expect(within(toolGroup()).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Jira",
       "Smartsheet",
     ]);
     expect(within(toolGroup()).getByRole("button", { name: "Jira" })).toHaveAttribute("aria-pressed", "true");
     expect(await rowTexts()).toEqual([
-      ["스페이스 가", "4명", "25", "오늘"],
-      ["스페이스 나", "2명", "15", "9일 전"],
-      ["스페이스 다", "0명", "0", "기록 없음"],
+      ["스페이스 가", "사용자 01", "4명", "25", "63%", "오늘"],
+      ["스페이스 나", "사용자 02", "2명", "15", "25%", "9일 전"],
+      ["스페이스 다", "-", "0명", "0", "-", "기록 없음"],
     ]);
     const filters = screen.getByRole("group", { name: "활동 필터" });
     expect(within(filters).getAllByRole("button").map((button) => button.textContent)).toEqual([
@@ -93,10 +93,24 @@ describe("projects tab #22", () => {
     expect(search).toContain("tool=s");
     expect(search).toContain("f=active");
     expect(screen.getByRole("searchbox", { name: "이름 검색" })).toHaveValue("시트");
-    expect(await headers()).toEqual(["시트", "워크스페이스", "참여자", "활동 건수", "최근 활동"]);
-    expect(await rowTexts()).toEqual([["시트 가", "워크스페이스 가", "5명", "60", "1일 전"]]);
+    expect(await headers()).toEqual(["시트", "워크스페이스", "오너", "참여자", "활동 건수", "진행율", "최근 활동"]);
+    expect(await rowTexts()).toEqual([["시트 가", "워크스페이스 가", "사용자 04", "5명", "60", "-", "1일 전"]]);
     await userEvent.click(screen.getByRole("button", { name: "전체 2" }));
-    expect((await rowTexts())[1]).toEqual(["시트 나", "워크스페이스 나", "0명", "0", "14일 전"]);
+    expect((await rowTexts())[1]).toEqual(["시트 나", "워크스페이스 나", "-", "0명", "0", "-", "14일 전"]);
+  });
+
+  it("shows the owner and a progress bar 48px wide, sorting by progress with 「-」 last [f5-2차-2]", async () => {
+    const router = open();
+    const [first] = await bodyRows();
+    const bar = within(first).getByRole("meter", { name: "진행율 63%" });
+    expect(bar).toHaveAttribute("aria-valuenow", "63");
+    expect(bar).toHaveClass("w-12");
+    const header = () => screen.getByRole("columnheader", { name: /진행율/ });
+    await userEvent.click(within(header()).getByRole("button"));
+    expect(router.state.location.search).toContain("sort=progress%3Aasc");
+    expect(await firstCells()).toEqual(["스페이스 나", "스페이스 가", "스페이스 다"]);
+    await userEvent.click(within(header()).getByRole("button"));
+    expect(await firstCells()).toEqual(["스페이스 가", "스페이스 나", "스페이스 다"]);
   });
 
   it("searches by name and writes q", async () => {

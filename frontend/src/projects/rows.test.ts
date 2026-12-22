@@ -8,6 +8,7 @@ import {
   parseProjectFilter,
   parseProjectSort,
   parseProjectTool,
+  projectColumns,
   projectCounts,
   projectRows,
   sortProjects,
@@ -46,10 +47,10 @@ describe("project rows", () => {
   it("Jira: first tree level plus quiet spaces with 0 and the days since last_day", () => {
     const rows = projectRows(jira, "j", period.to);
     expect(rows).toEqual([
-      { id: "j:1", name: "가", workspace: null, people: 4, items: 25, lastDays: 0, quiet: false },
-      { id: "j:2", name: "나", workspace: null, people: 2, items: 15, lastDays: 9, quiet: false },
-      { id: "j:3", name: "다", workspace: null, people: 0, items: 0, lastDays: null, quiet: true },
-      { id: "j:4", name: "라", workspace: null, people: 0, items: 0, lastDays: 10, quiet: true },
+      { id: "j:1", name: "가", workspace: null, owner: null, progress: null, people: 4, items: 25, lastDays: 0, quiet: false },
+      { id: "j:2", name: "나", workspace: null, owner: null, progress: null, people: 2, items: 15, lastDays: 9, quiet: false },
+      { id: "j:3", name: "다", workspace: null, owner: null, progress: null, people: 0, items: 0, lastDays: null, quiet: true },
+      { id: "j:4", name: "라", workspace: null, owner: null, progress: null, people: 0, items: 0, lastDays: 10, quiet: true },
     ]);
   });
 
@@ -99,6 +100,24 @@ describe("project rows", () => {
     const desc = nextProjectSort(asc, "people");
     expect(desc).toEqual({ column: "people", direction: "desc" });
     expect(nextProjectSort(desc, "people")).toBeNull();
+  });
+
+  it("takes the owner name and progress percent, Smartsheet never has progress [f5-2차-2]", () => {
+    const withInfo = jiraTool(period, {
+      tree: [{ ...node("j:1", "가", 25, 4, 0), owner: { name: "오너", email: "o@x.test" }, progress: { done: 1, total: 3 } }],
+      quiet: [{ id: "j:3", name: "다", last_day: null, workspace: null, owner: null, progress: { done: 0, total: 5 } }],
+    });
+    const rows = projectRows(withInfo, "j", period.to);
+    expect(rows.map((row) => [row.owner, row.progress])).toEqual([
+      ["오너", 33],
+      [null, 0],
+    ]);
+    expect(projectColumns("j")).toEqual(["name", "owner", "people", "items", "progress", "last"]);
+    expect(projectColumns("s")).toEqual(["name", "ws", "owner", "people", "items", "progress", "last"]);
+    const sheet = smartsheetTool(period, {
+      tree: [node("w:1", "워크", 1, 1, 0, [{ ...node("s:1", "시트", 1, 1, 0), progress: { done: 1, total: 2 } }])],
+    });
+    expect(projectRows(sheet, "s", period.to)[0].progress).toBeNull();
   });
 
   it("writes 기록 없음 for a quiet unit without any activity", () => {

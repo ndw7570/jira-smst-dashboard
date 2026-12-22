@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import type { QueryPeriod, TreeNode } from "./dashboard";
+import type { QueryPeriod, TreeNode, UnitInfo } from "./dashboard";
 
 export type UnitKind = "space" | "workspace" | "sheet";
 
@@ -18,7 +18,7 @@ export interface CountedPerson {
   count: number;
 }
 
-export interface Unit {
+export interface Unit extends UnitInfo {
   id: string;
   name: string;
   tool: "jira" | "smartsheet";

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard, Person } from "../api/dashboard";
-import { buildDashboard, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
+import { buildDashboard, jiraRisk, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
 import { palette } from "../styles/tokens";
 
@@ -38,6 +38,7 @@ function report(period: Period, overrides: Partial<Dashboard> = {}): Dashboard {
       smartsheet: smartsheetTool(period),
     },
     risk: [{ t: "일정", sh: "시트 가", as: "남궁민수", ro: "R", desc: "합성 설명", st: "진행 중", m: "2026-11-08" }],
+    risk_jira: [jiraRisk(1, { assignee: "최지우" })],
     ...overrides,
   });
 }
@@ -134,7 +135,7 @@ describe("print view [f5-2차-8]", () => {
       "계정 22 중 이용자 14명(63.6%)이 썼습니다. 회수 2, 신규 2, 남은 대상 8입니다.",
     );
     expect(sectionOf(root, "2. 활용 현황")).toHaveTextContent(
-      "Jira 티켓 40건, Smartsheet 행 60건이 활동했습니다. 활동 없는 단위는 Jira 스페이스 1개, Smartsheet 시트 1개이고 Smartsheet 리스크 표시 작업은 1건입니다.",
+      "Jira 티켓 40건, Smartsheet 행 60건이 활동했습니다. 활동 없는 단위는 Jira 스페이스 1개, Smartsheet 시트 1개이고 Jira 리스크 티켓은 1건, Smartsheet 리스크 표시 작업은 1건입니다.",
     );
     expect(sectionOf(root, "3. 프로젝트 현황")).toHaveTextContent(
       "Jira 스페이스 6개 중 4개, Smartsheet 시트 9개 중 5개가 조회 기간에 활동했습니다.",
@@ -151,14 +152,37 @@ describe("print view [f5-2차-8]", () => {
       expect(overview).toHaveTextContent(card);
     }
     const activity = sectionOf(root, "2. 활용 현황");
-    for (const table of ["Jira 상위 스페이스", "Smartsheet 상위 시트", "Jira 활동 없는 스페이스", "Smartsheet 활동 없는 시트", "Smartsheet 리스크 표시 작업"]) {
+    for (const table of [
+      "Jira 상위 스페이스",
+      "Smartsheet 상위 시트",
+      "Jira 활동 없는 스페이스",
+      "Smartsheet 활동 없는 시트",
+      "Jira 리스크 티켓",
+      "Smartsheet 리스크 표시 작업",
+    ]) {
       expect(within(activity).getByRole("table", { name: table })).toBeInTheDocument();
     }
-    expect(activity).not.toHaveTextContent("Jira 리스크");
+    const jiraRisk = within(activity).getByRole("table", { name: "Jira 리스크 티켓" });
+    expect(within(jiraRisk).getAllByRole("row").map((row) => row.textContent)).toEqual([
+      "티켓프로젝트담당기한지난 일수우선순위",
+      "ABC-1 합성 리스크 1스페이스 가최○우2026-12-055일High",
+    ]);
     const projects = sectionOf(root, "3. 프로젝트 현황");
-    const [jiraRows, sheetRows] = within(projects).getAllByRole("table").map((table) => within(table).getAllByRole("row").slice(1));
+    const [jiraTable, sheetTable] = within(projects).getAllByRole("table");
+    const [jiraRows, sheetRows] = [jiraTable, sheetTable].map((table) => within(table).getAllByRole("row").slice(1));
     expect(jiraRows.map((row) => (row as HTMLTableRowElement).cells[0].textContent)).toEqual(["스페이스 가", "스페이스 나", "스페이스 다"]);
     expect(sheetRows.map((row) => (row as HTMLTableRowElement).cells[0].textContent)).toEqual(["시트 가", "시트 나"]);
+    expect(within(jiraTable).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "스페이스",
+      "오너",
+      "참여자",
+      "활동 건수",
+      "진행율",
+      "최근 활동",
+    ]);
+    expect(jiraRows[0]).toHaveTextContent("사○○");
+    expect(jiraRows[0]).toHaveTextContent("63%");
+    expect(sheetRows[0]).toHaveTextContent("사○○");
     const people = within(sectionOf(root, "4. 이용자별 현황")).getByRole("table", { name: "이용자별 현황" });
     const heads = within(people).getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(heads.slice(-7)).toEqual(["이름", "상태", "최근 활동", "활동 티켓", "상태", "최근 활동", "활동 행"]);
@@ -231,8 +255,8 @@ describe("report name mask [f5-2차-9 f4-32]", () => {
   it("shows names as 김○수 everywhere and never the real name or the email", async () => {
     const { root } = await openReport();
     const text = root.textContent ?? "";
-    for (const masked of ["김○준", "HO***g[ext]", "홍○동/개발팀", "이○연", "남○○수"]) expect(text).toContain(masked);
-    for (const real of ["김민준", "Hong[ext]", "홍길동", "이서연", "남궁민수"]) expect(text).not.toContain(real);
+    for (const masked of ["김○준", "HO***g[ext]", "홍○동/개발팀", "이○연", "남○○수", "최○우"]) expect(text).toContain(masked);
+    for (const real of ["김민준", "Hong[ext]", "홍길동", "이서연", "남궁민수", "최지우", "사용자 0"]) expect(text).not.toContain(real);
     expect(text).not.toContain("example.test");
     for (const id of ["minjun", "hong@", "gildong", "seoyeon"]) expect(text).not.toContain(id);
   });

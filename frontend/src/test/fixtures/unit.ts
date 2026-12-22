@@ -14,7 +14,13 @@ export function person(index: number, overrides: Partial<UnitPerson> = {}): Unit
   return { name: `사용자 ${label}`, email: `user${label}@example.test`, count: 30 - index, last: "2026-12-09", listed: true, ...overrides };
 }
 
+const noInfo = { owner: null, progress: null, created: null, first_activity: null };
+
 const space: Omit<Unit, "period"> = {
+  owner: { name: "사용자 01", email: "user01@example.test" },
+  progress: { done: 25, total: 40 },
+  created: { day: "2026-03-14", estimated: true },
+  first_activity: { day: "2026-11-18", before_history: true },
   id: "j:1",
   name: "스페이스 가",
   tool: "jira",
@@ -36,6 +42,7 @@ const space: Omit<Unit, "period"> = {
 const sheetNode = { id: "s:1", name: "시트 가", value: 60, people: 5, last_days: 1, children: [] };
 
 const workspace: Omit<Unit, "period"> = {
+  ...noInfo,
   id: "w:1",
   name: "워크스페이스 가",
   tool: "smartsheet",
@@ -52,6 +59,7 @@ const workspace: Omit<Unit, "period"> = {
 };
 
 const sheet: Omit<Unit, "period"> = {
+  ...noInfo,
   id: "s:1",
   name: "시트 가",
   tool: "smartsheet",
@@ -68,6 +76,7 @@ const sheet: Omit<Unit, "period"> = {
 };
 
 const quietSpace: Omit<Unit, "period"> = {
+  ...noInfo,
   id: "j:3",
   name: "스페이스 다",
   tool: "jira",

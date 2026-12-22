@@ -34,7 +34,19 @@ export interface Level {
   active: number;
 }
 
-export interface TreeNode {
+export interface UnitOwner {
+  name: string;
+  email: string;
+}
+
+export interface UnitInfo {
+  owner: UnitOwner | null;
+  progress: { done: number; total: number } | null;
+  created: { day: string; estimated: boolean } | null;
+  first_activity: { day: string; before_history: boolean } | null;
+}
+
+export interface TreeNode extends Partial<UnitInfo> {
   id: string;
   name: string;
   value: number;
@@ -82,7 +94,7 @@ export interface TopUnit {
   value: number;
 }
 
-export interface QuietUnit {
+export interface QuietUnit extends Partial<UnitInfo> {
   id: string;
   name: string;
   last_day: string | null;
@@ -132,6 +144,26 @@ export interface Risk {
   m: string | null;
 }
 
+export interface JiraRisk {
+  key: string;
+  project: string;
+  summary: string;
+  assignee: string;
+  due: string | null;
+  overdue_days: number | null;
+  priority: string | null;
+  flagged: boolean;
+  status: string;
+  updated: string;
+  url: string | null;
+}
+
+export interface JiraRiskTotal {
+  overdue_open: number | null;
+  open_total: number | null;
+  day: string;
+}
+
 export interface ReclaimTotal {
   target: number | null;
   reclaimed: number | null;
@@ -148,6 +180,8 @@ export interface Dashboard {
   reclaim_total: ReclaimTotal;
   persons: Person[];
   risk: Risk[] | null;
+  risk_jira: JiraRisk[] | null;
+  risk_jira_total: JiraRiskTotal | null;
   J: ToolStatus;
   S: ToolStatus;
   site: { jira: string; smartsheet: string };

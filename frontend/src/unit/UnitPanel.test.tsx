@@ -138,6 +138,37 @@ describe("participants panel #19", () => {
     expect(panel).not.toHaveTextContent("목록 밖");
   });
 
+  it("puts 생성 and 사용 시작 lines under the head, and leaves them out when empty [f5-2차-2]", async () => {
+    serveDashboard();
+    serveUnit((request) =>
+      request.id === "s:1"
+        ? unitOf(request.id, request.from, request.to, {
+            created: { day: "2026-05-01", estimated: false },
+            first_activity: { day: "2026-12-02", before_history: false },
+          })
+        : unitOf(request.id, request.from, request.to),
+    );
+    renderApp(PATH);
+    const panel = await openFromKeyboard(await jiraRow());
+    const dates = await within(panel).findByRole("list", { name: "생성과 사용 시작" });
+    expect(within(dates).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "생성 2026-03-14 (추정)",
+      "2026-11-18 이전부터 사용",
+    ]);
+    await userEvent.click(within(panel).getByRole("button", { name: "닫기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    const sheet = await openFromKeyboard(await ssRow());
+    const sheetDates = await within(sheet).findByRole("list", { name: "생성과 사용 시작" });
+    expect(within(sheetDates).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "생성 2026-05-01",
+      "2026-12-02 부터 사용",
+    ]);
+    await userEvent.click(await within(sheet).findByRole("button", { name: "‹ 워크스페이스 가" }));
+    await waitFor(() => expect(sheet).toHaveAccessibleName("워크스페이스 가"));
+    await within(sheet).findByRole("table", { name: "시트" });
+    expect(within(sheet).queryByRole("list", { name: "생성과 사용 시작" })).not.toBeInTheDocument();
+  });
+
   it("goes from a sheet to its workspace and back to the sheet with one request each [A4-8]", async () => {
     serveDashboard();
     const requests = serveUnit();

@@ -130,6 +130,27 @@ function QuietBody({ unit }: { unit: Unit }) {
   );
 }
 
+function dateLines(unit: Unit): string[] {
+  const lines: string[] = [];
+  if (unit.created) lines.push(`생성 ${unit.created.day}${unit.created.estimated ? " (추정)" : ""}`);
+  if (unit.first_activity) {
+    lines.push(`${unit.first_activity.day} ${unit.first_activity.before_history ? "이전부터" : "부터"} 사용`);
+  }
+  return lines;
+}
+
+function Dates({ unit }: { unit: Unit }) {
+  const lines = dateLines(unit);
+  if (lines.length === 0) return null;
+  return (
+    <ul aria-label="생성과 사용 시작" className="num flex flex-col gap-0.5 text-sm text-ink-2">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
 function Body({ unit, onShow }: { unit: Unit; onShow: (target: PanelTarget) => void }) {
   if (unit.items === 0) return <QuietBody unit={unit} />;
   return (
@@ -168,6 +189,7 @@ export function UnitContent({ target, period, titleId, show }: ContentProps<Unit
         back={back}
       />
       <PanelBody key={target.id}>
+        {data ? <Dates unit={data} /> : null}
         {data ? <Body unit={data} onShow={show} /> : null}
         {data === undefined && unit.isError ? (
           <LoadError text="참여자를 불러오지 못했습니다" onRetry={() => void unit.refetch()} />
