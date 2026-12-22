@@ -10,7 +10,8 @@ from usage.models import AccountDay, AccountEvent, Activity, MetricDay
 from usage.services import accounts, reclaim, summary
 from usage.services.api_time import kst_day
 from usage.services.period import Period
-from usage.services.tool_summary import ToolFacts, per_person, summarize_tool
+from usage.services.persons import build_persons
+from usage.services.tool_summary import ToolFacts, last_days_by, per_person, summarize_tool
 
 TV_DAYS = 30
 MONTHS = 6
@@ -24,6 +25,7 @@ TOOLS = ("jira", "smartsheet")
 STATE_FIELDS = ("at", "error", "stale")
 RECLAIM_FIELDS = ("target", "reclaimed", "new", "remaining", "note")
 SEAT_FIELDS = ("seats", "unused", "freed", "reused", "freed_total")
+PEOPLE_WINDOWS = (7, 30, 90)
 IDLE_BINS = (("1-30", 30), ("31-60", 60), ("61-90", 90))
 MASK_DOT = "○"
 SHORT_WORD = 3
@@ -271,6 +273,35 @@ def persons_view(persons: list[dict], today: date) -> dict:
     }
 
 
+def today_facts(tool: str, today: date) -> ToolFacts:
+    return ToolFacts(
+        accounts=frozenset(accounts.account_list(tool)),
+        accounts_note=None,
+        used_keys=frozenset(),
+        last_by_key=last_days_by(tool, today, "user_key"),
+        items_by_key={},
+        units_by_key={},
+        item_units={},
+        unit_names={},
+    )
+
+
+def people_view(present: list[str], today: date) -> dict:
+    facts = {tool: today_facts(tool, today) if tool in present else None for tool in TOOLS}
+    rows = build_persons(Period(today, today, today), facts)
+    ages = []
+    for row in rows:
+        lasts = [row[c]["last"] for c in ("j", "s") if row[c] is not None and row[c]["last"]]
+        ages.append((today - date.fromisoformat(max(lasts))).days if lasts else None)
+    within = {str(n): sum(1 for age in ages if age is not None and age < n) for n in PEOPLE_WINDOWS}
+    return {
+        "total": len(ages),
+        "active_within": within,
+        "over_90": sum(1 for age in ages if age is not None and age >= REVIEW_AFTER),
+        "none": sum(1 for age in ages if age is None),
+    }
+
+
 def tool_seats(tool: str, result: dict) -> dict:
     block = result["reclaim"]
     freed, new = block["reclaimed"], block["new"]
@@ -425,6 +456,7 @@ def build(now: datetime, p: Period | None = None) -> dict:
         "total": total,
         "events": events_view(p),
         "persons": persons_view(result["persons"], p.today),
+        "people": people_view([tool for tool in TOOLS if result["tools"][tool] is not None], p.today),
         "reclaim_total": reclaim_total_view(result["reclaim_total"]),
         "reclaimed_list": reclaimed_list_view(result["tools"]),
         "seats": seats,

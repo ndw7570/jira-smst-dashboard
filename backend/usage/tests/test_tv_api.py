@@ -4,19 +4,20 @@ from datetime import date, datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from unittest import mock
 
+from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
 from usage.models import AccountEvent, MetricDay
 from usage.services.tv import mask
-from usage.tests.factories import make_account_days, make_jira_user, make_ss_user
+from usage.tests.factories import make_account_days, make_activity, make_jira_user, make_ss_user
 from usage.tests.table_data import make_jira_table, make_ss_table
 from usage.tests.test_api import NOW, ApiCase, JIRA, SMARTSHEET, succeed
 
 TV = "/api/usage/tv/"
 DASHBOARD = "/api/usage/dashboard/"
 TOP_KEYS = {
-    "today", "period", "prev", "tools", "total", "events", "persons", "reclaim_total", "reclaimed_list",
+    "today", "period", "prev", "tools", "total", "events", "persons", "people", "reclaim_total", "reclaimed_list",
     "seats", "money", "J", "S", "since", "login",
 }
 MASKED = re.compile(r"^([가-힣]○{1,2}[가-힣]?|[A-Z]{2}\*\*\*[a-zA-Z]?|[A-Z]\*\*\*|이름 없음)$")
@@ -89,6 +90,7 @@ class MaskTest(SimpleTestCase):
 class TvCase(ApiCase):
     def setUp(self):
         super().setUp()
+        cache.clear()
         self.anon = APIClient()
 
     def tv(self, query="", **extra):
@@ -300,6 +302,47 @@ class TvNumbersTest(TvCase):
         self.assertEqual([m["value"] for m in tool["seat_months"]], [None, None, None, 1, 4, 3])
         self.assertEqual([m["value"] for m in tool["unused_months"]], [None, None, None, 1, 4, 1])
         self.assertEqual([m["value"] for m in tool["reclaimed_months"]], [0, 0, 0, 0, 1, 1])
+
+
+class TvPeopleTest(TvCase):
+    LAST_DAYS = {
+        "P1": date(2026, 12, 17), "P2": date(2026, 12, 11), "P3": date(2026, 12, 10), "P4": date(2026, 11, 18),
+        "P5": date(2026, 11, 17), "P6": date(2026, 9, 19), "P7": date(2026, 9, 18), "P8": date(2026, 6, 1),
+    }
+
+    def seed(self):
+        succeed(JIRA, SMARTSHEET)
+        for number, (key, last) in enumerate(self.LAST_DAYS.items(), start=1):
+            make_jira_user(key, f"user {key}", email=f"{key.lower()}@x.test")
+            make_activity("jira", key, last, number)
+        make_jira_user("P9", "user P9", email="p9@x.test")
+        make_ss_user("p1@x.test", "user P1")
+        make_activity("smartsheet", "p1@x.test", date(2026, 12, 1), 100)
+
+    def test_people_buckets_count_each_person_once(self):
+        self.seed()
+        people = self.tv_results()["people"]
+        self.assertEqual(people, {
+            "total": 9, "active_within": {"7": 2, "30": 4, "90": 6}, "over_90": 2, "none": 1,
+        })
+
+    def test_total_is_the_three_groups(self):
+        self.seed()
+        people = self.tv_results()["people"]
+        self.assertEqual(people["total"], people["active_within"]["90"] + people["over_90"] + people["none"])
+
+    def test_chosen_period_does_not_change_people(self):
+        self.seed()
+        default = self.tv_results()["people"]
+        chosen = self.tv_results("?from=2026-11-10&to=2026-11-29")["people"]
+        self.assertEqual(chosen, default)
+
+    def test_people_has_only_counts(self):
+        self.seed()
+        people = self.tv_results()["people"]
+        self.assertEqual(set(people), {"total", "active_within", "over_90", "none"})
+        self.assertEqual(set(people["active_within"]), {"7", "30", "90"})
+        self.assertNotIn("idle_top", self.tv_results())
 
 
 class TvMoneyTest(TvCase):
