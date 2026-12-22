@@ -18,7 +18,7 @@ import {
 import { usePeriod } from "../period/usePeriod";
 import { cx } from "../lib/cx";
 import { useIsDesktop } from "../useLayout";
-import { COLUMN_LABEL, columnClass, NAME_HEAD, NAME_WIDTH } from "./people/columns";
+import { COLUMN_LABEL, columnClass, columnWidth, NAME_HEAD, TABLE_MAX } from "./people/columns";
 import { PersonRow } from "./people/PersonRow";
 import { ToolHeads } from "./people/ToolHeads";
 import { usePeopleParams } from "./people/usePeopleParams";
@@ -121,12 +121,12 @@ export function PeoplePage() {
           {allOpen ? "모두 접기" : "모두 펼치기"}
         </Button>
       </div>
-      <Card className="p-0">
+      <Card className={cx("p-0", TABLE_MAX)}>
         <TableRoot>
           <Table className="min-w-[960px] table-fixed">
             <colgroup>
               {columns.map((column) => (
-                <col key={column} className={column === "name" ? NAME_WIDTH : undefined} />
+                <col key={column} className={columnWidth(column, tool)} />
               ))}
             </colgroup>
             <TableHead>
@@ -165,6 +165,7 @@ export function PeoplePage() {
                     end={data.period.to}
                     tool={tool}
                     wide={wide}
+                    query={query}
                     open={expanded.has(personKey(person))}
                     onToggle={() => toggle(person)}
                   />

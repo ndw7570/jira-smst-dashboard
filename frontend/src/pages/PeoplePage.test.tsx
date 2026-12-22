@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Person } from "../api/dashboard";
@@ -193,6 +193,10 @@ describe("people mirror layout [f5 v0.0.5-1차-4]", () => {
     const cols = grid.querySelectorAll("col");
     expect(cols).toHaveLength(7);
     expect(cols[3]).toHaveClass("w-[180px]");
+    expect([...cols].map((col) => col.className)).toEqual([
+      "w-[12.3%]", "w-[14.76%]", "w-[14.76%]", "w-[180px]", "w-[14.76%]", "w-[14.76%]", "w-[12.3%]",
+    ]);
+    expect(grid.closest(".mx-auto")).toHaveClass("max-w-[1100px]");
     const nameHead = screen.getByRole("columnheader", { name: /^이름/ });
     expect(nameHead).toHaveClass("bg-surface-2");
     const groupMiddle = within(within(grid).getAllByRole("row")[0]).getAllByRole("columnheader")[1];
@@ -227,23 +231,30 @@ const detailOf = (name: string) => {
 };
 
 describe("people expand", () => {
-  it("expands a row from the keyboard with the email id, units and counts on a second line in the same cell [A5-10 f5-2차-11]", async () => {
+  it("opens a helper row under the person with the email id under the name and units under each tool [A5-10 f5-2차-11 가]", async () => {
     open();
-    await table();
-    const rowsBefore = screen.getAllByRole("row").length;
-    const button = screen.getByRole("button", { name: /다람/ });
-    expect(button).not.toHaveTextContent("daram");
+    const grid = await table();
+    const rowsBefore = within(grid).getAllByRole("row").length;
+    const button = screen.getByRole("button", { name: "다람 (daram)" });
+    expect(screen.queryByTestId("matched-email")).toBeNull();
     button.focus();
     await userEvent.keyboard("{Enter}");
     expect(button).toHaveAttribute("aria-expanded", "true");
-    const detail = detailOf("다람");
-    expect(detail).not.toBeNull();
-    expect(detail).toHaveTextContent("daram");
-    expect(detail).toHaveTextContent("Jira 스페이스 가 3건, 스페이스 나 2건");
-    expect(detail).toHaveTextContent("Smartsheet 계정 없음");
-    expect(detail).toHaveClass("truncate", "text-xs");
-    expect(detail?.closest("td")).toBe(button.closest("td"));
-    expect(screen.getAllByRole("row")).toHaveLength(rowsBefore);
+    const detail = detailOf("다람") as HTMLElement;
+    expect(detail.tagName).toBe("TR");
+    expect(within(grid).getAllByRole("row")).toHaveLength(rowsBefore + 1);
+    expect(detail.previousElementSibling).toBe(button.closest("tr"));
+    const cells = within(detail).getAllByRole("cell");
+    expect(cells.map((cell) => cell.getAttribute("colspan"))).toEqual(["3", null, "3"]);
+    expect(cells[1]).toHaveTextContent("daram");
+    expect(cells[1]).toHaveClass("border-x-2");
+    expect(within(cells[0]).getByRole("heading", { name: "Jira 스페이스" })).toBeInTheDocument();
+    const units = within(cells[0]).getByRole("list", { name: "Jira 단위별 건수" });
+    expect(within(units).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["스페이스 가 3건", "스페이스 나 2건"]);
+    expect(within(cells[2]).getByRole("heading", { name: "Smartsheet 시트" })).toBeInTheDocument();
+    expect(cells[2]).toHaveTextContent("계정 없음");
+    expect(detail.querySelector(".truncate")).toBeNull();
+    expect(detail.textContent).not.toContain(",");
     await userEvent.keyboard("{Enter}");
     expect(detailOf("다람")).toBeNull();
   });
@@ -252,8 +263,34 @@ describe("people expand", () => {
     open();
     await table();
     await userEvent.click(screen.getByRole("button", { name: /가람/ }));
-    expect(detailOf("가람")).toHaveTextContent("Jira 활동 없음");
-    expect(detailOf("가람")).toHaveTextContent("Smartsheet 시트 가 9건");
+    const cells = within(detailOf("가람") as HTMLElement).getAllByRole("cell");
+    expect(cells[0]).toHaveTextContent("Jira 스페이스활동 없음");
+    expect(within(cells[2]).getByRole("list", { name: "Smartsheet 단위별 건수" })).toHaveTextContent("시트 가 9건");
+  });
+
+  it("keeps the column edges in the helper row below the mirror width and with one tool", async () => {
+    open("", 800);
+    await table();
+    await userEvent.click(screen.getByRole("button", { name: /다람/ }));
+    let cells = within(detailOf("다람") as HTMLElement).getAllByRole("cell");
+    expect(cells.map((cell) => cell.getAttribute("colspan"))).toEqual([null, "3", "3"]);
+    expect(cells[0]).toHaveTextContent("daram");
+    cleanup();
+    open("&tool=j");
+    await table();
+    await userEvent.click(screen.getByRole("button", { name: /다람/ }));
+    cells = within(detailOf("다람") as HTMLElement).getAllByRole("cell");
+    expect(cells.map((cell) => cell.getAttribute("colspan"))).toEqual([null, "3"]);
+  });
+
+  it("shows the email id on a closed row that the search found by email [review I1]", async () => {
+    open("&q=daram");
+    await table();
+    expect(screen.getByTestId("matched-email")).toHaveTextContent("daram");
+    cleanup();
+    open("&q=다람");
+    await table();
+    expect(screen.queryByTestId("matched-email")).toBeNull();
   });
 
   it("expands and collapses every shown row", async () => {
@@ -305,7 +342,7 @@ describe("people tool choice", () => {
     expect(screen.queryByRole("columnheader", { name: /활동 티켓/ })).not.toBeInTheDocument();
     expect(bodyNames()).toEqual(["가람", "나람"]);
     await userEvent.click(screen.getByRole("button", { name: /가람/ }));
-    expect(detailOf("가람")).toHaveTextContent("Smartsheet 시트 가 9건");
+    expect(detailOf("가람")).toHaveTextContent("Smartsheet 시트시트 가 9건");
     expect(detailOf("가람")).not.toHaveTextContent("Jira");
   });
 
