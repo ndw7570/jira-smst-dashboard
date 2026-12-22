@@ -13,7 +13,7 @@ v0.0.4(앱 코드 `45ca81e`, 운영 zip `jira-smst-dashboard-v0.0.4-server.zip` 
 |---|---|---|
 | 웹 개요 숫자 카드 증감 줄(사용률 · 활동 건수 · 1인당) | `▲ 3,359 직전 30일` | `▲ 3,359 직전 5일`(두 도구 중 짧은 쪽), 0 이면 `직전 기록 없음` |
 | 웹 개요 도구별 말풍선 | `Jira ▲ 10` | 그 도구 날수가 조회 길이보다 짧을 때만 `Jira ▲ 10 · 직전 5일` |
-| 웹 개요 안내 줄 | `Jira: 2026-11-18 이후 활동만` 등 | + 짧을 때 `Jira 비교 11-18 ~ 11-22 (5일)`, 0 이면 `Jira 직전 기록 없음` |
+| 웹 개요 안내 줄 | `Jira: 2026-11-18 이후 활동만` 등 | 그대로. 「Jira 비교 11-18 ~ 11-22 (5일)」 줄은 넣었다가 뺐다(사용자 2026-12-22 「행 자체가 무너지므로 보이지 말아」) |
 | TV 머리 | `최근 30일 · 직전 30일과 비교` | `최근 30일 · 직전 5일과 비교`, 0 이면 `최근 30일 · 직전 기록 없음` |
 | TV 보드 1 좌석 구성 카드 설명 | `사용 · 미사용 · 직전 30일 대비` | `직전 n일 대비`, 0 이면 `직전 기록 없음` |
 | TV 보드 2 숫자 카드 4개 | `▲ 8 직전 30일` | 도구별 날수(합계 · 1인당은 짧은 쪽) |
@@ -28,7 +28,7 @@ v0.0.4(앱 코드 `45ca81e`, 운영 zip `jira-smst-dashboard-v0.0.4-server.zip` 
 
 ## 3. 시험
 
-- 새 시험: 백엔드 `PrevCoveredTest` 2개(`usage/tests/test_dashboard_api.py`), `test_short_history_gives_prev_covered_days`(`test_tv_api.py`), 화면 `short previous period [v0.0.41]` 5개(`OverviewPage.test.tsx` 2 · `TvPage.test.tsx` 3). 바꾼 시험: `prev` 모양 두 곳, `since.reclaim` 기대값 12-02 → 12-31.
+- 새 시험: 백엔드 `PrevCoveredTest` 2개(`usage/tests/test_dashboard_api.py`), `test_short_history_gives_prev_covered_days`(`test_tv_api.py`), 화면 `short previous period [v0.0.41]` 5개(`OverviewPage.test.tsx` 2 · `TvPage.test.tsx` 3). 개요 시험은 안내 줄에 「비교 11-」 가 없음을 확인. 바꾼 시험: `prev` 모양 두 곳, `since.reclaim` 기대값 12-02 → 12-31.
 - 픽스처: `test/fixtures/dashboard.ts` · `tv.ts` 에 `covered`(조회 길이와 같은 값), `integrity-dashboard.json` · `integrity-tv.json` 의 `prev` 에 같은 규칙으로 계산한 `covered`(모두 30).
 - 결과: [§ 결과](#결과) 참고.
 

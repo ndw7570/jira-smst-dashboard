@@ -650,8 +650,7 @@ describe("short previous period [v0.0.41]", () => {
   it("tags the delta with the days the previous period actually has", async () => {
     open(shortPrev({ jira: 4, smartsheet: 7 }));
     await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 직전 4일"));
-    expect(await screen.findByText("Jira 비교 11-27 ~ 11-30 (4일)")).toBeInTheDocument();
-    expect(screen.getByText("Smartsheet 비교 11-24 ~ 11-30 (7일)")).toBeInTheDocument();
+    expect(screen.queryByText(/비교 11-/)).not.toBeInTheDocument();
     const card = await region("활동 건수");
     await userEvent.hover(within(card).getByRole("group", { name: "활동 건수 도구별" }));
     await waitFor(() =>
@@ -662,7 +661,5 @@ describe("short previous period [v0.0.41]", () => {
   it("says 직전 기록 없음 when a tool has no record in the previous period", async () => {
     open(shortPrev({ jira: 10, smartsheet: 0 }));
     await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 직전 기록 없음"));
-    expect(await screen.findByText("Smartsheet 직전 기록 없음")).toBeInTheDocument();
-    expect(screen.queryByText(/Jira 비교/)).not.toBeInTheDocument();
   });
 });
