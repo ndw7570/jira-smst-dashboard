@@ -7,7 +7,7 @@ KINDS = ("added", "changed", "removed")
 SINCE_SLOTS = {
     "months": "월별 그림: from = 계정 목록 저장 시작일(두 도구 중 늦은 것), since = from 다음 달 1일",
     "events": "변동: from = 계정 목록 저장 시작일, since = from + 1일",
-    "reclaim": "회수: from = 계정 목록 저장 시작일, since = 회수 note 의 시작일(셀 수 없는 도구 중 늦은 것) + 29일, 그날 회수가 처음 셈해짐",
+    "reclaim": "회수: from = 계정 목록 저장 시작일, since = 회수 note 의 시작일(셀 수 없는 도구 중 늦은 것) + 조회 기간 날수 - 1일, 그날 회수가 처음 셈해짐",
     "review": "90일+ 구간: from = 활동 기록 시작일 history_from(두 도구 중 늦은 것), since = from + 90일",
 }
 

@@ -19,7 +19,7 @@ TOP_KEYS = {
     "today", "period", "prev", "tools", "total", "events", "persons", "reclaim_total", "reclaimed_list",
     "seats", "money", "J", "S", "since",
 }
-MASKED = re.compile(r"^([가-힣]○○|[A-Z]{2}\*\*\*|이름 없음)$")
+MASKED = re.compile(r"^([가-힣]○+[가-힣]?|[A-Z]{2}\*\*\*[a-zA-Z]?|[A-Z]\*\*\*|이름 없음)$")
 PRICES = {"TV_SHOW_MONEY": True, "TV_SEAT_PRICE_JIRA": 15000, "TV_SEAT_PRICE_SMARTSHEET": 20000}
 
 
@@ -44,25 +44,34 @@ def person_names(results):
 
 class MaskTest(SimpleTestCase):
     def test_mask_shapes(self):
-        self.assertEqual(mask("김민준"), "김○○")
-        self.assertEqual(mask("  이서연 "), "이○○")
-        self.assertEqual(mask("hong.gd"), "HO***")
+        self.assertEqual(mask("김민준"), "김○준")
+        self.assertEqual(mask("  이서연 "), "이○연")
+        self.assertEqual(mask("남궁민수"), "남○○수")
+        self.assertEqual(mask("김민"), "김○")
+        self.assertEqual(mask("hong.gd"), "HO***d")
+        self.assertEqual(mask("Hong"), "HO***g")
+        self.assertEqual(mask("John Smith"), "JO***h")
         self.assertEqual(mask("_svc"), "이름 없음")
-        self.assertEqual(mask("Lee"), "LE***")
-        self.assertEqual(mask("John Smith"), "JO***")
         self.assertEqual(mask("9f2c-0001"), "이름 없음")
         self.assertEqual(mask("712020:abc"), "이름 없음")
         self.assertEqual(mask("  "), "이름 없음")
         self.assertEqual(mask(""), "이름 없음")
         self.assertEqual(mask(None), "이름 없음")
 
-    def test_mask_never_leaks_a_second_non_letter(self):
+    def test_mask_short_latin_word_keeps_first_letter(self):
+        self.assertEqual(mask("Lee"), "L***")
+        self.assertEqual(mask("Li"), "L***")
+        self.assertEqual(mask("J"), "J***")
+
+    def test_mask_never_leaks_a_non_letter(self):
         self.assertEqual(mask("a@x.test"), "A***")
         self.assertEqual(mask("j.kim"), "J***")
+        self.assertEqual(mask("john2"), "JO***")
 
-    def test_mask_uncased_scripts_keep_one_letter(self):
-        self.assertEqual(mask("山田"), "山○○")
-        self.assertEqual(mask("ㄱ나"), "ㄱ○○")
+    def test_mask_uncased_scripts_keep_first_and_last(self):
+        self.assertEqual(mask("山田"), "山○")
+        self.assertEqual(mask("山田太郎"), "山○○郎")
+        self.assertEqual(mask("ㄱ나"), "ㄱ○")
 
 
 class TvCase(ApiCase):
@@ -142,7 +151,7 @@ class TvMaskingTest(TvCase):
         names = person_names(results)
         self.assertTrue(names)
         self.assertTrue(all(MASKED.match(name) for name in names), names)
-        self.assertIn("김○○", names)
+        self.assertIn("김○준", names)
 
     def test_person_rows_are_whitelisted(self):
         succeed(JIRA, SMARTSHEET)
@@ -319,3 +328,50 @@ class TvSinceTest(TvCase):
         since = self.tv_results()["since"]
         self.assertIsNone(since["months"])
         self.assertIsNone(since["events"])
+
+
+class TvPeriodTest(TvCase):
+    def test_chosen_period_drives_prev_covered_and_reclaim_since(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        response = self.tv(QUERY_STRING="from=2026-11-10&to=2026-11-29")
+        self.assertEqual(response.status_code, 200, response.content)
+        results = response.json()["results"]
+        self.assertEqual(results["period"], {"from": "2026-11-10", "to": "2026-11-29", "days": 20})
+        self.assertEqual(results["prev"]["from"], "2026-10-21")
+        self.assertEqual(results["prev"]["to"], "2026-11-09")
+        self.assertEqual(results["prev"]["covered"], {"jira": 9, "smartsheet": 9})
+        self.assertEqual(results["since"]["reclaim"], {"from": "2026-12-01", "since": "2026-12-21"})
+        self.assertEqual(len(results["tools"]["jira"]["daily"]), 20)
+        self.assertEqual(len(results["events"]["daily"]), 20)
+        self.assertEqual(len(results["tools"]["jira"]["seat_months"]), 6)
+
+    def test_chosen_period_matches_dashboard_numbers(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        query = "?from=2026-11-10&to=2026-11-29"
+        tv = self.tv(QUERY_STRING=query[1:]).json()["results"]
+        board = self.results(DASHBOARD + query)
+        for tool in ("jira", "smartsheet"):
+            for field in ("accounts", "used", "unused", "items", "per_person", "daily"):
+                self.assertEqual(tv["tools"][tool][field], board["tools"][tool][field], (tool, field))
+
+    def test_no_period_is_the_last_30_days(self):
+        self.assertEqual(self.tv_results()["period"], {"from": "2026-11-18", "to": "2026-12-17", "days": 30})
+
+    def test_bad_periods_give_invalid_period_without_data(self):
+        for query in (
+            "from=2026-12-01",
+            "from=2026-12-10&to=2026-12-01",
+            "from=2026-12-10&to=2026-12-18",
+            "from=2025-12-17&to=2026-12-17",
+            "from=2026-13-01&to=2026-12-17",
+        ):
+            with self.subTest(query=query):
+                response = self.tv(QUERY_STRING=query)
+                self.assertEqual(response.status_code, 400)
+                body = response.json()
+                self.assertEqual(body["code"], "INVALID_PERIOD")
+                self.assertNotIn("results", body)
