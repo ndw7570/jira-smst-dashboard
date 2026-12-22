@@ -5,6 +5,7 @@ import { CollectContent } from "../components/CollectPanel";
 import { Button } from "../components/ui/Button";
 import { useModalFocus } from "../components/ui/useModalFocus";
 import { cx } from "../lib/cx";
+import { LoginContent } from "../logins/LoginContent";
 import { DayContent } from "./DayContent";
 import { RiskContent } from "./RiskContent";
 import { UnitContent } from "./UnitPanel";
@@ -31,6 +32,7 @@ function Content({ target, ...rest }: ContentProps<PanelTarget>) {
   if (target.kind === "unit") return <UnitContent target={target} {...rest} />;
   if (target.kind === "day") return <DayContent target={target} {...rest} />;
   if (target.kind === "collect") return <CollectContent target={target} {...rest} />;
+  if (target.kind === "login") return <LoginContent target={target} {...rest} />;
   return <RiskContent target={target} {...rest} />;
 }
 

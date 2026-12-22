@@ -107,6 +107,12 @@ export interface Tv {
   J: ToolState;
   S: ToolState;
   since: Record<TvSinceKey, TvSinceSlot | null>;
+  login: TvLogin;
+}
+
+export interface TvLogin {
+  last: { at: number; name: string | null; role: string } | null;
+  fail_today: number;
 }
 
 export const TV_REFRESH_MS = 20_000;

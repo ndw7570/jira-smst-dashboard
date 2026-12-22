@@ -101,6 +101,7 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
       reclaim: null,
       review: { from: "2026-05-01", since: "2026-07-30" },
     },
+    login: { last: { at: Date.UTC(2026, 11, 17, 4, 5), name: "김○수", role: "admin" }, fail_today: 2 },
     ...overrides,
   };
 }
