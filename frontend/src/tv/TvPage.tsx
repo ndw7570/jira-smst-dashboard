@@ -18,7 +18,7 @@ import "./tv.css";
 export const STALE_AFTER_MS = 60_000;
 export const HELP_SHOWN_MS = 5_000;
 
-const BOARD_NAMES = ["계정 현황", "사용량 현황", "변동 현황", "돈", "개인별 현황", "회수 목록"];
+const BOARD_NAMES = ["이용자 현황", "사용량 현황", "변동 현황", "돈", "미사용 현황", "회수 목록"];
 
 function boardName(n: number, tv: Tv | undefined) {
   return n === 4 && tv && tv.money === null ? "계정 정리" : BOARD_NAMES[n - 1];

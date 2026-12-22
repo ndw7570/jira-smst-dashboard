@@ -24,8 +24,8 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
   const total = p.used + p.unused;
   const last = (cell: TvCell | null) => (cell === null ? "" : daysAgo(cell.last, tv.today));
   return (
-    <section style={boardStyle} aria-label="개인별 현황">
-      <BoardHead n={5} title="개인별 현황" note="사람마다 두 도구를 쓰나, 이름은 가림" />
+    <section style={boardStyle} aria-label="미사용 현황">
+      <BoardHead n={5} title="미사용 현황" note="사람마다 두 도구를 쓰나, 이름은 가림" />
       <div style={kpiRow(4)}>
         <Kpi label="사용" value={fmt(p.used)} unit="명" delta={`${periodWord(tv)} 활동 있음`} />
         <Kpi label="미사용" value={fmt(p.unused)} unit="명" delta={`${periodWord(tv)} 활동 없음`} />

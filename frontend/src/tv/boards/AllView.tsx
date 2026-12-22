@@ -100,7 +100,7 @@ function shortTag(tv: Tv, tool?: TvToolKey): string {
 function Accounts({ tv }: { tv: Tv }) {
   const all = overall(tv);
   return (
-    <Cell span={4} n={1} title="계정 현황" note={all ? `계정 ${fmt(all.accounts)}, 사용 ${fmt(all.used)}` : undefined}>
+    <Cell span={4} n={1} title="이용자 현황" note={all ? `계정 ${fmt(all.accounts)}, 사용 ${fmt(all.used)}` : undefined}>
       {all ? (
         <>
           <div style={{ display: "flex", gap: 24, alignItems: "center", justifyContent: "center", flex: 1, minHeight: 0 }}>
@@ -301,7 +301,7 @@ function Persons({ tv }: { tv: Tv }) {
   const review = reviewPending(tv);
   const values = BIN_KEYS.map((key) => (key === "90+" && review ? null : p.idle_bins[key]));
   return (
-    <Cell span={4} n={5} title="개인별 현황" note="이름 가림">
+    <Cell span={4} n={5} title="미사용 현황" note="이름 가림">
       <div style={{ display: "flex", gap: 22 }}>
         <Big value={fmt(p.used)} label="사용" color={C.okInk} />
         <Big value={fmt(p.unused)} label="미사용" color={C.badInk} />

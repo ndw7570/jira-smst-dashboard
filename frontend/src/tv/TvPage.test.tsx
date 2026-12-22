@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,7 +70,7 @@ describe("tv access", () => {
   it("opens without a login session and sends no credentials", async () => {
     const requests = serveTv();
     const router = openTv();
-    expect(await screen.findByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "이용자 현황" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/tv");
     expect(requests[0].headers.get("Authorization")).toBeNull();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
@@ -219,7 +219,7 @@ describe("refresh and stale band", () => {
     await advance(2_000);
     expect(await screen.findByText(/데이터 멈춤/)).toBeInTheDocument();
     expect(screen.getByTestId("tv-board")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "이용자 현황" })).toBeInTheDocument();
 
     server.use(http.get("*/api/usage/tv/", () => ok(buildTv())));
     await advance(20_000);
@@ -241,7 +241,7 @@ describe("combined view", () => {
     expect(await screen.findByTestId("tv-all")).toBeInTheDocument();
     await advance(31_000);
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
-    for (const title of ["계정 현황", "사용량 현황", "계정 정리", "개인별 현황", "변동 현황", "회수 목록"]) {
+    for (const title of ["이용자 현황", "사용량 현황", "계정 정리", "미사용 현황", "변동 현황", "회수 목록"]) {
       expect(within(screen.getByTestId("tv-all")).getByRole("region", { name: title })).toBeInTheDocument();
     }
     press("a");
@@ -266,7 +266,7 @@ describe("combined view", () => {
     serveTv(() => buildTv({ money: syntheticMoney }));
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
-    const accounts = within(all).getByRole("region", { name: "계정 현황" });
+    const accounts = within(all).getByRole("region", { name: "이용자 현황" });
     expect(accounts).toHaveTextContent("64%");
     const usage = within(all).getByRole("region", { name: "사용량 현황" });
     expect(usage).toHaveTextContent("140");
@@ -274,7 +274,7 @@ describe("combined view", () => {
     expect(events).toHaveTextContent("생성 1");
     const money = within(all).getByRole("region", { name: "돈" });
     expect(money).toHaveTextContent("12만원");
-    const persons = within(all).getByRole("region", { name: "개인별 현황" });
+    const persons = within(all).getByRole("region", { name: "미사용 현황" });
     expect(persons).toHaveTextContent("10사용");
     expect(persons).toHaveTextContent("5미사용");
     const reclaim = within(all).getByRole("region", { name: "회수 목록" });
@@ -432,7 +432,7 @@ describe("round 2", () => {
     expect(within(all).getByRole("region", { name: "변동 현황" })).toHaveTextContent("기록 시작 12-16, 12-17 부터 보입니다");
     expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("기록 시작 12-16, 01-15 부터 보입니다");
     expect(within(all).getByRole("region", { name: "계정 정리" })).toHaveTextContent("기록 시작 12-16, 01-01 부터 보입니다");
-    expect(within(all).getByRole("region", { name: "개인별 현황" })).toHaveTextContent("03-16");
+    expect(within(all).getByRole("region", { name: "미사용 현황" })).toHaveTextContent("03-16");
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 22)).toEqual([]);
   });
@@ -652,7 +652,7 @@ describe("design v0.0.2 layout", () => {
   it("the combined distribution keeps period names, shows - for a 90+ bin not yet countable, and uses heat 1 · 2 · 3 · 5 with other for 없음", async () => {
     serveTv(shortHistoryTv);
     openTv("/tv?view=all");
-    const persons = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "개인별 현황" });
+    const persons = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "미사용 현황" });
     const columns = Array.from(persons.querySelectorAll("span"))
       .filter((span) => ["1~30", "31~60", "61~90", "90+", "없음"].includes(span.textContent ?? ""))
       .map((span) => span.parentElement as HTMLElement);
@@ -1050,6 +1050,25 @@ describe("v0.0.5 1차 space key limits [f7-19]", () => {
   });
 });
 
+describe("v0.0.5.1 board names [f7-29]", () => {
+  it("names board 1 이용자 현황 and board 5 미사용 현황 in rotation and in the combined view", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    expect(await screen.findByRole("heading", { name: "이용자 현황" })).toBeInTheDocument();
+    cleanup();
+    serveTv();
+    openTv("/tv?board=5");
+    expect(await screen.findByRole("heading", { name: "미사용 현황" })).toBeInTheDocument();
+    cleanup();
+    serveTv();
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    expect(within(all).getByRole("region", { name: "이용자 현황" })).toBeInTheDocument();
+    expect(within(all).getByRole("region", { name: "미사용 현황" })).toBeInTheDocument();
+    expect(stage()).not.toHaveTextContent(/계정 현황|개인별 현황/);
+  });
+});
+
 describe("v0.0.5 1차 combined layout [f7-23]", () => {
   it("has no footer line, so the combined grid takes the freed height", async () => {
     serveTv();
@@ -1066,7 +1085,7 @@ describe("v0.0.5 1차 combined layout [f7-23]", () => {
     const all = await screen.findByTestId("tv-all");
     expect(all.style.gridTemplateRows).toBe("1fr 1fr");
     const cells = Array.from(all.children) as HTMLElement[];
-    expect(cells.map((cell) => cell.getAttribute("aria-label"))).toEqual(["계정 현황", "사용량 현황", "계정 정리", "개인별 현황", "변동 현황", "회수 목록"]);
+    expect(cells.map((cell) => cell.getAttribute("aria-label"))).toEqual(["이용자 현황", "사용량 현황", "계정 정리", "미사용 현황", "변동 현황", "회수 목록"]);
     expect(cells.map((cell) => cell.style.gridColumn)).toEqual(["span 4", "span 5", "span 3", "span 4", "span 5", "span 3"]);
   });
 

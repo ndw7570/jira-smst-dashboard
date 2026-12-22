@@ -71,8 +71,8 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
   const labels = seatTools.length ? tv.tools[seatTools[0]]!.seat_months.map((m) => monthLabel(m.month)) : [];
   const totals = monthTotals(tv, "seat_months");
   return (
-    <section style={boardStyle} aria-label="계정 현황">
-      <BoardHead n={1} title="계정 현황" note="계정 중 몇 명이 쓰고 있나" />
+    <section style={boardStyle} aria-label="이용자 현황">
+      <BoardHead n={1} title="이용자 현황" note="계정 중 몇 명이 쓰고 있나" />
       <div style={midRow("440px 1fr 1fr")}>
         <Card title="두 도구 사용률" style={{ alignItems: "center" }}>
           {all ? (
