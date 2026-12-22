@@ -68,7 +68,7 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
         />
       </div>
       <div style={midRow("1.2fr 1fr")}>
-        <Card title="회수 대상 → 회수 · 남은 대상" note="막대 길이 = 사람 수">
+        <Card title="회수 대상 → 회수, 남은 대상" note="막대 길이 = 사람 수">
           <div style={{ height: 250, display: "flex" }}>
             <ReclaimFlow tv={tv} width={920} height={250} font={28} />
           </div>

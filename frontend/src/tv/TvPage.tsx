@@ -54,7 +54,7 @@ function StaleBand({ updatedAt, hasData }: { updatedAt: number; hasData: boolean
       role="alert"
       style={{ position: "absolute", left: 0, right: 0, top: 0, background: C.bad, color: C.ink, fontSize: 30, fontWeight: 700, textAlign: "center", padding: 10, borderRadius: 12, zIndex: 5 }}
     >
-      데이터 멈춤 · 마지막 갱신 {kstTime(updatedAt, true)} 뒤 60초 넘게 새 데이터를 받지 못했습니다
+      데이터 멈춤, 마지막 갱신 {kstTime(updatedAt, true)} 뒤 60초 넘게 새 데이터를 받지 못했습니다
     </div>
   );
 }
@@ -171,7 +171,11 @@ function useHelp() {
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta"]);
 
 function isHelpKey(event: KeyboardEvent) {
-  return event.key === "?" || (event.key === "/" && event.shiftKey);
+  return event.key === "?" || ((event.key === "/" || event.code === "Slash") && event.shiftKey);
+}
+
+function isLetter(event: KeyboardEvent, letter: string) {
+  return event.key.toLowerCase() === letter || event.code === `Key${letter.toUpperCase()}`;
 }
 
 function Message({ title, lines }: { title: string; lines: string[] }) {
@@ -325,24 +329,25 @@ export function TvPage() {
         }
         return;
       }
+      if (event.repeat) return;
       if (isHelpKey(event)) showHelp();
       else if (event.key === "ArrowRight") go(1);
       else if (event.key === "ArrowLeft") go(-1);
-      else if (event.key === " ") {
+      else if (event.key === " " || event.code === "Space") {
         event.preventDefault();
-        togglePause();
-      } else if (event.key.toLowerCase() === "f") toggleFullscreen();
-      else if (event.key.toLowerCase() === "a") switchMode(!all);
-      else if (event.key.toLowerCase() === "w") openWeb();
+        if (!all && params.fixed === null) togglePause();
+      } else if (isLetter(event, "f")) toggleFullscreen();
+      else if (isLetter(event, "a")) switchMode(!all);
+      else if (isLetter(event, "w")) openWeb();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause]);
+  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause, params.fixed]);
 
   const board = order[pos] ?? order[0];
   const data = shutOut(tv.error) ? undefined : tv.data;
   const hasData = data !== undefined;
-  const status = params.fixed !== null ? " · 고정" : "";
+  const status = params.fixed !== null ? " (고정)" : "";
 
   let body: ReactNode;
   if (data) body = all ? <AllView tv={data} /> : <BoardView key={board} n={board} tv={data} />;
@@ -373,7 +378,7 @@ export function TvPage() {
           <footer style={{ height: 40, flex: "none", display: "flex", alignItems: "center", gap: 22, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
             {all ? (
               <span>
-                <b style={{ color: C.ink }}>합본</b> · 한 화면 대시보드 · 20초 갱신
+                <b style={{ color: C.ink }}>합본</b>  한 화면 대시보드, 20초 갱신
               </span>
             ) : (
               <>

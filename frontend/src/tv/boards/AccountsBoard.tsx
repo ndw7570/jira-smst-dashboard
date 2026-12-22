@@ -25,7 +25,7 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
   const motion = useMotion();
   const data = tv.tools[tool];
   if (!data) {
-    return <Waiting font={28}>{TOOL_LABEL[tool]} 수집 전 · 첫 수집이 끝나면 채워집니다</Waiting>;
+    return <Waiting font={28}>{TOOL_LABEL[tool]} 수집 전, 첫 수집이 끝나면 채워집니다</Waiting>;
   }
   const color = TOOL_COLOR[tool];
   return (
@@ -98,7 +98,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
             <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="도구별 계정 구성" note={`사용 · 미사용 · ${prevSuffix(tv)}${prevDays(tv) === 0 ? "" : " 대비"}`}>
+        <Card title="도구별 계정 구성" note={`사용, 미사용, ${prevSuffix(tv)}${prevDays(tv) === 0 ? "" : " 대비"}`}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 32, justifyContent: "center" }}>
             <ToolSeats tv={tv} tool="jira" />
             <ToolSeats tv={tv} tool="smartsheet" />

@@ -52,7 +52,7 @@ export function parseTvParams(search: URLSearchParams): TvParams {
     intervalMs,
     all: search.get("view") === "all",
     fill: search.get("fit") === "fill",
-    range: { from: search.get("from"), to: search.get("to") },
+    range: { from: search.get("from") || null, to: search.get("to") || null },
     warnings,
   };
 }

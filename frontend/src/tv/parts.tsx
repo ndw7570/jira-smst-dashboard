@@ -102,7 +102,7 @@ export function monthTotals(tv: Tv, pick: "seat_months" | "unused_months" | "rec
 export const mmdd = (day: string) => day.slice(5);
 
 export function sinceText(slot: TvSinceSlot) {
-  return `기록 시작 ${mmdd(slot.from)} · ${mmdd(slot.since)} 부터 보입니다`;
+  return `기록 시작 ${mmdd(slot.from)}, ${mmdd(slot.since)} 부터 보입니다`;
 }
 
 export function monthsPending(tv: Tv) {
@@ -215,7 +215,7 @@ export function ToolTag({ tool, font }: { tool: TvToolKey; font: number }) {
 }
 
 export function byToolText(byTool: Record<TvToolKey, KindCounts>, kind: TvKind) {
-  return `Jira ${byTool.jira[kind]} · Smartsheet ${byTool.smartsheet[kind]}`;
+  return `Jira ${byTool.jira[kind]}  Smartsheet ${byTool.smartsheet[kind]}`;
 }
 
 export const reasonText = reasonKo;

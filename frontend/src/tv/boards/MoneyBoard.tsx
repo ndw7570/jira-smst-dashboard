@@ -125,14 +125,14 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
   };
   return (
     <section style={boardStyle} aria-label="돈">
-      <BoardHead n={4} title="돈" note="새는 돈 · 아낀 돈 · 새로 안 산 돈">
+      <BoardHead n={4} title="돈" note="새는 돈, 아낀 돈, 새로 안 산 돈">
         <span style={{ marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, background: C.warnSoft, color: C.warnInk, fontWeight: 600 }}>
           단가 = 계정 1개를 한 달 쓴 비용
         </span>
       </BoardHead>
       <div style={kpiRow(4)}>
         {kpi("지금 새는 돈 / 월", money.leaking, "미사용 계정 × 단가")}
-        {kpi("아낀 돈 · 누적", money.saved_total, "해제한 계정 × 단가")}
+        {kpi("아낀 돈 누적", money.saved_total, "해제한 계정 × 단가")}
         {kpi("1년이면", money.annual, "누적 × 12")}
         {kpi("새로 안 산 돈", money.not_bought, "해제 계정을 신규에게")}
       </div>

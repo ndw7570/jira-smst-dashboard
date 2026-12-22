@@ -29,7 +29,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
   const waiting = "수집 전";
   return (
     <section style={boardStyle} aria-label="사용량 현황">
-      <BoardHead n={2} title="사용량 현황" note="티켓 · 행을 얼마나 만들고 고쳤나" />
+      <BoardHead n={2} title="사용량 현황" note="티켓과 행을 얼마나 만들고 고쳤나" />
       <div style={kpiRow(4)}>
         <Kpi
           label="활동 건수"
@@ -86,7 +86,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
             <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="많이 쓰는 곳 상위 5" note="프로젝트 · 시트">
+        <Card title="많이 쓰는 곳 상위 5" note="프로젝트와 시트">
           {topRows(tv).length ? <HBars rows={topRows(tv)} font={30} nameWidth={300} /> : <Waiting font={28}>{periodWord(tv)} 활동이 없습니다</Waiting>}
         </Card>
       </div>

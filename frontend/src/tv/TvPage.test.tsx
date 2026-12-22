@@ -412,11 +412,11 @@ describe("round 2", () => {
   });
 
   it.each([
-    [1, "기록 시작 12-16 · 01-01 부터 보입니다"],
-    [3, "기록 시작 12-16 · 12-17 부터 보입니다"],
-    [4, "기록 시작 12-16 · 01-01 부터 보입니다"],
-    [6, "기록 시작 12-16 · 01-15 부터 보입니다"],
-    [6, "기록 시작 12-16 · 01-01 부터 보입니다"],
+    [1, "기록 시작 12-16, 01-01 부터 보입니다"],
+    [3, "기록 시작 12-16, 12-17 부터 보입니다"],
+    [4, "기록 시작 12-16, 01-01 부터 보입니다"],
+    [6, "기록 시작 12-16, 01-15 부터 보입니다"],
+    [6, "기록 시작 12-16, 01-01 부터 보입니다"],
   ])("board %i says when a short history fills in: %s [A2-12]", async (n, text) => {
     serveTv(shortHistoryTv);
     openTv(`/tv?board=${n}`);
@@ -429,9 +429,9 @@ describe("round 2", () => {
     serveTv(shortHistoryTv);
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
-    expect(within(all).getByRole("region", { name: "변동 현황" })).toHaveTextContent("기록 시작 12-16 · 12-17 부터 보입니다");
-    expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
-    expect(within(all).getByRole("region", { name: "계정 정리" })).toHaveTextContent("기록 시작 12-16 · 01-01 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "변동 현황" })).toHaveTextContent("기록 시작 12-16, 12-17 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("기록 시작 12-16, 01-15 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "계정 정리" })).toHaveTextContent("기록 시작 12-16, 01-01 부터 보입니다");
     expect(within(all).getByRole("region", { name: "개인별 현황" })).toHaveTextContent("03-16");
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 22)).toEqual([]);
@@ -527,7 +527,7 @@ describe("round 3 null number cells", () => {
       expect(tile.children[2]).toHaveTextContent(/^01-15 부터 보입니다$/);
       expect(tile.querySelector("svg")).toBeNull();
     }
-    expect(stage()).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
+    expect(stage()).toHaveTextContent("기록 시작 12-16, 01-15 부터 보입니다");
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 28)).toEqual([]);
   });
@@ -547,7 +547,7 @@ describe("round 3 null number cells", () => {
     const reclaim = within(all).getByRole("region", { name: "회수 목록" });
     const bigs = Array.from(reclaim.querySelectorAll("span")).filter((span) => sizeOf(span) === 60);
     expect(bigs.map((span) => span.textContent)).toEqual(["-", "-", "-"]);
-    expect(sinceLines(reclaim)).toEqual(["기록 시작 12-16 · 01-15 부터 보입니다"]);
+    expect(sinceLines(reclaim)).toEqual(["기록 시작 12-16, 01-15 부터 보입니다"]);
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 22)).toEqual([]);
   });
@@ -768,7 +768,7 @@ describe("short previous period [v0.0.41]", () => {
     serveTv(shortPrevTv);
     openTv("/tv?board=1");
     await screen.findByTestId("tv-board");
-    expect(stage()).toHaveTextContent("사용 · 미사용 · 직전 기록 없음");
+    expect(stage()).toHaveTextContent("사용, 미사용, 직전 기록 없음");
     expect(stage()).not.toHaveTextContent("직전 30일 대비");
   });
 
@@ -776,8 +776,8 @@ describe("short previous period [v0.0.41]", () => {
     serveTv(shortPrevTv);
     openTv("/tv?view=all");
     const all = await screen.findByTestId("tv-all");
-    expect(all).toHaveTextContent("▲ 8 · 직전 5일");
-    expect(all).toHaveTextContent("▲ 6 · 직전 기록 없음");
+    expect(all).toHaveTextContent("▲ 8, 직전 5일");
+    expect(all).toHaveTextContent("▲ 6, 직전 기록 없음");
   });
 });
 
@@ -989,6 +989,59 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
     fireEvent.click(screen.getByRole("button", { name: "웹 화면" }));
     await waitFor(() => expect(seen[0]).toBe(`/?from=${RANGE_FROM}&to=2026-12-17`));
     stop();
+  });
+
+  it("treats an empty from and to as no period", async () => {
+    serveTv();
+    const router = openTv("/tv?from=&to=");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("최근 30일");
+    const seen: string[] = [];
+    const stop = router.subscribe((state) => seen.push(`${state.location.pathname}${state.location.search}`));
+    press("w");
+    await waitFor(() => expect(seen[0]).toBe("/"));
+    stop();
+  });
+
+  it("W works while a Korean input method is on", async () => {
+    serveTv();
+    const router = openTv();
+    await screen.findByTestId("tv-board");
+    const seen: string[] = [];
+    const stop = router.subscribe((state) => seen.push(state.location.pathname));
+    fireEvent.keyDown(window, { key: "ㅈ", code: "KeyW" });
+    await waitFor(() => expect(seen[0]).toBe("/"));
+    stop();
+  });
+});
+
+describe("v0.0.5 1차 space key limits [f7-19]", () => {
+  it("does not pause the combined view, so A comes back rotating", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    press(" ");
+    press("a");
+    await screen.findByTestId("tv-board");
+    expect(screen.getByRole("button", { name: "순환 멈춤" })).toBeInTheDocument();
+    expect(screen.queryByTestId("tv-paused")).toBeNull();
+  });
+
+  it("does not show 멈춤 on a fixed board", async () => {
+    serveTv();
+    openTv("/tv?board=3");
+    await screen.findByTestId("tv-board");
+    press(" ");
+    expect(screen.queryByTestId("tv-paused")).toBeNull();
+  });
+
+  it("ignores a held space key", async () => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    press(" ");
+    fireEvent.keyDown(window, { key: " ", repeat: true });
+    expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
   });
 });
 

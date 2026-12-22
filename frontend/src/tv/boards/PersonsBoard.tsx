@@ -25,11 +25,11 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
   const last = (cell: TvCell | null) => (cell === null ? "" : daysAgo(cell.last, tv.today));
   return (
     <section style={boardStyle} aria-label="개인별 현황">
-      <BoardHead n={5} title="개인별 현황" note="사람마다 두 도구를 쓰나 · 이름은 가림" />
+      <BoardHead n={5} title="개인별 현황" note="사람마다 두 도구를 쓰나, 이름은 가림" />
       <div style={kpiRow(4)}>
         <Kpi label="사용" value={fmt(p.used)} unit="명" delta={`${periodWord(tv)} 활동 있음`} />
         <Kpi label="미사용" value={fmt(p.unused)} unit="명" delta={`${periodWord(tv)} 활동 없음`} />
-        <Kpi label="검토 대상 · 90일 넘게" value={fmt(p.review)} unit="명" delta="미사용 중 91일 이상" />
+        <Kpi label="검토 대상 90일 넘게" value={fmt(p.review)} unit="명" delta="미사용 중 91일 이상" />
         <div style={{ background: C.surface, borderRadius: 20, height: 206, display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
           <Donut
             segments={[
@@ -87,7 +87,7 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
             <Waiting font={28}>아직 사람 기록이 없습니다</Waiting>
           )}
           <div style={{ fontSize: 28, color: C.ink3, marginTop: "auto" }}>
-            미사용인 사람이 위로 · 전체 {fmt(total)}명 중 {Math.min(7, p.rows.length)}명 · 전체 목록은 로그인 화면에서
+            미사용인 사람이 위로, 전체 {fmt(total)}명 중 {Math.min(7, p.rows.length)}명, 전체 목록은 로그인 화면에서
           </div>
         </Card>
       </div>

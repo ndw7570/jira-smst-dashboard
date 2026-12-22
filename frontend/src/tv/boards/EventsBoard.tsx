@@ -34,7 +34,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
   const pending = eventsPending(tv);
   return (
     <section style={boardStyle} aria-label="변동 현황">
-      <BoardHead n={3} title="변동 현황" note="계정이 들어오고 · 바뀌고 · 나간다" />
+      <BoardHead n={3} title="변동 현황" note="계정이 들어오고, 바뀌고, 나간다" />
       <div style={kpiRow(3)}>
         {KINDS.map((kind) => (
           <Kpi
@@ -78,7 +78,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
           )}
           <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", gap: 12, margin: "auto 0 10px", paddingTop: 14 }}>
             날짜별 변동
-            <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>초록 생성 · 노랑 수정 · 빨강 삭제</span>
+            <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>초록 생성, 노랑 수정, 빨강 삭제</span>
           </div>
           <EventStrip tv={tv} font={28} height={48} />
         </Card>

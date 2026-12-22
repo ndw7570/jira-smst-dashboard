@@ -94,7 +94,7 @@ function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: str
 }
 
 function shortTag(tv: Tv, tool?: TvToolKey): string {
-  return prevDays(tv, tool) < tv.period.days ? ` · ${prevSuffix(tv, tool)}` : "";
+  return prevDays(tv, tool) < tv.period.days ? `, ${prevSuffix(tv, tool)}` : "";
 }
 
 function Accounts({ tv }: { tv: Tv }) {
@@ -138,7 +138,7 @@ function Accounts({ tv }: { tv: Tv }) {
                       {tool ? (
                         <>
                           <div style={LAB}>
-                            사용 <b style={{ color: C.ink }}>{fmt(tool.used)}</b> · 미사용 <b style={{ color: C.ink }}>{fmt(tool.unused)}</b>
+                            사용 <b style={{ color: C.ink }}>{fmt(tool.used)}</b>, 미사용 <b style={{ color: C.ink }}>{fmt(tool.unused)}</b>
                           </div>
                           <div style={LAB}>계정 {fmt(tool.accounts)}</div>
                         </>
@@ -208,10 +208,10 @@ function Money({ tv }: { tv: Tv }) {
     const saved = splitWon(tv.money.saved_total);
     const year = splitWon(tv.money.annual);
     return (
-      <Cell span={3} n={4} title="돈" note="월별 비용 · 만원">
+      <Cell span={3} n={4} title="돈" note="월별 비용, 만원">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Big value={leak.num} unit={leak.unit} label="지금 새는 돈 / 월" color={C.badInk} />
-          <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적 · 1년이면 ${year.num}${year.unit}`} color={C.okInk} />
+          <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적, 1년이면 ${year.num}${year.unit}`} color={C.okInk} />
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
           <MonthsOr tv={tv} values={tv.money.months.map((m) => m.value)} labels={tv.money.months.map((m) => m.month)} font={22} big={48} format={manwon}>
