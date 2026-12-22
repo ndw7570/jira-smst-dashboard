@@ -1,11 +1,11 @@
 import type { Tv } from "../../api/tv";
-import { Card, Delta, Kpi, Waiting } from "../charts";
-import { BoardHead, KINDS, KIND_COLOR, KindTag, ToolTag, boardStyle, cellPad, eventsPending, kpiRow, midRow, overall, periodWord, prevWord, reasonText, sinceText } from "../parts";
+import { CARD_TITLE, Card, Delta, Kpi, Waiting } from "../charts";
+import { BoardHead, KINDS, KIND_COLOR, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, prevWord, reasonText } from "../parts";
 import { C, ROTATION_SCALE, dayLabel } from "../theme";
 import { EventLine } from "./EventLine";
 
 export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height: number }) {
-  const days = tv.events.daily;
+  const days = fromDay(tv.events.daily, eventsFrom(tv));
   const block = Math.max(8, Math.floor((height - 8) / 3));
   return (
     <div>
@@ -31,7 +31,6 @@ export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height:
 
 export function EventsBoard({ tv }: { tv: Tv }) {
   const { totals, changed_by_reason, prev, by_tool, recent } = tv.events;
-  const pending = eventsPending(tv);
   return (
     <section style={boardStyle} aria-label="변동 현황">
       <BoardHead n={3} title="변동 현황" note="계정이 들어오고, 바뀌고, 나간다" />
@@ -47,9 +46,9 @@ export function EventsBoard({ tv }: { tv: Tv }) {
         ))}
       </div>
       <div style={midRow("1.45fr 1fr")}>
-        <Card title="계정 업무 흐름" note={pending ? sinceText(pending) : "칸 높이 = 건수"}>
+        <Card title="계정 업무 흐름" note="칸 높이 = 건수">
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <EventLine totals={totals} byTool={by_tool} reasons={changed_by_reason} pool={overall(tv)?.accounts ?? null} width={1000} height={440} font={32} small={28} />
+            <EventLine totals={totals} byTool={by_tool} reasons={changed_by_reason} width={1000} height={440} font={32} small={28} />
           </div>
         </Card>
         <Card title="최근 변동" note="이름은 가림">
@@ -74,13 +73,13 @@ export function EventsBoard({ tv }: { tv: Tv }) {
               </tbody>
             </table>
           ) : (
-            <Waiting font={28}>{pending ? sinceText(pending) : `${periodWord(tv)} 변동이 없습니다`}</Waiting>
+            <Waiting font={28}>{`${periodWord(tv)} 변동이 없습니다`}</Waiting>
           )}
-          <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", gap: 12, margin: "auto 0 10px", paddingTop: 14 }}>
+          <div style={{ fontSize: CARD_TITLE, fontWeight: 600, display: "flex", alignItems: "center", gap: 11, margin: "auto 0 9px", paddingTop: 13 }}>
             날짜별 변동
             <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>초록 생성, 노랑 수정, 빨강 삭제</span>
           </div>
-          <EventStrip tv={tv} font={28} height={48} />
+          <EventStrip tv={tv} font={28} height={44} />
         </Card>
       </div>
     </section>

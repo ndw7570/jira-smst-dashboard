@@ -1,6 +1,6 @@
-import type { Tv } from "../../api/tv";
+import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Card, Delta, HBars, Kpi, Legend, Spark, Swatch, Waiting } from "../charts";
-import { BoardHead, boardStyle, kpiRow, midRow, overall, periodWord, prevSuffix } from "../parts";
+import { BoardHead, activityFrom, boardStyle, fromDay, kpiRow, midRow, overall, periodWord, prevSuffix } from "../parts";
 import { C, ROTATION_SCALE, TOOL_COLOR, TOOLS, dayLabel, fmt } from "../theme";
 
 export function dayTicks(days: string[]) {
@@ -8,10 +8,14 @@ export function dayTicks(days: string[]) {
   return days.map((day, i) => ((i % 7 === 0 && last - i >= 4) || i === last ? dayLabel(day) : ""));
 }
 
+export function recordedDaily(tv: Tv, key: TvToolKey) {
+  return fromDay(tv.tools[key]?.daily ?? [], activityFrom(tv));
+}
+
 export function dailyTotals(tv: Tv) {
-  const present = TOOLS.map((key) => tv.tools[key]).filter((tool) => tool !== null);
+  const present = TOOLS.filter((key) => tv.tools[key] !== null).map((key) => recordedDaily(tv, key));
   if (present.length === 0) return [];
-  return present[0].daily.map((_, i) => present.reduce((sum, tool) => sum + (tool.daily[i]?.value ?? 0), 0));
+  return present[0].map((_, i) => present.reduce((sum, daily) => sum + (daily[i]?.value ?? 0), 0));
 }
 
 export function topRows(tv: Tv) {
@@ -25,7 +29,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
   const jira = tv.tools.jira;
   const ss = tv.tools.smartsheet;
   const present = TOOLS.filter((key) => tv.tools[key] !== null);
-  const days = present.length ? tv.tools[present[0]]!.daily.map((d) => d.day) : [];
+  const days = present.length ? recordedDaily(tv, present[0]).map((d) => d.day) : [];
   const waiting = "수집 전";
   return (
     <section style={boardStyle} aria-label="사용량 현황">
@@ -45,7 +49,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
           }
           value={fmt(jira?.items ?? null)}
           delta={jira ? <Delta diff={jira.items - jira.prev.items} unit="" goodUp scale={ROTATION_SCALE} suffix={prevSuffix(tv, "jira")} /> : waiting}
-          spark={jira ? <Spark values={jira.daily.map((d) => d.value)} color={C.jira} /> : undefined}
+          spark={jira ? <Spark values={recordedDaily(tv, "jira").map((d) => d.value)} color={C.jira} /> : undefined}
         />
         <Kpi
           label={
@@ -55,7 +59,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
           }
           value={fmt(ss?.items ?? null)}
           delta={ss ? <Delta diff={ss.items - ss.prev.items} unit="" goodUp scale={ROTATION_SCALE} suffix={prevSuffix(tv, "smartsheet")} /> : waiting}
-          spark={ss ? <Spark values={ss.daily.map((d) => d.value)} color={C.ss} /> : undefined}
+          spark={ss ? <Spark values={recordedDaily(tv, "smartsheet").map((d) => d.value)} color={C.ss} /> : undefined}
         />
         <Kpi
           label="1인당 활동"
@@ -66,7 +70,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
       </div>
       <div style={midRow("1.5fr 1fr")}>
         <Card title="일별 활동" note={periodWord(tv)}>
-          {present.length ? (
+          {days.length ? (
             <>
               <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
                 <Area
@@ -74,7 +78,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
                   height={360}
                   font={28}
                   labels={dayTicks(days)}
-                  series={present.map((key) => ({ values: tv.tools[key]!.daily.map((d) => d.value), color: TOOL_COLOR[key] }))}
+                  series={present.map((key) => ({ values: recordedDaily(tv, key).map((d) => d.value), color: TOOL_COLOR[key] }))}
                 />
               </div>
               <Legend
@@ -83,7 +87,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
               />
             </>
           ) : (
-            <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
+            <Waiting font={28}>{present.length ? "-" : "두 도구 모두 수집 전입니다"}</Waiting>
           )}
         </Card>
         <Card title="많이 쓰는 곳 상위 5" note="프로젝트와 시트">

@@ -1,15 +1,15 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { KindCounts, Tv, TvHeadline, TvKind, TvRange, TvSeats, TvSinceSlot, TvToolKey, TvToolSeats } from "../api/tv";
+import type { KindCounts, Tv, TvHeadline, TvKind, TvMonth, TvRange, TvSeats, TvToolKey, TvToolSeats } from "../api/tv";
 import { prevTag, reasonKo, shortestCovered } from "../format";
-import { C, TOOL_LABEL, TOOLS, fmt, monthLabel } from "./theme";
+import { C, ROTATION_SCALE, TOOL_LABEL, TOOLS } from "./theme";
 
 export function BoardHead({ n, title, note, children }: { n: number; title: string; note: string; children?: ReactNode }) {
   return (
-    <div style={{ fontSize: 36, fontWeight: 700, display: "flex", alignItems: "center", gap: 16, height: 52, flex: "none" }}>
+    <div style={{ fontSize: ROTATION_SCALE.title, fontWeight: 700, display: "flex", alignItems: "center", gap: 15, height: 48, flex: "none" }}>
       <span
         style={{
-          width: 52,
-          height: 52,
+          width: 48,
+          height: 48,
           borderRadius: "50%",
           background: C.ink,
           color: C.page,
@@ -21,21 +21,21 @@ export function BoardHead({ n, title, note, children }: { n: number; title: stri
       >
         {n}
       </span>
-      <h2 style={{ fontSize: 36, margin: 0 }}>{title}</h2>
+      <h2 style={{ fontSize: ROTATION_SCALE.title, margin: 0 }}>{title}</h2>
       <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: 6 }}>{note}</span>
       {children}
     </div>
   );
 }
 
-export const boardStyle: CSSProperties = { flex: 1, display: "flex", flexDirection: "column", gap: 20, minHeight: 0, width: "100%" };
+export const boardStyle: CSSProperties = { flex: 1, display: "flex", flexDirection: "column", gap: 18, minHeight: 0, width: "100%" };
 
 export function kpiRow(columns: number): CSSProperties {
-  return { display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 20, flex: "none" };
+  return { display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 18, flex: "none" };
 }
 
 export function midRow(columns: string): CSSProperties {
-  return { flex: 1, display: "grid", gridTemplateColumns: columns, gap: 20, minHeight: 0 };
+  return { flex: 1, display: "grid", gridTemplateColumns: columns, gap: 18, minHeight: 0 };
 }
 
 export function overall(tv: Tv): (TvHeadline & { prev: TvHeadline | null }) | null {
@@ -49,7 +49,8 @@ export function prevDays(tv: Tv, tool?: TvToolKey): number {
 }
 
 export function prevSuffix(tv: Tv, tool?: TvToolKey): string {
-  return prevTag(prevDays(tv, tool));
+  const days = prevDays(tv, tool);
+  return days === 0 ? "" : prevTag(days);
 }
 
 export function rangeText(tv: Tv | undefined, range: TvRange): string {
@@ -62,7 +63,7 @@ export function compareText(tv: Tv | undefined, range: TvRange): string {
   const head = rangeText(tv, range);
   if (!tv) return head;
   const days = prevDays(tv);
-  return `${head}  ${days === 0 ? "직전 기록 없음" : `직전 ${days}일과 비교`}`;
+  return days === 0 ? head : `${head}  직전 ${days}일과 비교`;
 }
 
 export function periodWord(tv: Tv): string {
@@ -88,85 +89,46 @@ export function seatSum(tv: Tv): TvSeats | null {
   };
 }
 
-export function monthTotals(tv: Tv, pick: "seat_months" | "unused_months" | "reclaimed_months") {
+export interface MonthPoint {
+  month: string;
+  value: number;
+}
+
+function recorded(tv: Tv, i: number) {
+  return TOOLS.some((key) => (tv.tools[key]?.seat_months[i]?.value ?? null) !== null);
+}
+
+export function monthTotals(tv: Tv, pick: "seat_months" | "unused_months" | "reclaimed_months"): MonthPoint[] {
   const present = TOOLS.map((key) => tv.tools[key]).filter((tool) => tool !== null);
-  if (present.length === 0) return { labels: [] as string[], values: [] as (number | null)[] };
-  const base = present[0][pick];
-  const values = base.map((_, i) => {
+  if (present.length === 0) return [];
+  return present[0][pick].flatMap((point, i) => {
     const parts = present.map((tool) => tool[pick][i]?.value ?? null);
-    return parts.every((v) => v === null) ? null : parts.reduce<number>((sum, v) => sum + (v ?? 0), 0);
+    if (parts.every((v) => v === null) || !recorded(tv, i)) return [];
+    return [{ month: point.month, value: parts.reduce<number>((sum, v) => sum + (v ?? 0), 0) }];
   });
-  return { labels: base.map((point) => point.month), values };
+}
+
+export function filledMonths(months: TvMonth[]): MonthPoint[] {
+  return months.flatMap((point) => (point.value === null ? [] : [{ month: point.month, value: point.value }]));
 }
 
 export const mmdd = (day: string) => day.slice(5);
 
-export function sinceText(slot: TvSinceSlot) {
-  return `기록 시작 ${mmdd(slot.from)}, ${mmdd(slot.since)} 부터 보입니다`;
+export function activityFrom(tv: Tv): string | null {
+  return tv.since.review?.from ?? null;
 }
 
-export function monthsPending(tv: Tv) {
-  const slot = tv.since.months;
-  return slot && slot.since > tv.today ? slot : null;
+export function eventsFrom(tv: Tv): string | null {
+  return tv.since.events?.since ?? null;
 }
 
-export function eventsPending(tv: Tv) {
-  const slot = tv.since.events;
-  return slot && slot.since > tv.period.from ? slot : null;
+export function fromDay<T extends { day: string }>(days: T[], start: string | null): T[] {
+  return start === null ? days : days.filter((day) => day.day >= start);
 }
 
 export function reviewPending(tv: Tv) {
   const slot = tv.since.review;
-  return slot && slot.since > tv.today ? slot : null;
-}
-
-export function sinceLine(slot: TvSinceSlot) {
-  return `${mmdd(slot.since)} 부터 보입니다`;
-}
-
-export function waitingKpi(value: number | null, slot: TvSinceSlot | null) {
-  return value === null && slot ? { unit: undefined, delta: sinceLine(slot), spark: undefined } : {};
-}
-
-function singleMonth(tv: Tv, values: (number | null)[], labels: string[]) {
-  const filled = values.flatMap((value, i) => (value === null ? [] : [i]));
-  if (values.length === 0 || (filled.length > 1 && !monthsPending(tv))) return null;
-  const i = filled.length ? filled[filled.length - 1] : values.length - 1;
-  return { month: labels[i], value: values[i] };
-}
-
-export function MonthsOr({
-  tv,
-  values,
-  labels,
-  font,
-  big,
-  format = fmt,
-  quiet = false,
-  children,
-}: {
-  tv: Tv;
-  values: (number | null)[];
-  labels: string[];
-  font: number;
-  big: number;
-  format?: (value: number | null) => string;
-  quiet?: boolean;
-  children: ReactNode;
-}) {
-  const single = singleMonth(tv, values, labels);
-  if (!single) return <>{children}</>;
-  const slot = quiet ? null : monthsPending(tv);
-  return (
-    <div
-      data-testid="month-single"
-      style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center", minWidth: 0 }}
-    >
-      <b style={{ fontSize: big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{format(single.value)}</b>
-      <span style={{ fontSize: font, color: C.ink3 }}>{monthLabel(single.month)}</span>
-      {slot ? <span style={{ fontSize: font, color: C.ink3 }}>{sinceText(slot)}</span> : null}
-    </div>
-  );
+  return slot !== null && slot.since > tv.today;
 }
 
 export const KIND_LABEL: Record<TvKind, string> = { added: "생성", changed: "수정", removed: "삭제" };

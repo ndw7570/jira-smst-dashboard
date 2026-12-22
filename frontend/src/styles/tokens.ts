@@ -243,7 +243,7 @@ export const color: Record<ColorToken, string> = {
 
 export const font = {"fontSans": "\"Pretendard Variable\", Pretendard, system-ui, sans-serif", "fontMono": "\"JetBrains Mono\", ui-monospace, monospace"} as const;
 
-export const tv = {"stageWidth": 1920, "stageHeight": 1080, "safe": 48, "rotateMs": 30000, "refreshMs": 20000, "staleMs": 60000, "rotation": {"label": 28, "body": 32, "title": 36, "big": 96}, "all": {"label": 22, "body": 24, "title": 28, "big": 60}, "minFont": {"rotation": 28, "all": 22}, "markMin": 4} as const;
+export const tv = {"stageWidth": 1920, "stageHeight": 1080, "safe": 48, "rotateMs": 30000, "refreshMs": 60000, "staleMs": 180000, "rotation": {"label": 28, "body": 32, "title": 36, "sub": 44, "big": 88}, "all": {"label": 22, "body": 24, "title": 28, "mid": 32, "big": 54}, "minFont": {"rotation": 28, "all": 22}, "markMin": 4} as const;
 
 export const breakpoint = {"md": 768, "lg": 1024} as const;
 

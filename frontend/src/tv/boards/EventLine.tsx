@@ -34,7 +34,6 @@ export function EventLine({
   totals,
   byTool,
   reasons,
-  pool,
   width,
   height: fullHeight,
   font,
@@ -43,7 +42,6 @@ export function EventLine({
   totals: KindCounts;
   byTool: Record<TvToolKey, KindCounts> | null;
   reasons: ReasonCounts | null;
-  pool: number | null;
   width: number;
   height: number;
   font: number;
@@ -52,12 +50,10 @@ export function EventLine({
   const reasonText = reasons ? reasonLine(reasons) : "";
   const reasonH = reasonText ? small + 16 : 0;
   const height = fullHeight - reasonH;
-  const column = width / 4;
+  const column = width / 3;
   const stepW = Math.round(column * 0.5);
-  const poolW = Math.round(column * 0.8);
   const reserve = Math.max(font + 18, byTool ? small * 2 + 26 : 0);
-  const poolH = height - 2 * reserve;
-  const maxStep = poolH * 0.8;
+  const maxStep = (height - 2 * reserve) * 0.8;
   const maxCount = Math.max(1, ...KINDS.map((kind) => totals[kind]));
   const mid = height / 2;
   const center = (i: number) => column * (i + 0.5);
@@ -65,9 +61,8 @@ export function EventLine({
     const h = Math.max(4, (totals[kind] / maxCount) * maxStep);
     return { kind, h, x: center(i) - stepW / 2, y: mid - h / 2 };
   });
-  const poolX = center(3) - poolW / 2;
-  const rights = [...steps.map((step) => step.x + stepW), poolX + poolW];
-  const lefts = [...steps.map((step) => step.x), poolX];
+  const rights = steps.map((step) => step.x + stepW);
+  const lefts = steps.map((step) => step.x);
   const reasonX = steps[1].x;
   const reasonRoom = width - reasonX - 8;
   const reasonGuess = Array.from(reasonText).length * small * 0.92;
@@ -88,14 +83,7 @@ export function EventLine({
             : null}
         </g>
       ))}
-      <rect data-box="pool" x={poolX} y={reserve} width={poolW} height={poolH} rx={14} fill={C.track} stroke={C.inkFaint} strokeWidth={2} />
-      <text x={center(3)} y={mid - 8} textAnchor="middle" fontSize={font} fontWeight={700} fill={C.ink}>
-        지금 계정
-      </text>
-      <text x={center(3)} y={mid + font + 8} textAnchor="middle" fontSize={font * 1.35} fontWeight={800} fill={C.ink}>
-        {fmt(pool)}
-      </text>
-      {[0, 1, 2].map((i) => (
+      {[0, 1].map((i) => (
         <Arrow key={i} from={rights[i] + ARROW_GAP} to={lefts[i + 1] - ARROW_GAP} y={mid} />
       ))}
       {reasonText ? (

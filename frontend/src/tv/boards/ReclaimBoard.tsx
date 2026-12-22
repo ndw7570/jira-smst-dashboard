@@ -1,12 +1,12 @@
 import type { Tv } from "../../api/tv";
-import { Card, Kpi, Spark, VBars, Waiting } from "../charts";
-import { BoardHead, MonthsOr, ToolTag, boardStyle, cellPad, kpiRow, midRow, monthTotals, periodWord, prevWord, reasonText, sinceText, waitingKpi } from "../parts";
+import { CARD_TITLE, Card, Kpi, Spark, VBars, Waiting } from "../charts";
+import { BoardHead, ToolTag, boardStyle, cellPad, kpiRow, midRow, monthTotals, periodWord, prevWord, reasonText } from "../parts";
 import { C, dayLabel, fmt, monthLabel } from "../theme";
 
 export function ReclaimFlow({ tv, width, height, font }: { tv: Tv; width: number; height: number; font: number }) {
   const { target, reclaimed, remaining, new: fresh } = tv.reclaim_total;
   if (target === null || reclaimed === null || remaining === null) {
-    return <Waiting font={font}>{tv.since.reclaim ? sinceText(tv.since.reclaim) : `${prevWord(tv)} 기록이 쌓이면 보입니다`}</Waiting>;
+    return <Waiting font={font}>-</Waiting>;
   }
   const freshCount = fresh ?? 0;
   const span = Math.max(1, target, reclaimed + remaining);
@@ -26,7 +26,7 @@ export function ReclaimFlow({ tv, width, height, font }: { tv: Tv; width: number
       </text>
       <rect x={20} y={topY} width={Math.max(4, target * scale)} height={barH} rx={12} fill={C.other} />
       <text x={20 + Math.max(4, target * scale) / 2} y={topY + barH / 2 + font * 0.45} textAnchor="middle" fontSize={font * 1.2} fontWeight={800} fill={C.ink}>
-        {fmt(target)}명
+        {fmt(target)}개
       </text>
       <text x={20} y={lowLabelY} fontSize={font} fill={C.ink3}>
         {periodWord(tv)}에
@@ -50,43 +50,39 @@ export function ReclaimFlow({ tv, width, height, font }: { tv: Tv; width: number
 export function ReclaimBoard({ tv }: { tv: Tv }) {
   const r = tv.reclaim_total;
   const months = monthTotals(tv, "reclaimed_months");
-  const since = tv.since.reclaim;
+  const unit = (value: number | null, text: string) => (value === null ? undefined : text);
   return (
     <section style={boardStyle} aria-label="회수 목록">
       <BoardHead n={6} title="회수 목록" note="안 쓰던 계정을 얼마나 거둬들였나, 이름은 가림" />
-      <div style={kpiRow(4)}>
-        <Kpi label="회수 대상" value={fmt(r.target)} unit="명" delta={`${prevWord(tv)} 미사용`} {...waitingKpi(r.target, since)} />
-        <Kpi label="회수" value={fmt(r.reclaimed)} unit="명" delta="지금 계정 목록에 없음" {...waitingKpi(r.reclaimed, since)} />
-        <Kpi label="남은 대상" value={fmt(r.remaining)} unit="명" delta="아직 계정을 쥐고 있음" {...waitingKpi(r.remaining, since)} />
+      <div style={kpiRow(3)}>
+        <Kpi label="회수 대상" value={fmt(r.target)} unit={unit(r.target, "개")} delta={`${prevWord(tv)} 미사용`} />
+        <Kpi label="회수" value={fmt(r.reclaimed)} unit={unit(r.reclaimed, "개")} delta="지금 계정 목록에 없음" />
         <Kpi
           label="회수율"
           value={r.rate === null ? "-" : String(r.rate)}
-          unit="%"
+          unit={unit(r.rate, "%")}
           delta="회수 ÷ 회수 대상"
-          spark={months.values.length ? <Spark values={months.values.map((v) => v ?? 0)} color={C.ok} /> : undefined}
-          {...waitingKpi(r.rate, since)}
+          spark={r.rate !== null && months.length ? <Spark values={months.map((m) => m.value)} color={C.ok} /> : undefined}
         />
       </div>
       <div style={midRow("1.2fr 1fr")}>
-        <Card title="회수 대상 → 회수, 남은 대상" note="막대 길이 = 사람 수">
+        <Card title="회수 대상 → 회수, 남은 대상" note="막대 길이 = 계정 수">
           <div style={{ height: 250, display: "flex" }}>
             <ReclaimFlow tv={tv} width={920} height={250} font={28} />
           </div>
-          <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", margin: "4px 0 6px" }}>
+          <div style={{ fontSize: CARD_TITLE, fontWeight: 600, display: "flex", alignItems: "center", margin: "4px 0 6px" }}>
             월별 회수
             <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>두 도구 합</span>
           </div>
           <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-            {months.values.length ? (
-              <MonthsOr tv={tv} values={months.values} labels={months.labels} font={28} big={72}>
-                <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.ok} font={28} />
-              </MonthsOr>
+            {months.length ? (
+              <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.ok} font={28} />
             ) : (
-              <Waiting font={28}>수집 전입니다</Waiting>
+              <Waiting font={28}>-</Waiting>
             )}
           </div>
         </Card>
-        <Card title="회수된 계정" note={`최근 ${tv.reclaimed_list.length}건`}>
+        <Card title="회수된 계정" note={`최근 ${tv.reclaimed_list.length}개`}>
           {tv.reclaimed_list.length ? (
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 30, fontVariantNumeric: "tabular-nums" }}>
               <tbody>
@@ -103,9 +99,8 @@ export function ReclaimBoard({ tv }: { tv: Tv }) {
               </tbody>
             </table>
           ) : (
-            <Waiting font={28}>{since ? sinceText(since) : "최근 회수된 계정이 없습니다"}</Waiting>
+            <Waiting font={28}>최근 회수된 계정이 없습니다</Waiting>
           )}
-          <div style={{ fontSize: 28, color: C.ink3, marginTop: "auto" }}>회수 = 회수 대상 중 지금 계정 목록에서 빠진 계정</div>
         </Card>
       </div>
     </section>

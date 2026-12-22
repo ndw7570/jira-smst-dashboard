@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Kpi, Spark, SPARK_MIN_WIDTH, sparkFits } from "./charts";
+import { Kpi, Spark, SPARK_GAP, SPARK_MIN_WIDTH, sparkFits } from "./charts";
 
 function renderKpi() {
   const { container } = render(<Kpi label="회수율" value="6,564" unit="%" delta="직전 30일" spark={<Spark values={[1, 3, 2, 5]} color="red" />} />);
@@ -36,7 +36,7 @@ describe("Kpi sparkline", () => {
 describe("sparkFits", () => {
   it("hides the sparkline when the free width is under 120px", () => {
     expect(sparkFits(400, 300)).toBe(false);
-    expect(sparkFits(400, 400 - 16 - SPARK_MIN_WIDTH + 1)).toBe(false);
+    expect(sparkFits(400, 400 - SPARK_GAP - SPARK_MIN_WIDTH + 1)).toBe(false);
   });
 
   it("keeps it when nothing is measured", () => {
@@ -44,7 +44,7 @@ describe("sparkFits", () => {
   });
 
   it("keeps it at 120px or more", () => {
-    expect(sparkFits(400, 400 - 16 - SPARK_MIN_WIDTH)).toBe(true);
+    expect(sparkFits(400, 400 - SPARK_GAP - SPARK_MIN_WIDTH)).toBe(true);
     expect(sparkFits(440, 200)).toBe(true);
   });
 });

@@ -1,8 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/envelope";
-import { tierLabels, type Tier } from "../api/accounts";
-import { rangeSearch, useTv, type Tv, type TvLogin } from "../api/tv";
+import { TV_REFRESH_MS, rangeSearch, useTv, type Tv, type TvLogin } from "../api/tv";
 import { AccountsBoard } from "./boards/AccountsBoard";
 import { AllView } from "./boards/AllView";
 import { EventsBoard } from "./boards/EventsBoard";
@@ -13,10 +12,9 @@ import { UsageBoard } from "./boards/UsageBoard";
 import { kstTime, useNow, useReducedMotion, useStageScale } from "./hooks";
 import { BOARD_COUNT, parseTvParams } from "./params";
 import { compareText } from "./parts";
-import { C, MotionContext, SAFE, STAGE_H, STAGE_W, fadeIn, useMotion } from "./theme";
+import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, useMotion } from "./theme";
 import "./tv.css";
 
-export const STALE_AFTER_MS = 60_000;
 export const HELP_SHOWN_MS = 5_000;
 
 const BOARD_NAMES = ["이용자 현황", "사용량 현황", "변동 현황", "돈", "미사용 현황", "회수 목록"];
@@ -40,31 +38,25 @@ const BoardView = memo(function BoardView({ n, tv }: { n: number; tv: Tv }) {
 export const FAIL_ALERT = 3;
 
 function LoginLine({ login }: { login: TvLogin | undefined }) {
-  if (login === undefined || login.last === null) return <span data-testid="tv-login" />;
-  const { last, fail_today: fails } = login;
-  const who = [last.name, tierLabels[last.role as Tier] ?? last.role].filter(Boolean).join(" ");
+  const fails = login?.fail_today ?? 0;
+  if (fails === 0) return <span data-testid="tv-login" />;
   return (
-    <span data-testid="tv-login" style={{ display: "flex", gap: 28, color: C.ink2 }}>
-      <span>
-        최근 로그인 <span style={{ fontVariantNumeric: "tabular-nums" }}>{kstTime(last.at, false)}</span> {who}
+    <span data-testid="tv-login" style={{ display: "flex", gap: 26, color: C.ink2 }}>
+      <span style={{ color: fails >= FAIL_ALERT ? C.badInk : undefined, fontWeight: fails >= FAIL_ALERT ? 700 : undefined }}>
+        오늘 로그인 실패 {fails}건
       </span>
-      {fails > 0 ? (
-        <span style={{ color: fails >= FAIL_ALERT ? C.badInk : undefined, fontWeight: fails >= FAIL_ALERT ? 700 : undefined }}>
-          오늘 로그인 실패 {fails}건
-        </span>
-      ) : null}
     </span>
   );
 }
 
-function Clock() {
+function Clock({ all }: { all: boolean }) {
   const now = useNow(1000);
-  return <span style={{ fontSize: 38, fontWeight: 600, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{kstTime(now, false)}</span>;
+  return <span style={{ fontSize: all ? 32 : 36, fontWeight: 600, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{kstTime(now, false)}</span>;
 }
 
 function useStale(updatedAt: number, hasData: boolean) {
   const now = useNow(1000);
-  return hasData && now - updatedAt > STALE_AFTER_MS;
+  return hasData && now - updatedAt > STALE_MS;
 }
 
 function StaleBand({ updatedAt, hasData }: { updatedAt: number; hasData: boolean }) {
@@ -75,7 +67,7 @@ function StaleBand({ updatedAt, hasData }: { updatedAt: number; hasData: boolean
       role="alert"
       style={{ position: "absolute", left: 0, right: 0, top: 0, background: C.bad, color: C.ink, fontSize: 30, fontWeight: 700, textAlign: "center", padding: 10, borderRadius: 12, zIndex: 5 }}
     >
-      데이터 멈춤, 마지막 갱신 {kstTime(updatedAt, true)} 뒤 60초 넘게 새 데이터를 받지 못했습니다
+      데이터 멈춤, 마지막 갱신 {kstTime(updatedAt, false)} 뒤 {STALE_MS / 1000}초 넘게 새 데이터를 받지 못했습니다
     </div>
   );
 }
@@ -83,9 +75,9 @@ function StaleBand({ updatedAt, hasData }: { updatedAt: number; hasData: boolean
 function UpdatedAt({ updatedAt, hasData }: { updatedAt: number; hasData: boolean }) {
   const stale = useStale(updatedAt, hasData);
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-      <i style={{ width: 16, height: 16, borderRadius: "50%", display: "inline-block", background: stale ? C.bad : C.ok }} />
-      갱신 {hasData ? kstTime(updatedAt, true) : "-"}
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+      <i style={{ width: 15, height: 15, borderRadius: "50%", display: "inline-block", background: stale ? C.bad : C.ok }} />
+      갱신 {hasData ? kstTime(updatedAt, false) : "-"}
     </span>
   );
 }
@@ -99,7 +91,7 @@ function ModeSwitch({ all, onChange }: { all: boolean; onChange: (all: boolean) 
       style={{
         all: "unset",
         cursor: "pointer",
-        padding: "6px 22px",
+        padding: "6px 20px",
         fontSize: 28,
         color: on ? C.page : C.ink3,
         background: on ? C.ink : "transparent",
@@ -110,7 +102,7 @@ function ModeSwitch({ all, onChange }: { all: boolean; onChange: (all: boolean) 
     </button>
   );
   return (
-    <span role="group" aria-label="화면 방식" style={{ display: "inline-flex", border: `2px solid ${C.line}`, borderRadius: 14, overflow: "hidden" }}>
+    <span role="group" aria-label="화면 방식" style={{ display: "inline-flex", border: `2px solid ${C.line}`, borderRadius: 13, overflow: "hidden" }}>
       {button(!all, "순환", false)}
       {button(all, "합본", true)}
     </span>
@@ -122,7 +114,7 @@ function WebButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      style={{ all: "unset", cursor: "pointer", padding: "6px 22px", fontSize: 28, color: C.ink3, border: `2px solid ${C.line}`, borderRadius: 14 }}
+      style={{ all: "unset", cursor: "pointer", padding: "6px 20px", fontSize: 28, color: C.ink3, border: `2px solid ${C.line}`, borderRadius: 13 }}
     >
       웹 화면
     </button>
@@ -135,7 +127,7 @@ function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void
       type="button"
       aria-label={paused ? "순환 재생" : "순환 멈춤"}
       onClick={onClick}
-      style={{ all: "unset", cursor: "pointer", padding: "6px 22px", fontSize: 28, color: C.ink, border: `2px solid ${C.line}`, borderRadius: 14 }}
+      style={{ all: "unset", cursor: "pointer", padding: "6px 20px", fontSize: 28, color: C.ink, border: `2px solid ${C.line}`, borderRadius: 13 }}
     >
       {paused ? "▶" : "❚❚"}
     </button>
@@ -223,7 +215,7 @@ function failure(error: unknown): { title: string; lines: string[] } {
     return { title: "TV 화면은 회사 네트워크에서만 열립니다", lines: ["회사 안 네트워크에 연결된 화면에서 다시 열어 주세요"] };
   }
   const message = error instanceof Error ? error.message : String(error);
-  return { title: "데이터를 받지 못했습니다", lines: [message, "20초마다 다시 시도합니다"] };
+  return { title: "데이터를 받지 못했습니다", lines: [message, `${TV_REFRESH_MS / 1000}초마다 다시 시도합니다`] };
 }
 
 function shutOut(error: unknown) {
@@ -379,28 +371,28 @@ export function TvPage() {
   return (
     <MotionContext.Provider value={!reduced}>
       <Stage fill={params.fill}>
-        <header style={{ display: "flex", alignItems: "center", gap: 28, height: 64, flex: "none" }}>
-          <h1 style={{ fontSize: 40, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
+        <header style={{ display: "flex", alignItems: "center", gap: 26, height: 59, flex: "none" }}>
+          <h1 style={{ fontSize: all ? 28 : 32, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
             Jira와 Smartsheet 사용 현황
-            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14, whiteSpace: "pre" }}>{compareText(data, params.range)}</small>
+            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 13, whiteSpace: "pre" }}>{compareText(data, params.range)}</small>
           </h1>
           {blocked ? null : (
-            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 28, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 26, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
               {all || params.fixed !== null ? null : <PauseButton paused={paused} onClick={togglePause} />}
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
-              <Clock />
+              <Clock all={all} />
             </div>
           )}
         </header>
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
         {blocked || all ? null : (
-          <footer style={{ height: 40, flex: "none", display: "flex", alignItems: "center", gap: 22, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+          <footer style={{ height: 37, flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
             <LoginLine login={data?.login} />
-            <span style={{ display: "flex", gap: 10 }} aria-hidden="true">
+            <span style={{ display: "flex", gap: 9 }} aria-hidden="true">
               {order.map((n, i) => (
-                <i key={n} style={{ width: 14, height: 14, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
+                <i key={n} style={{ width: 13, height: 13, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
               ))}
             </span>
             <span

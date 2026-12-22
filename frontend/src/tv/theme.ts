@@ -5,6 +5,7 @@ import { palette, tv } from "../styles/tokens";
 export const STAGE_W = tv.stageWidth;
 export const STAGE_H = tv.stageHeight;
 export const SAFE = tv.safe;
+export const STALE_MS = tv.staleMs;
 
 export const C = palette.tv;
 
@@ -21,6 +22,8 @@ export interface Scale {
 
 export const ROTATION_SCALE: Scale = tv.rotation;
 export const ALL_SCALE: Scale = tv.all;
+export const SUB_BIG = tv.rotation.sub;
+export const ALL_MID = tv.all.mid;
 
 export const MotionContext = createContext(true);
 

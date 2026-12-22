@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, periodWord, prevDays, prevSuffix, prevWord, reviewPending, seatSum, sinceText } from "../parts";
-import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
+import { activityFrom, filledMonths, fromDay, midRow, monthTotals, overall, periodWord, prevDays, prevSuffix, prevWord, reviewPending, seatSum } from "../parts";
+import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
 import { EventLine } from "./EventLine";
 import { manwon, splitWon } from "./MoneyBoard";
 import { dayTicks } from "./UsageBoard";
@@ -13,13 +13,13 @@ function Cell({ span, n, title, note, children }: { span: number; n: number; tit
   return (
     <section
       aria-label={title}
-      style={{ gridColumn: `span ${span}`, background: C.surface, borderRadius: 18, padding: "16px 22px", display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}
+      style={{ gridColumn: `span ${span}`, background: C.surface, borderRadius: 17, padding: "15px 20px", display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}
     >
-      <div style={{ fontSize: 28, fontWeight: 700, display: "flex", alignItems: "center", gap: 10, marginBottom: 6, whiteSpace: "nowrap" }}>
+      <div style={{ fontSize: 28, fontWeight: 700, display: "flex", alignItems: "center", gap: 9, marginBottom: 6, whiteSpace: "nowrap" }}>
         <span
           style={{
-            width: 36,
-            height: 36,
+            width: 33,
+            height: 33,
             borderRadius: "50%",
             background: C.ink,
             color: C.page,
@@ -56,7 +56,7 @@ function Big({
 }) {
   return (
     <div style={side ? { display: "flex", alignItems: "baseline", gap: 14, minWidth: 0 } : { display: "flex", flexDirection: "column", minWidth: 0 }}>
-      <span style={{ fontSize: 60, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color, whiteSpace: "nowrap" }}>
+      <span style={{ fontSize: ALL_SCALE.big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color, whiteSpace: "nowrap" }}>
         {value}
         {unit ? <small style={{ fontSize: 24, color: C.ink3, fontWeight: 500, marginLeft: 4 }}>{unit}</small> : null}
       </span>
@@ -86,7 +86,7 @@ function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: str
   if (diff === null) return null;
   if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음{tag}</span>;
   return (
-    <span style={{ color: diff > 0 === goodUp ? C.ok : C.bad }}>
+    <span style={{ color: diff > 0 === goodUp ? C.okInk : C.badInk }}>
       {`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}
       {tag ? <span style={{ color: C.ink3 }}>{tag}</span> : null}
     </span>
@@ -94,7 +94,8 @@ function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: str
 }
 
 function shortTag(tv: Tv, tool?: TvToolKey): string {
-  return prevDays(tv, tool) < tv.period.days ? ` (${prevSuffix(tv, tool)})` : "";
+  const suffix = prevSuffix(tv, tool);
+  return suffix && prevDays(tv, tool) < tv.period.days ? ` (${suffix})` : "";
 }
 
 function Accounts({ tv }: { tv: Tv }) {
@@ -114,7 +115,7 @@ function Accounts({ tv }: { tv: Tv }) {
                   { value: all.unused, color: C.other },
                 ]}
               >
-                <text x={110} y={131} textAnchor="middle" fontSize={60} fontWeight={800} fill={C.ink}>
+                <text x={110} y={131} textAnchor="middle" fontSize={ALL_SCALE.big} fontWeight={800} fill={C.ink}>
                   {all.used_rate === null ? "-" : `${all.used_rate}%`}
                 </text>
               </Donut>
@@ -151,9 +152,6 @@ function Accounts({ tv }: { tv: Tv }) {
               })}
             </div>
           </div>
-          <div style={{ ...LAB, textAlign: "center" }}>
-            미사용 계정 {fmt(all.unused)}, 사용 <Diff diff={all.prev ? all.used - all.prev.used : null} unit="명" goodUp tag={shortTag(tv)} />
-          </div>
         </>
       ) : (
         <Waiting font={24}>수집 전입니다</Waiting>
@@ -167,10 +165,11 @@ function Usage({ tv }: { tv: Tv }) {
   const jira = tv.tools.jira;
   const ss = tv.tools.smartsheet;
   const present = TOOLS.filter((key) => tv.tools[key] !== null);
-  const days = present.length ? tv.tools[present[0]]!.daily.map((d) => d.day) : [];
+  const daily = (key: TvToolKey) => fromDay(tv.tools[key]?.daily ?? [], activityFrom(tv));
+  const days = present.length ? daily(present[0]).map((d) => d.day) : [];
   return (
     <Cell span={5} n={2} title="사용량 현황" note={all ? `1인당 ${fmt(all.per_person)}건, ${periodWord(tv)}` : periodWord(tv)}>
-      <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 24 }}>
+      <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 22 }}>
         <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp tag={shortTag(tv)} />} />
         <UsageNumber
           value={jira?.items ?? null}
@@ -186,16 +185,16 @@ function Usage({ tv }: { tv: Tv }) {
         />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", marginTop: 6 }}>
-        {present.length ? (
+        {days.length ? (
           <Area
             width={700}
             height={230}
             font={22}
             labels={dayTicks(days)}
-            series={present.map((key) => ({ values: tv.tools[key]!.daily.map((d) => d.value), color: TOOL_COLOR[key] }))}
+            series={present.map((key) => ({ values: daily(key).map((d) => d.value), color: TOOL_COLOR[key] }))}
           />
         ) : (
-          <Waiting font={24}>수집 전입니다</Waiting>
+          <Waiting font={24}>{present.length ? "-" : "수집 전입니다"}</Waiting>
         )}
       </div>
     </Cell>
@@ -207,6 +206,7 @@ function Money({ tv }: { tv: Tv }) {
     const leak = splitWon(tv.money.leaking);
     const saved = splitWon(tv.money.saved_total);
     const year = splitWon(tv.money.annual);
+    const costs = filledMonths(tv.money.months);
     return (
       <Cell span={3} n={4} title="돈" note="월별 비용, 만원">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -214,9 +214,11 @@ function Money({ tv }: { tv: Tv }) {
           <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적, 1년이면 ${year.num}${year.unit}`} color={C.okInk} />
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-          <MonthsOr tv={tv} values={tv.money.months.map((m) => m.value)} labels={tv.money.months.map((m) => m.month)} font={22} big={48} format={manwon}>
-            <VBars values={tv.money.months.map((m) => m.value)} labels={tv.money.months.map((m) => monthLabel(m.month))} colors={C.money} font={22} format={manwon} />
-          </MonthsOr>
+          {costs.length ? (
+            <VBars values={costs.map((m) => m.value)} labels={costs.map((m) => monthLabel(m.month))} colors={C.money} font={22} format={manwon} />
+          ) : (
+            <Waiting font={24}>-</Waiting>
+          )}
         </div>
       </Cell>
     );
@@ -230,12 +232,10 @@ function Money({ tv }: { tv: Tv }) {
         <Big value={fmt(seats?.freed_total ?? null)} unit="개" label="해제 누적" color={C.okInk} />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-        {months.values.length ? (
-          <MonthsOr tv={tv} values={months.values} labels={months.labels} font={22} big={48}>
-            <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.money} font={22} />
-          </MonthsOr>
+        {months.length ? (
+          <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={22} />
         ) : (
-          <Waiting font={24}>수집 전입니다</Waiting>
+          <Waiting font={24}>{seats ? "-" : "수집 전입니다"}</Waiting>
         )}
       </div>
     </Cell>
@@ -243,13 +243,11 @@ function Money({ tv }: { tv: Tv }) {
 }
 
 function Events({ tv }: { tv: Tv }) {
-  const pending = eventsPending(tv);
   return (
     <Cell span={5} n={3} title="변동 현황" note="칸 높이 = 건수">
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <EventLine totals={tv.events.totals} byTool={null} reasons={tv.events.changed_by_reason} pool={overall(tv)?.accounts ?? null} width={700} height={310} font={24} small={22} />
+        <EventLine totals={tv.events.totals} byTool={null} reasons={tv.events.changed_by_reason} width={700} height={310} font={24} small={22} />
       </div>
-      {pending ? <div style={{ ...LAB, textAlign: "center" }}>{sinceText(pending)}</div> : null}
     </Cell>
   );
 }
@@ -257,9 +255,7 @@ function Events({ tv }: { tv: Tv }) {
 function Reclaim({ tv }: { tv: Tv }) {
   const motion = useMotion();
   const r = tv.reclaim_total;
-  const since = tv.since.reclaim;
-  const waiting = (value: number | null, unit: string) => (value === null && since ? { value: "-" } : { value: fmt(value), unit });
-  const pending = since !== null && [r.target, r.reclaimed, r.remaining, r.new].some((value) => value === null);
+  const waiting = (value: number | null, unit: string) => (value === null ? { value: "-" } : { value: fmt(value), unit });
   const span = Math.max(1, r.target ?? 0, (r.reclaimed ?? 0) + (r.remaining ?? 0));
   const width = (value: number | null) => `${((value ?? 0) / span) * 100}%`;
   const bar = (value: number | null, color: string, text: string, fg = C.ink) => (
@@ -273,20 +269,19 @@ function Reclaim({ tv }: { tv: Tv }) {
         {prevWord(tv)} 미사용 → {periodWord(tv)}
       </div>
       <div data-testid="reclaim-numbers" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-        <Big side {...waiting(r.reclaimed, "명 회수")} label={r.reclaimed === null && since ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} color={C.okInk} />
-        <Big side {...waiting(r.remaining, "명")} label="남은 대상" color={C.badInk} />
-        <Big side {...waiting(r.new, "명")} label="신규" color={C.jira3} />
+        <Big side {...waiting(r.reclaimed, "개 회수")} label={r.reclaimed === null ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} color={C.okInk} />
+        <Big side {...waiting(r.remaining, "개")} label="남은 대상" color={C.badInk} />
+        <Big side {...waiting(r.new, "개")} label="신규" color={C.jira3} />
       </div>
       {r.target === null ? null : (
         <div data-testid="reclaim-bars" style={{ width: "100%", marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-          {bar(r.target, C.other, `회수 대상 ${fmt(r.target)}명`)}
+          {bar(r.target, C.other, `회수 대상 ${fmt(r.target)}개`)}
           <div style={{ display: "flex", gap: 6 }}>
             {bar(r.reclaimed, C.ok, `회수 ${fmt(r.reclaimed)}`, C.onOk)}
             {bar(r.remaining, C.bad, `남은 대상 ${fmt(r.remaining)}`)}
           </div>
         </div>
       )}
-      {pending && since ? <div style={{ ...LAB, marginTop: 10, whiteSpace: "normal" }}>{sinceText(since)}</div> : null}
     </Cell>
   );
 }
@@ -315,7 +310,6 @@ function Persons({ tv }: { tv: Tv }) {
       <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
         <VBars values={values} labels={BIN_LABEL} colors={BIN_COLOR} font={22} />
       </div>
-      {review ? <div style={LAB}>90일+ 는 {mmdd(review.since)} 부터</div> : null}
     </Cell>
   );
 }
@@ -325,7 +319,7 @@ export function AllView({ tv }: { tv: Tv }) {
   return (
     <div
       data-testid="tv-all"
-      style={{ ...midRow("repeat(12, 1fr)"), gridTemplateRows: "1fr 1fr", gap: 18, ...fadeIn(motion) }}
+      style={{ ...midRow("repeat(12, 1fr)"), gridTemplateRows: "1fr 1fr", gap: 17, ...fadeIn(motion) }}
     >
       <Accounts tv={tv} />
       <Usage tv={tv} />

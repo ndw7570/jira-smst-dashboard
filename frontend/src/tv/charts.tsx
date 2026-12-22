@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { C, fmt, growX, growY, useMotion, type Scale } from "./theme";
+import { C, ROTATION_SCALE, fmt, growX, growY, useMotion, type Scale } from "./theme";
 
 export interface Segment {
   value: number;
@@ -170,7 +170,7 @@ export function Spark({ values, color }: { values: number[]; color: string }) {
 }
 
 export const SPARK_MIN_WIDTH = 120;
-export const SPARK_GAP = 16;
+export const SPARK_GAP = 15;
 
 export function sparkFits(rowWidth: number, deltaWidth: number) {
   if (rowWidth <= 0) return true;
@@ -236,10 +236,11 @@ export function VBars({
   const motion = useMotion();
   const max = Math.max(1, ...values.map((v) => v ?? 0));
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 14, flex: 1, minHeight: 0, paddingBottom: font + 12, height: "100%" }}>
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 13, flex: 1, minHeight: 0, paddingBottom: font + 12, height: "100%" }}>
       {values.map((value, i) => (
         <div
           key={labels[i]}
+          data-bar
           style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", position: "relative" }}
         >
           <b style={{ fontSize: font, marginBottom: 6, whiteSpace: "nowrap" }}>{format(value)}</b>
@@ -250,7 +251,7 @@ export function VBars({
               height: `${((value ?? 0) / max) * 100}%`,
               minHeight: 6,
               maxHeight: `calc(100% - ${font + 12}px)`,
-              borderRadius: "10px 10px 0 0",
+              borderRadius: "9px 9px 0 0",
               background: Array.isArray(colors) ? colors[i] : colors,
               ...growY(motion),
             }}
@@ -275,12 +276,12 @@ export function Delta({
   scale: Scale;
   suffix: string;
 }) {
-  if (diff === null) return <span style={{ color: C.ink3 }}>직전 비교 없음</span>;
+  if (diff === null) return null;
   if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
   const up = diff > 0;
   return (
     <span style={{ fontSize: scale.label }}>
-      <span style={{ color: goodUp === null ? C.ink : up === goodUp ? C.ok : C.bad }}>
+      <span style={{ color: goodUp === null ? C.ink : up === goodUp ? C.okInk : C.badInk }}>
         {up ? "▲" : "▼"} {fmt(Math.abs(diff))}
         {unit}
       </span>
@@ -289,10 +290,12 @@ export function Delta({
   );
 }
 
+export const CARD_TITLE = 32;
+
 export const cardStyle: CSSProperties = {
   background: C.surface,
-  borderRadius: 20,
-  padding: "22px 28px",
+  borderRadius: 18,
+  padding: "20px 26px",
   display: "flex",
   flexDirection: "column",
   minHeight: 0,
@@ -304,7 +307,7 @@ export function Card({ title, note, children, style }: { title?: ReactNode; note
   return (
     <div style={{ ...cardStyle, ...style }}>
       {title ? (
-        <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+        <div style={{ fontSize: CARD_TITLE, fontWeight: 600, display: "flex", alignItems: "center", gap: 11, marginBottom: 9 }}>
           {title}
           {note ? <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>{note}</span> : null}
         </div>
@@ -322,9 +325,9 @@ export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; va
     <div
       style={{
         background: C.surface,
-        borderRadius: 20,
-        padding: "14px 28px",
-        height: 206,
+        borderRadius: 18,
+        padding: "13px 26px",
+        height: 190,
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
@@ -333,13 +336,13 @@ export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; va
         minWidth: 0,
       }}
     >
-      <div style={{ fontSize: 28, color: C.ink3, display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>{label}</div>
-      <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1.05, fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em", whiteSpace: "nowrap" }}>
+      <div style={{ fontSize: 28, color: C.ink3, display: "flex", alignItems: "center", gap: 9, whiteSpace: "nowrap" }}>{label}</div>
+      <div style={{ fontSize: ROTATION_SCALE.big, fontWeight: 800, lineHeight: 1.05, fontVariantNumeric: "tabular-nums", letterSpacing: "-.02em", whiteSpace: "nowrap" }}>
         {value}
         {unit ? <small style={{ fontSize: 32, fontWeight: 500, color: C.ink3, marginLeft: 6 }}>{unit}</small> : null}
       </div>
       {delta !== undefined || spark ? (
-        <div ref={rowRef} data-kpi-row style={{ display: "flex", alignItems: "center", gap: SPARK_GAP, minWidth: 0, height: 40 }}>
+        <div ref={rowRef} data-kpi-row style={{ display: "flex", alignItems: "center", gap: SPARK_GAP, minWidth: 0, height: 37 }}>
           {delta !== undefined ? (
             <div ref={deltaRef} style={{ flex: "none", fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
               {delta}
@@ -356,15 +359,28 @@ export function Kpi({ label, value, unit, delta, spark }: { label: ReactNode; va
   );
 }
 
-export function Swatch({ color, size = 20 }: { color: string; size?: number }) {
+export function Swatch({ color, size = 18 }: { color: string; size?: number }) {
   return <i style={{ width: size, height: size, borderRadius: 5, display: "inline-block", background: color, flex: "none" }} />;
 }
 
-export function Legend({ items, font, children }: { items: { label: string; color: string }[]; font: number; children?: ReactNode }) {
+export function Legend({
+  items,
+  font,
+  column = false,
+  children,
+}: {
+  items: { label: string; color: string }[];
+  font: number;
+  column?: boolean;
+  children?: ReactNode;
+}) {
+  const layout: CSSProperties = column
+    ? { flexDirection: "column", alignItems: "flex-start", gap: 10 }
+    : { alignItems: "center", flexWrap: "wrap", gap: 20 };
   return (
-    <div style={{ display: "flex", gap: 22, fontSize: font, color: C.ink3, alignItems: "center", flexWrap: "wrap" }}>
+    <div style={{ display: "flex", fontSize: font, color: C.ink3, ...layout }}>
       {items.map((item) => (
-        <span key={item.label} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span key={item.label} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
           <Swatch color={item.color} /> {item.label}
         </span>
       ))}

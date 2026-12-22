@@ -1,6 +1,6 @@
-import type { Tv, TvMoney, TvSeats, TvSinceSlot } from "../../api/tv";
+import type { Tv, TvMoney } from "../../api/tv";
 import { Card, Kpi, VBars, Waiting } from "../charts";
-import { BoardHead, MonthsOr, boardStyle, kpiRow, midRow, mmdd, monthTotals, periodWord, seatSum, waitingKpi } from "../parts";
+import { BoardHead, boardStyle, filledMonths, kpiRow, midRow, monthTotals, periodWord, seatSum } from "../parts";
 import { C, fmt, monthLabel, won } from "../theme";
 
 export interface Step {
@@ -29,7 +29,6 @@ export function Waterfall({
   width,
   height,
   font,
-  since = null,
 }: {
   steps: Step[];
   end?: { label: string; value: number | null };
@@ -37,9 +36,8 @@ export function Waterfall({
   width: number;
   height: number;
   font: number;
-  since?: TvSinceSlot | null;
 }) {
-  const empty = since ? `${mmdd(since.since)} 부터` : "-";
+  const empty = "-";
   const bars = stack(steps);
   const all = [...bars.flatMap((b) => [b.low, b.high]), end?.value ?? 0];
   const max = Math.max(1, ...all) * 1.08;
@@ -108,15 +106,6 @@ export function moneySteps(money: TvMoney): Step[] {
   ];
 }
 
-export function seatSteps(seats: TvSeats): Step[] {
-  return [
-    { label: "계정", value: seats.seats, kind: "base" },
-    { label: "미사용", value: seats.unused, kind: "minus" },
-    { label: "해제", value: seats.freed, kind: "plus" },
-    { label: "안 산 계정", value: seats.reused, kind: "plus" },
-  ];
-}
-
 const chip = { marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, fontWeight: 600 } as const;
 
 export function boughtText(tv: Tv): string | null {
@@ -137,10 +126,10 @@ function Bought({ tv }: { tv: Tv }) {
 }
 
 function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
-  const since = tv.since.reclaim;
+  const months = filledMonths(money.months);
   const kpi = (label: string, value: number | null, delta: string) => {
     const parts = splitWon(value);
-    return <Kpi label={label} value={parts.num} unit={parts.unit} delta={delta} {...waitingKpi(value, since)} />;
+    return <Kpi label={label} value={parts.num} unit={value === null ? undefined : parts.unit} delta={delta} />;
   };
   return (
     <section style={boardStyle} aria-label="돈">
@@ -159,13 +148,15 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
       <div style={midRow("1.3fr 1fr")}>
         <Card title="계정 비용은 어디로 가나" note="한 달 기준">
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <Waterfall steps={moneySteps(money)} end={{ label: "결과", value: money.waterfall_end }} format={won} width={960} height={440} font={30} since={since} />
+            <Waterfall steps={moneySteps(money)} end={{ label: "결과", value: money.waterfall_end }} format={won} width={960} height={440} font={30} />
           </div>
         </Card>
         <Card title="월별 계정 비용" note="단위 만원">
-          <MonthsOr tv={tv} values={money.months.map((m) => m.value)} labels={money.months.map((m) => m.month)} font={28} big={96} format={manwon}>
-            <VBars values={money.months.map((m) => m.value)} labels={money.months.map((m) => monthLabel(m.month))} colors={C.money} font={28} format={manwon} />
-          </MonthsOr>
+          {months.length ? (
+            <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={28} format={manwon} />
+          ) : (
+            <Waiting font={28}>-</Waiting>
+          )}
         </Card>
       </div>
     </section>
@@ -174,7 +165,7 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
 
 function SeatView({ tv }: { tv: Tv }) {
   const seats = seatSum(tv);
-  const months = monthTotals(tv, "seat_months");
+  const months = monthTotals(tv, "unused_months");
   return (
     <section style={boardStyle} aria-label="계정 정리">
       <BoardHead n={4} title="계정 정리" note="미사용 계정, 해제한 계정, 새로 안 산 계정">
@@ -183,26 +174,17 @@ function SeatView({ tv }: { tv: Tv }) {
       <div style={kpiRow(4)}>
         <Kpi label="미사용 계정" value={fmt(seats?.unused ?? null)} unit="개" delta={`${periodWord(tv)} 활동 없음`} />
         <Kpi label="해제한 계정 누적" value={fmt(seats?.freed_total ?? null)} unit="개" delta="기록이 쌓인 뒤 전체" />
-        <Kpi label="새로 안 산 계정" value={fmt(seats?.reused ?? null)} unit="개" delta="해제 계정을 신규에게" {...waitingKpi(seats?.reused ?? null, tv.since.reclaim)} />
+        <Kpi label="새로 안 산 계정" value={fmt(seats?.reused ?? null)} unit={seats?.reused == null ? undefined : "개"} delta="해제 계정을 신규에게" />
         <Kpi label="지금 계정" value={fmt(seats?.seats ?? null)} unit="개" delta="두 도구 합" />
       </div>
-      <div style={midRow("1.3fr 1fr")}>
-        <Card title="계정은 어디로 가나" note={periodWord(tv)}>
-          {seats ? (
-            <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-              <Waterfall steps={seatSteps(seats)} format={fmt} width={960} height={440} font={30} since={tv.since.reclaim} />
+      <div style={midRow("1fr")}>
+        <Card title="월별 미사용 계정">
+          {months.length ? (
+            <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+              <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={28} />
             </div>
           ) : (
-            <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
-          )}
-        </Card>
-        <Card title="월별 계정 수" note="두 도구 합">
-          {months.values.length ? (
-            <MonthsOr tv={tv} values={months.values} labels={months.labels} font={28} big={96}>
-              <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.money} font={28} />
-            </MonthsOr>
-          ) : (
-            <Waiting font={28}>수집 전입니다</Waiting>
+            <Waiting font={28}>{seats ? "-" : "두 도구 모두 수집 전입니다"}</Waiting>
           )}
         </Card>
       </div>

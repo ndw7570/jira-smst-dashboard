@@ -35,5 +35,5 @@
 
 .tv-usage-number {
   font-size: 48px;
-  font-size: clamp(32px, 24cqi, 60px);
+  font-size: clamp(32px, 24cqi, 54px);
 }

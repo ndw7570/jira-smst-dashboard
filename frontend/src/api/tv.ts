@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Covered } from "../format";
 import type { EventSource, ReclaimReason, ToolState } from "./dashboard";
+import { tv } from "../styles/tokens";
 import { ApiError, networkFailureMessage, unwrap } from "./envelope";
 
 export type TvToolKey = "jira" | "smartsheet";
@@ -138,7 +139,7 @@ export interface TvLogin {
   fail_today: number;
 }
 
-export const TV_REFRESH_MS = 20_000;
+export const TV_REFRESH_MS = tv.refreshMs;
 
 export interface TvRange {
   from: string | null;

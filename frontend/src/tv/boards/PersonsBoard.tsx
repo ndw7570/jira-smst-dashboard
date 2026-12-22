@@ -30,7 +30,7 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
         <Kpi label="사용" value={fmt(p.used)} unit="명" delta={`${periodWord(tv)} 활동 있음`} />
         <Kpi label="미사용" value={fmt(p.unused)} unit="명" delta={`${periodWord(tv)} 활동 없음`} />
         <Kpi label="검토 대상 90일 넘게" value={fmt(p.review)} unit="명" delta="미사용 중 91일 이상" />
-        <div style={{ background: C.surface, borderRadius: 20, height: 206, display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
+        <div style={{ background: C.surface, borderRadius: 18, height: 190, display: "flex", alignItems: "center", justifyContent: "center", gap: 22 }}>
           <Donut
             segments={[
               { value: p.used, color: C.ok },

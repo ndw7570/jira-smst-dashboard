@@ -1,7 +1,7 @@
 import type { Tv, TvToolKey } from "../../api/tv";
-import { Area, Card, Donut, Gauge, Legend, Waiting } from "../charts";
-import { BoardHead, MonthsOr, boardStyle, midRow, monthTotals, overall, prevDays, prevSuffix } from "../parts";
-import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fmt, growX, monthLabel, useMotion } from "../theme";
+import { Card, Donut, Gauge, Legend, VBars, Waiting } from "../charts";
+import { BoardHead, boardStyle, midRow, monthTotals, overall } from "../parts";
+import { C, ROTATION_SCALE, SUB_BIG, TOOL_COLOR, TOOL_LABEL, fmt, growX, monthLabel, useMotion } from "../theme";
 
 function ratio(part: number, whole: number) {
   return whole > 0 ? part / whole : null;
@@ -13,7 +13,7 @@ function rateText(rate: number | null) {
 
 function Change({ diff, goodUp }: { diff: number | null; goodUp: boolean }) {
   if (diff === null) return <span data-change>{"\u00a0"}</span>;
-  const color = diff === 0 ? C.ink3 : diff > 0 === goodUp ? C.ok : C.bad;
+  const color = diff === 0 ? C.ink3 : diff > 0 === goodUp ? C.okInk : C.badInk;
   return (
     <span data-change style={{ color, whiteSpace: "nowrap" }}>
       {diff === 0 ? "같음" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}명`}
@@ -29,12 +29,12 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
   }
   const color = TOOL_COLOR[tool];
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 24, flex: 1 }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 22, flex: 1 }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: "none" }}>
-        <Gauge ratio={ratio(data.used, data.accounts)} color={color} size={200} width={18} big={rateText(data.used_rate)} bigSize={44} />
+        <Gauge ratio={ratio(data.used, data.accounts)} color={color} size={200} width={18} big={rateText(data.used_rate)} bigSize={SUB_BIG} />
         <span style={{ fontSize: 28, color: C.ink3 }}>{TOOL_LABEL[tool]}</span>
       </div>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: C.ink3 }}>
           {(
             [
@@ -45,7 +45,7 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
           ).map(([label, value, change]) => (
             <span key={label} style={{ display: "flex", flexDirection: "column" }}>
               {label}
-              <b style={{ color: C.ink, fontSize: 44, lineHeight: 1.1 }}>{fmt(value)}</b>
+              <b style={{ color: C.ink, fontSize: SUB_BIG, lineHeight: 1.1 }}>{fmt(value)}</b>
               {change}
             </span>
           ))}
@@ -67,18 +67,17 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
     { value: tv.tools.smartsheet?.used ?? 0, color: C.ss },
     { value: all?.unused ?? 0, color: C.other },
   ];
-  const seatTools = TOOLS.filter((key) => tv.tools[key] !== null);
-  const labels = seatTools.length ? tv.tools[seatTools[0]]!.seat_months.map((m) => monthLabel(m.month)) : [];
-  const totals = monthTotals(tv, "seat_months");
+  const months = monthTotals(tv, "seat_months");
+  const labels = months.map((m) => monthLabel(m.month));
   return (
     <section style={boardStyle} aria-label="이용자 현황">
       <BoardHead n={1} title="이용자 현황" note="계정 중 몇 명이 쓰고 있나" />
-      <div style={midRow("440px 1fr 1fr")}>
+      <div style={midRow("405px 1fr 1fr")}>
         <Card title="두 도구 사용률" style={{ alignItems: "center" }}>
           {all ? (
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24 }}>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 22 }}>
               <Donut segments={segments} size={320} width={36}>
-                <text x={160} y={188} textAnchor="middle" fontSize={80} fontWeight={800} fill={C.ink}>
+                <text x={160} y={188} textAnchor="middle" fontSize={ROTATION_SCALE.big} fontWeight={800} fill={C.ink}>
                   {rateText(all.used_rate)}
                 </text>
               </Donut>
@@ -87,6 +86,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
               </span>
               <Legend
                 font={28}
+                column
                 items={[
                   { label: "Jira 사용", color: C.jira },
                   { label: "Smartsheet 사용", color: C.ss },
@@ -98,28 +98,19 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
             <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="도구별 계정 구성" note={`사용, 미사용, ${prevSuffix(tv)}${prevDays(tv) === 0 ? "" : " 대비"}`}>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 32, justifyContent: "center" }}>
+        <Card title="도구별 계정 구성">
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 29, justifyContent: "center" }}>
             <ToolSeats tv={tv} tool="jira" />
             <ToolSeats tv={tv} tool="smartsheet" />
           </div>
         </Card>
         <Card title="월별 계정 수" note={labels.length ? `${labels[0]} → ${labels[labels.length - 1]}` : undefined}>
-          {seatTools.length ? (
-            <MonthsOr tv={tv} values={totals.values} labels={totals.labels} font={28} big={96}>
-              <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-                <Area
-                  width={600}
-                  height={540}
-                  font={28}
-                  labels={labels}
-                  series={seatTools.map((key) => ({ values: tv.tools[key]!.seat_months.map((m) => m.value), color: TOOL_COLOR[key] }))}
-                />
-              </div>
-              <Legend font={28} items={seatTools.map((key) => ({ label: TOOL_LABEL[key], color: TOOL_COLOR[key] }))} />
-            </MonthsOr>
+          {months.length ? (
+            <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+              <VBars values={months.map((m) => m.value)} labels={labels} colors={C.jira} font={28} />
+            </div>
           ) : (
-            <Waiting font={28}>수집 전입니다</Waiting>
+            <Waiting font={28}>-</Waiting>
           )}
         </Card>
       </div>
