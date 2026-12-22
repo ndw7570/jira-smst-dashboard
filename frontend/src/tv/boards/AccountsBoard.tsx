@@ -1,7 +1,7 @@
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Card, Donut, Gauge, Legend, VBars, Waiting } from "../charts";
 import { BoardHead, boardStyle, midRow, monthStacks, overall } from "../parts";
-import { C, ROTATION_SCALE, SUB_BIG, TOOL_COLOR, TOOL_LABEL, fmt, growX, monthLabel, useMotion } from "../theme";
+import { C, ROTATION_SCALE, SUB_BIG, TOOL_COLOR, TOOL_LABEL, fmt, monthLabel } from "../theme";
 
 function ratio(part: number, whole: number) {
   return whole > 0 ? part / whole : null;
@@ -11,8 +11,7 @@ function rateText(rate: number | null) {
   return rate === null ? "-" : `${rate}%`;
 }
 
-function Change({ diff, goodUp }: { diff: number | null; goodUp: boolean }) {
-  if (diff === null) return <span data-change>{"\u00a0"}</span>;
+function Change({ diff, goodUp }: { diff: number; goodUp: boolean }) {
   const color = diff === 0 ? C.ink3 : diff > 0 === goodUp ? C.okInk : C.badInk;
   return (
     <span data-change style={{ color, whiteSpace: "nowrap" }}>
@@ -22,7 +21,6 @@ function Change({ diff, goodUp }: { diff: number | null; goodUp: boolean }) {
 }
 
 function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
-  const motion = useMotion();
   const data = tv.tools[tool];
   if (!data) {
     return <Waiting font={28}>{TOOL_LABEL[tool]} 수집 전, 첫 수집이 끝나면 채워집니다</Waiting>;
@@ -32,15 +30,16 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
     <div style={{ display: "flex", alignItems: "center", gap: 22, flex: 1 }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flex: "none" }}>
         <Gauge ratio={ratio(data.used, data.accounts)} color={color} size={200} width={18} big={rateText(data.used_rate)} bigSize={SUB_BIG} />
-        <span style={{ fontSize: 28, color: C.ink3 }}>{TOOL_LABEL[tool]}</span>
+        <span style={{ fontSize: 28, color: C.ink3 }}>
+          {TOOL_LABEL[tool]} 계정 {fmt(data.accounts)}
+        </span>
       </div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 7 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: C.ink3 }}>
+        <div style={{ display: "flex", justifyContent: "flex-start", gap: 59, fontSize: 28, color: C.ink3 }}>
           {(
             [
               ["사용", data.used, <Change key="d" diff={data.used - data.prev.used} goodUp />],
               ["미사용", data.unused, <Change key="d" diff={data.unused - data.prev.unused} goodUp={false} />],
-              ["계정", data.accounts, <Change key="d" diff={null} goodUp />],
             ] as const
           ).map(([label, value, change]) => (
             <span key={label} style={{ display: "flex", flexDirection: "column" }}>
@@ -49,10 +48,6 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
               {change}
             </span>
           ))}
-        </div>
-        <div style={{ display: "flex", height: 34, borderRadius: 10, overflow: "hidden", gap: 3, background: C.track }}>
-          <i style={{ width: `${(ratio(data.used, data.accounts) ?? 0) * 100}%`, background: color, ...growX(motion) }} />
-          <i style={{ width: `${(ratio(data.unused, data.accounts) ?? 0) * 100}%`, background: C.inkFaint, ...growX(motion) }} />
         </div>
         {data.accounts_note ? <div style={{ fontSize: 28, color: C.warnInk }}>{data.accounts_note}</div> : null}
       </div>
@@ -71,7 +66,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
   const labels = months.map((m) => monthLabel(m.month));
   return (
     <section style={boardStyle} aria-label="이용자 현황">
-      <BoardHead n={1} title="이용자 현황" note="계정 중 몇 명이 쓰고 있나" />
+      <BoardHead n={1} title="이용자 현황" />
       <div style={midRow("405px 1fr 1fr")}>
         <Card title="두 도구 사용률" style={{ alignItems: "center" }}>
           {all ? (

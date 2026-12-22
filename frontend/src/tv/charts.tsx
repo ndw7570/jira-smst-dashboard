@@ -200,21 +200,22 @@ export interface BarRow {
   color: string;
 }
 
-export function HBars({ rows, font, nameWidth }: { rows: BarRow[]; font: number; nameWidth: number }) {
+export function HBars({ rows, font }: { rows: BarRow[]; font: number }) {
   const motion = useMotion();
   const max = Math.max(1, ...rows.map((row) => row.value));
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1, justifyContent: "center" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 11, flex: 1, justifyContent: "center" }}>
       {rows.map((row) => (
         <div
           key={row.id ?? row.name}
-          style={{ display: "grid", gridTemplateColumns: `${nameWidth}px 1fr 120px`, gap: 16, alignItems: "center", fontSize: font }}
+          data-top-row
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 15, rowGap: 4, fontSize: font }}
         >
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{row.name}</span>
-          <div style={{ height: 32, background: C.track, borderRadius: 8, overflow: "hidden" }}>
-            <i style={{ display: "block", height: "100%", width: `${(row.value / max) * 100}%`, background: row.color, borderRadius: 8, ...growX(motion) }} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: "1 1 0%", minWidth: 0 }}>{row.name}</span>
+          <div style={{ height: 20, background: C.track, borderRadius: 7, overflow: "hidden", flex: "0 0 100%", order: 3 }}>
+            <i style={{ display: "block", height: "100%", width: `${(row.value / max) * 100}%`, background: row.color, borderRadius: 7, ...growX(motion) }} />
           </div>
-          <b style={{ textAlign: "right" }}>{fmt(row.value)}</b>
+          <b style={{ textAlign: "right", flex: "0 0 110px" }}>{fmt(row.value)}</b>
         </div>
       ))}
     </div>
@@ -304,13 +305,11 @@ export function Delta({
   unit,
   goodUp,
   scale,
-  suffix,
 }: {
   diff: number | null;
   unit: string;
   goodUp: boolean | null;
   scale: Scale;
-  suffix: string;
 }) {
   if (diff === null) return null;
   if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
@@ -321,7 +320,6 @@ export function Delta({
         {up ? "▲" : "▼"} {fmt(Math.abs(diff))}
         {unit}
       </span>
-      {suffix ? <span style={{ color: C.ink3 }}> ({suffix})</span> : null}
     </span>
   );
 }

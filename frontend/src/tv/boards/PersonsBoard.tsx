@@ -76,11 +76,10 @@ const head: CSSProperties = { ...cellPad, fontSize: 28, color: C.ink3, fontWeigh
 
 export function PersonsBoard({ tv }: { tv: Tv }) {
   const p = tv.persons;
-  const total = p.used + p.unused;
   const last = (cell: TvCell | null) => (cell === null ? "" : daysAgo(cell.last, tv.today));
   return (
     <section style={boardStyle} aria-label="미사용 현황">
-      <BoardHead n={5} title="미사용 현황" note="사람마다 두 도구를 쓰나, 이름은 가림" />
+      <BoardHead n={5} title="미사용 현황" />
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)", gap: 18, flex: "none" }}>
         <Card style={{ justifyContent: "center" }}>
           <div data-testid="people-big" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -101,10 +100,7 @@ export function PersonsBoard({ tv }: { tv: Tv }) {
         </Card>
       </div>
       <div style={midRow("1fr")}>
-        <Card
-          title="사람별 사용 상태"
-          note={`미사용인 사람이 위로, 전체 ${fmt(total)}명 중 ${Math.min(TABLE_ROWS, p.rows.length)}명, 전체 목록은 로그인 화면에서`}
-        >
+        <Card title="사람별 사용 상태" note="미사용 먼저">
           {p.rows.length ? (
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 30, fontVariantNumeric: "tabular-nums" }}>
               <thead>

@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { KindCounts, Tv, TvHeadline, TvKind, TvMonth, TvRange, TvSeats, TvToolKey, TvToolSeats } from "../api/tv";
-import { prevTag, reasonKo, shortestCovered } from "../format";
+import { reasonKo, shortestCovered } from "../format";
 import type { StackPiece } from "./charts";
 import { C, ROTATION_SCALE, TOOL_COLOR, TOOL_LABEL, TOOLS } from "./theme";
 
-export function BoardHead({ n, title, note, children }: { n: number; title: string; note: string; children?: ReactNode }) {
+export function BoardHead({ n, title, children }: { n: number; title: string; children?: ReactNode }) {
   return (
     <div style={{ fontSize: ROTATION_SCALE.title, fontWeight: 700, display: "flex", alignItems: "center", gap: 15, height: 48, flex: "none" }}>
       <span
@@ -23,7 +23,6 @@ export function BoardHead({ n, title, note, children }: { n: number; title: stri
         {n}
       </span>
       <h2 style={{ fontSize: ROTATION_SCALE.title, margin: 0 }}>{title}</h2>
-      <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: 6 }}>{note}</span>
       {children}
     </div>
   );
@@ -49,11 +48,6 @@ export function prevDays(tv: Tv, tool?: TvToolKey): number {
   return (tool ? tv.prev.covered[tool] : shortestCovered(tv.prev.covered)) ?? tv.period.days;
 }
 
-export function prevSuffix(tv: Tv, tool?: TvToolKey): string {
-  const days = prevDays(tv, tool);
-  return days === 0 ? "" : prevTag(days);
-}
-
 export function rangeText(tv: Tv | undefined, range: TvRange): string {
   if (range.from === null && range.to === null) return "최근 30일";
   if (tv) return `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
@@ -69,10 +63,6 @@ export function compareText(tv: Tv | undefined, range: TvRange): string {
 
 export function periodWord(tv: Tv): string {
   return tv.period.to === tv.today ? `최근 ${tv.period.days}일` : `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
-}
-
-export function prevWord(tv: Tv): string {
-  return `직전 ${tv.period.days}일`;
 }
 
 export function seatSum(tv: Tv): TvSeats | null {
@@ -151,7 +141,7 @@ export const KIND_COLOR: Record<TvKind, { bg: string; fg: string; bar: string }>
 };
 export const KINDS: TvKind[] = ["added", "changed", "removed"];
 
-export function KindTag({ kind, font }: { kind: TvKind; font: number }) {
+export function KindTag({ kind, font, lineHeight }: { kind: TvKind; font: number; lineHeight?: number }) {
   return (
     <span
       style={{
@@ -162,6 +152,7 @@ export function KindTag({ kind, font }: { kind: TvKind; font: number }) {
         fontWeight: 600,
         background: KIND_COLOR[kind].bg,
         color: KIND_COLOR[kind].fg,
+        lineHeight,
       }}
     >
       {KIND_LABEL[kind]}
@@ -169,7 +160,7 @@ export function KindTag({ kind, font }: { kind: TvKind; font: number }) {
   );
 }
 
-export function ToolTag({ tool, font }: { tool: TvToolKey; font: number }) {
+export function ToolTag({ tool, font, lineHeight }: { tool: TvToolKey; font: number; lineHeight?: number }) {
   const jira = tool === "jira";
   return (
     <span
@@ -181,10 +172,20 @@ export function ToolTag({ tool, font }: { tool: TvToolKey; font: number }) {
         fontWeight: 600,
         background: jira ? C.jiraSoft : C.ssSoft,
         color: jira ? C.jiraSoftInk : C.ssSoftInk,
+        lineHeight,
       }}
     >
       {TOOL_LABEL[tool]}
     </span>
+  );
+}
+
+export function ToolDot({ tool, size }: { tool: TvToolKey; size: number }) {
+  return (
+    <i
+      data-tool-dot
+      style={{ display: "inline-block", width: size, height: size, borderRadius: 4, background: TOOL_COLOR[tool], marginRight: 9, verticalAlign: -2 }}
+    />
   );
 }
 

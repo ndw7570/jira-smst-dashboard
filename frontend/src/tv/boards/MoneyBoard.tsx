@@ -1,6 +1,6 @@
 import type { Tv, TvMoney } from "../../api/tv";
 import { Card, Kpi, Legend, VBars, Waiting } from "../charts";
-import { BoardHead, boardStyle, filledMonths, kpiRow, midRow, monthStacks, periodWord, seatSum } from "../parts";
+import { BoardHead, boardStyle, filledMonths, kpiRow, midRow, monthStacks, seatSum } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fmt, monthLabel, won } from "../theme";
 
 export interface Step {
@@ -133,7 +133,7 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
   };
   return (
     <section style={boardStyle} aria-label="돈">
-      <BoardHead n={4} title="돈" note="새는 돈, 아낀 돈, 새로 안 산 돈">
+      <BoardHead n={4} title="돈">
         <span style={{ ...chip, background: C.warnSoft, color: C.warnInk }}>
           단가 = 계정 1개를 한 달 쓴 비용
         </span>
@@ -168,14 +168,14 @@ function SeatView({ tv }: { tv: Tv }) {
   const months = monthStacks(tv, "unused_months");
   return (
     <section style={boardStyle} aria-label="계정 정리">
-      <BoardHead n={4} title="계정 정리" note="미사용 계정, 해제한 계정, 새로 안 산 계정">
+      <BoardHead n={4} title="계정 정리">
         <Bought tv={tv} />
       </BoardHead>
       <div style={kpiRow(4)}>
-        <Kpi label="미사용 계정" value={fmt(seats?.unused ?? null)} unit="개" delta={`${periodWord(tv)} 활동 없음`} />
-        <Kpi label="해제한 계정 누적" value={fmt(seats?.freed_total ?? null)} unit="개" delta="기록이 쌓인 뒤 전체" />
-        <Kpi label="새로 안 산 계정" value={fmt(seats?.reused ?? null)} unit={seats?.reused == null ? undefined : "개"} delta="해제 계정을 신규에게" />
-        <Kpi label="지금 계정" value={fmt(seats?.seats ?? null)} unit="개" delta="두 도구 합" />
+        <Kpi label="미사용 계정" value={fmt(seats?.unused ?? null)} unit="개" />
+        <Kpi label="해제한 계정 누적" value={fmt(seats?.freed_total ?? null)} unit="개" />
+        <Kpi label="새로 안 산 계정" value={fmt(seats?.reused ?? null)} unit={seats?.reused == null ? undefined : "개"} />
+        <Kpi label="지금 계정" value={fmt(seats?.seats ?? null)} unit="개" />
       </div>
       <div style={midRow("1fr")}>
         <Card

@@ -1,6 +1,6 @@
 import type { Tv } from "../../api/tv";
 import { CARD_TITLE, Card, Delta, Kpi, Waiting } from "../charts";
-import { BoardHead, KINDS, KIND_COLOR, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, prevWord, reasonText } from "../parts";
+import { BoardHead, KINDS, KIND_COLOR, KIND_LABEL, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, reasonText } from "../parts";
 import { C, ROTATION_SCALE, dayLabel } from "../theme";
 import { EventLine } from "./EventLine";
 
@@ -29,11 +29,13 @@ export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height:
   );
 }
 
+const RECENT_ROWS = 5;
+
 export function EventsBoard({ tv }: { tv: Tv }) {
   const { totals, changed_by_reason, prev, by_tool, recent } = tv.events;
   return (
     <section style={boardStyle} aria-label="변동 현황">
-      <BoardHead n={3} title="변동 현황" note="계정이 들어오고, 바뀌고, 나간다" />
+      <BoardHead n={3} title="변동 현황" />
       <div style={kpiRow(3)}>
         {KINDS.map((kind) => (
           <Kpi
@@ -41,29 +43,29 @@ export function EventsBoard({ tv }: { tv: Tv }) {
             label={<KindTag kind={kind} font={28} />}
             value={totals[kind].toLocaleString("ko-KR")}
             unit="건"
-            delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} suffix={prevWord(tv)} />}
+            delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} />}
           />
         ))}
       </div>
       <div style={midRow("1.45fr 1fr")}>
-        <Card title="계정 업무 흐름" note="칸 높이 = 건수">
+        <Card title="계정 변동 흐름" note={periodWord(tv)}>
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
             <EventLine totals={totals} byTool={by_tool} reasons={changed_by_reason} width={1000} height={440} font={32} small={28} />
           </div>
         </Card>
-        <Card title="최근 변동" note="이름은 가림">
+        <Card title="최근 변동">
           {recent.length ? (
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 28, fontVariantNumeric: "tabular-nums" }}>
               <tbody>
-                {recent.map((row, i) => (
+                {recent.slice(0, RECENT_ROWS).map((row, i) => (
                   <tr key={i}>
                     <td style={{ ...cellPad, color: C.ink3 }}>{dayLabel(row.day)}</td>
                     <td style={cellPad}>
-                      <ToolTag tool={row.tool} font={28} />
+                      <ToolTag tool={row.tool} font={28} lineHeight={1.2} />
                     </td>
                     <td style={cellPad}>{row.name}</td>
                     <td style={cellPad}>
-                      <KindTag kind={row.kind} font={28} />
+                      <KindTag kind={row.kind} font={28} lineHeight={1.2} />
                     </td>
                     <td style={{ ...cellPad, color: C.ink3, width: "100%", maxWidth: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
                       {row.reason ? reasonText(row.reason) : ""}
@@ -77,7 +79,14 @@ export function EventsBoard({ tv }: { tv: Tv }) {
           )}
           <div style={{ fontSize: CARD_TITLE, fontWeight: 600, display: "flex", alignItems: "center", gap: 11, margin: "auto 0 9px", paddingTop: 13 }}>
             날짜별 변동
-            <span style={{ fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>초록 생성, 노랑 수정, 빨강 삭제</span>
+            <span data-testid="strip-legend" style={{ display: "flex", gap: 20, fontSize: 28, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>
+              {KINDS.map((kind) => (
+                <span key={kind}>
+                  <i style={{ display: "inline-block", width: 18, height: 18, borderRadius: 4, background: KIND_COLOR[kind].bar, marginRight: 9, verticalAlign: -2 }} />
+                  {KIND_LABEL[kind]}
+                </span>
+              ))}
+            </span>
           </div>
           <EventStrip tv={tv} font={28} height={44} />
         </Card>

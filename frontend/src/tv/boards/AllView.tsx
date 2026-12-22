@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { activityFrom, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, prevDays, prevSuffix, prevWord, seatSum } from "../parts";
+import { ToolDot, activityFrom, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, seatSum } from "../parts";
 import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, monthLabel, useMotion } from "../theme";
 import { EventLine } from "./EventLine";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -67,36 +67,33 @@ function Big({
   );
 }
 
-function UsageNumber({ value, label, diff, color = C.ink }: { value: number | null; label: string; diff: ReactNode; color?: string }) {
+function UsageNumber({ value, label, diff, tool }: { value: number | null; label: string; diff: ReactNode; tool?: TvToolKey }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", minWidth: 0, containerType: "inline-size" }}>
       <span
         data-big
         className="tv-usage-number"
-        style={{ fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color, whiteSpace: "nowrap", overflow: "hidden" }}
+        style={{ fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: C.ink, whiteSpace: "nowrap", overflow: "hidden" }}
       >
         {fmt(value)}
       </span>
-      <span style={LAB}>{label}</span>
+      <span style={LAB}>
+        {tool ? <ToolDot tool={tool} size={15} /> : null}
+        {label}
+      </span>
       <span style={LAB}>{diff}</span>
     </div>
   );
 }
 
-function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: string; goodUp: boolean; tag?: string }) {
+function Diff({ diff, unit, goodUp }: { diff: number | null; unit: string; goodUp: boolean }) {
   if (diff === null) return null;
-  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음{tag}</span>;
+  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
   return (
     <span style={{ color: diff > 0 === goodUp ? C.okInk : C.badInk }}>
       {`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}
-      {tag ? <span style={{ color: C.ink3 }}>{tag}</span> : null}
     </span>
   );
-}
-
-function shortTag(tv: Tv, tool?: TvToolKey): string {
-  const suffix = prevSuffix(tv, tool);
-  return suffix && prevDays(tv, tool) < tv.period.days ? ` (${suffix})` : "";
 }
 
 function Accounts({ tv }: { tv: Tv }) {
@@ -171,18 +168,18 @@ function Usage({ tv }: { tv: Tv }) {
   return (
     <Cell span={5} n={2} title="사용량 현황" note={all ? `1인당 ${fmt(all.per_person)}건, ${periodWord(tv)}` : periodWord(tv)}>
       <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 22 }}>
-        <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp tag={shortTag(tv)} />} />
+        <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp />} />
         <UsageNumber
           value={jira?.items ?? null}
           label="Jira 티켓"
-          color={C.jira3}
-          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp tag={shortTag(tv, "jira")} />}
+          tool="jira"
+          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp />}
         />
         <UsageNumber
           value={ss?.items ?? null}
           label="Smartsheet 행"
-          color={C.ss3}
-          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp tag={shortTag(tv, "smartsheet")} />}
+          tool="smartsheet"
+          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp />}
         />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", marginTop: 6 }}>
@@ -212,7 +209,7 @@ function Money({ tv }: { tv: Tv }) {
       <Cell span={3} n={4} title="돈" note="월별 비용, 만원">
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <Big value={leak.num} unit={leak.unit} label="지금 새는 돈 / 월" color={C.badInk} />
-          <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적, 1년이면 ${year.num}${year.unit}`} color={C.okInk} />
+          <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적, 1년이면 ${year.num}${year.unit}`} />
         </div>
         <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
           {costs.length ? (
@@ -230,7 +227,7 @@ function Money({ tv }: { tv: Tv }) {
     <Cell span={3} n={4} title="계정 정리" note="월별 계정 수">
       <div style={{ display: "flex", gap: 24 }}>
         <Big value={fmt(seats?.unused ?? null)} unit="개" label="미사용 계정" color={C.badInk} />
-        <Big value={fmt(seats?.freed_total ?? null)} unit="개" label="해제 누적" color={C.okInk} />
+        <Big value={fmt(seats?.freed_total ?? null)} unit="개" label="해제 누적" />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
         {months.length ? (
@@ -245,7 +242,7 @@ function Money({ tv }: { tv: Tv }) {
 
 function Events({ tv }: { tv: Tv }) {
   return (
-    <Cell span={5} n={3} title="변동 현황" note="칸 높이 = 건수">
+    <Cell span={5} n={3} title="변동 현황">
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <EventLine totals={tv.events.totals} byTool={null} reasons={tv.events.changed_by_reason} width={700} height={310} font={24} small={22} />
       </div>
@@ -258,12 +255,9 @@ function Reclaim({ tv }: { tv: Tv }) {
   const waiting = (value: number | null, unit: string) => (value === null ? { value: "-" } : { value: fmt(value), unit });
   return (
     <Cell span={3} n={6} title="회수 목록">
-      <div style={LAB}>
-        {prevWord(tv)} 미사용 → {periodWord(tv)}
-      </div>
       <div data-testid="reclaim-numbers" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-        <Big side {...waiting(r.reclaimed, "개 회수")} label={r.reclaimed === null ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} color={C.okInk} />
-        <Big side {...waiting(r.new, "개")} label="신규" color={C.jira3} />
+        <Big side {...waiting(r.reclaimed, "개 회수")} label={r.reclaimed === null ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} />
+        <Big side {...waiting(r.new, "개")} label="신규" />
       </div>
       {r.target === null ? null : <div style={{ ...LAB, marginTop: 9 }}>회수 대상 {fmt(r.target)}개</div>}
     </Cell>
