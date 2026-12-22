@@ -490,8 +490,45 @@ describe("overview #6 reclaim detail", () => {
   });
 });
 
-describe("overview #7 collect panel", () => {
-  it("shows the reference time, the last run and the delay notice per tool [A5-7]", async () => {
+describe("overview #7 collect status strip [f5 v0.0.5-1차-6]", () => {
+  const strip = async () => within(await region("수집 상태")).getByRole("button");
+
+  async function openStatus() {
+    await userEvent.click(await strip());
+    return screen.findByRole("dialog", { name: "수집 상태" });
+  }
+
+  it("shows one line per tool with the dot, the state word and the last success time", async () => {
+    const at = Date.UTC(2026, 11, 17, 0, 20);
+    const stale: ToolStatus = { at, error: null, stale: "Smartsheet 갱신 지연", last_run: null, fill_error: null };
+    const failed: ToolStatus = { at: null, error: "Jira 인증 실패", stale: null, last_run: null, fill_error: null };
+    serveDashboard((period) => buildDashboard(period, { J: failed, S: stale }));
+    renderApp(PATH);
+    const button = await strip();
+    await waitFor(() => expect(button).toHaveTextContent("Jira 수집 전/실패 -"));
+    expect(button).toHaveTextContent("Smartsheet 갱신 지연 09:20");
+    expect(button).not.toHaveTextContent("·");
+    expect(within(button).getAllByTestId("status-dot").map((dot) => dot.getAttribute("data-state"))).toEqual([
+      "error",
+      "stale",
+    ]);
+    expect(button).toHaveAttribute("aria-haspopup", "dialog");
+  });
+
+  it("opens the side panel from the keyboard and returns the focus on Esc", async () => {
+    open();
+    const button = await strip();
+    await waitFor(() => expect(button).toHaveTextContent("Jira 정상 09:20"));
+    button.focus();
+    await userEvent.keyboard("{Enter}");
+    const panel = await screen.findByRole("dialog", { name: "수집 상태" });
+    expect(within(panel).getByRole("button", { name: "닫기" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(button).toHaveFocus();
+  });
+
+  it("shows the reference time, the last run and the delay notice per tool in the panel [A5-7]", async () => {
     const started = Date.UTC(2026, 11, 17, 0, 20);
     const jiraState: ToolStatus = {
       at: started,
@@ -509,15 +546,16 @@ describe("overview #7 collect panel", () => {
     };
     serveDashboard((period) => buildDashboard(period, { J: jiraState, S: ssState }));
     renderApp(PATH);
-    const panel = await region("수집 상태");
-    await waitFor(() => expect(panel).toHaveTextContent("Jira기준 시각2026-12-17 09:20마지막 수집성공 · 2026-12-17 09:20"));
+    const panel = await openStatus();
+    await waitFor(() => expect(panel).toHaveTextContent("Jira기준 시각2026-12-17 09:20마지막 수집성공 2026-12-17 09:20"));
     expect(panel).toHaveTextContent("Jira 갱신 지연: 마지막 성공 09:00(KST)");
-    expect(panel).toHaveTextContent("Smartsheet기준 시각-마지막 수집실패 · 2026-12-17 09:20 · 토큰 만료");
+    expect(panel).toHaveTextContent("Smartsheet기준 시각-마지막 수집실패 2026-12-17 09:20, 토큰 만료");
+    expect(panel).not.toHaveTextContent("·");
   });
 
   it("says 기록 없음 without a run", async () => {
     open();
-    const panel = await region("수집 상태");
+    const panel = await openStatus();
     await waitFor(() => expect(panel).toHaveTextContent("마지막 수집기록 없음"));
   });
 });

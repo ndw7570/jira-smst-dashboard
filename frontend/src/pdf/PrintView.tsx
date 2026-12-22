@@ -12,9 +12,10 @@ import { TopBars } from "../pages/activity/TopBars";
 import { OverviewBody } from "../pages/overview/OverviewBody";
 import { ToolDot } from "../pages/overview/ToolDot";
 import { TOOL_KEYS, TOOL_NAME } from "../pages/overview/tools";
+import { COLUMN_LABEL, columnClass } from "../pages/people/columns";
 import { PersonRow } from "../pages/people/PersonRow";
 import { ToolHeads } from "../pages/people/ToolHeads";
-import { filterPersons, sortPersons, toolColumns, type PersonFilter, type SortColumn, type SortState, type ToolChoice } from "../people/filter";
+import { columnOrder, filterPersons, isMirrored, sortPersons, type PersonFilter, type SortState, type ToolChoice } from "../people/filter";
 import { periodDays } from "../period/period";
 import { ProjectsTable } from "../pages/projects/ProjectsTable";
 import { filterProjects, projectRows, sortProjects, type ProjectFilter, type ProjectSort, type ProjectTool } from "../projects/rows";
@@ -50,29 +51,22 @@ interface PrintViewProps {
 
 const dotted = (day: string) => day.replace(/-/g, ".");
 
-const PEOPLE_HEADS: [SortColumn, string][] = [
-  ["js", "상태"],
-  ["jl", "최근 활동"],
-  ["jc", "활동 티켓"],
-  ["name", "이름"],
-  ["ss", "상태"],
-  ["sl", "최근 활동"],
-  ["sc", "활동 행"],
-];
+const PRINT_WIDE = true;
 
 function People({ data, people }: { data: Dashboard; people: PeopleView }) {
   const rows = sortPersons(filterPersons(data.persons, people.filter, people.query, people.tool), people.sort);
-  const heads = PEOPLE_HEADS.filter(([key]) => toolColumns(people.tool).includes(key));
+  const heads = columnOrder(people.tool, PRINT_WIDE);
+  const mirrored = isMirrored(people.tool, PRINT_WIDE);
   return (
     <Card className="p-0">
       <TableRoot>
         <Table>
           <TableHead>
-            <ToolHeads tool={people.tool} />
+            <ToolHeads tool={people.tool} mirrored={mirrored} />
             <TableRow>
-              {heads.map(([key, label]) => (
-                <TableHeaderCell key={key} className={key === "jc" || key === "sc" ? "text-right" : ""}>
-                  {label}
+              {heads.map((key) => (
+                <TableHeaderCell key={key} className={columnClass(key, mirrored)}>
+                  {COLUMN_LABEL[key]}
                 </TableHeaderCell>
               ))}
             </TableRow>
@@ -91,6 +85,7 @@ function People({ data, people }: { data: Dashboard; people: PeopleView }) {
                   person={person}
                   end={data.period.to}
                   tool={people.tool}
+                  wide={PRINT_WIDE}
                   open
                   onToggle={() => {}}
                 />
@@ -143,6 +138,7 @@ function Activity({ data }: { data: Dashboard }) {
         ))}
       </div>
       <div className="grid grid-cols-2 items-start gap-4">
+        <div />
         <RiskTable risk={data.risk} toolMissing={data.tools.smartsheet === null} error={data.S.error} today={data.today} />
       </div>
     </>
@@ -184,9 +180,9 @@ export function PrintView({ data, scope, people, projects, onReady }: PrintViewP
         {bothFailed ? failure : <OverviewBody data={data} withDetail={scope === "all"} />}
         {scope === "all" ? (
           <>
-            <h2 className="text-xl font-semibold">사람별 현황</h2>
+            <h2 className="text-xl font-semibold">이용자별 현황</h2>
             {bothFailed ? failure : <People data={data} people={people} />}
-            <h2 className="text-xl font-semibold">프로젝트별 현황</h2>
+            <h2 className="text-xl font-semibold">프로젝트 현황</h2>
             {bothFailed ? failure : <Projects data={data} projects={projects} />}
           </>
         ) : null}

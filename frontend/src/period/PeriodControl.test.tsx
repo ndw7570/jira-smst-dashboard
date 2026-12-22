@@ -62,7 +62,7 @@ describe("query period", () => {
   it("keeps the period when moving between tabs [A4-4]", async () => {
     serveDashboard();
     const router = renderApp("/activity?from=2026-12-01&to=2026-12-10");
-    await user().click(await screen.findByRole("link", { name: "사람별 현황" }));
+    await user().click(await screen.findByRole("link", { name: "이용자별 현황" }));
     expect(router.state.location.pathname).toBe("/people");
     expect(new URLSearchParams(router.state.location.search).get("from")).toBe("2026-12-01");
     expect(new URLSearchParams(router.state.location.search).get("to")).toBe("2026-12-10");

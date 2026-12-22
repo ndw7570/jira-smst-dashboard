@@ -25,7 +25,11 @@ export interface RiskTarget {
   today: string;
 }
 
-export type PanelTarget = UnitPanelTarget | DayTarget | RiskTarget;
+export interface CollectTarget {
+  kind: "collect";
+}
+
+export type PanelTarget = UnitPanelTarget | DayTarget | RiskTarget | CollectTarget;
 
 export type OpenPanel = (target: PanelTarget, opener: HTMLElement) => void;
 

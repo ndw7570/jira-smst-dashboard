@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Person, PersonTool } from "../api/dashboard";
 import {
+  columnOrder,
   filterCounts,
   filterPersons,
   formatSort,
@@ -108,5 +109,14 @@ describe("tool choice", () => {
     expect(shownSort({ column: "sc", direction: "asc" }, "j")).toBeNull();
     expect(shownSort({ column: "name", direction: "asc" }, "j")).toEqual({ column: "name", direction: "asc" });
     expect(shownSort({ column: "jc", direction: "desc" }, "both")).toEqual({ column: "jc", direction: "desc" });
+  });
+});
+
+describe("people column order [f5 v0.0.5-1차-4]", () => {
+  it("mirrors both tools on a wide screen and puts the name first otherwise", () => {
+    expect(columnOrder("both", true)).toEqual(["jc", "jl", "js", "name", "ss", "sl", "sc"]);
+    expect(columnOrder("both", false)).toEqual(["name", "js", "jl", "jc", "ss", "sl", "sc"]);
+    expect(columnOrder("j", true)).toEqual(["name", "js", "jl", "jc"]);
+    expect(columnOrder("s", true)).toEqual(["name", "ss", "sl", "sc"]);
   });
 });

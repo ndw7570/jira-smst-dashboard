@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
 import { describe, expect, it } from "vitest";
+import { presetRange, todayKst } from "./period/period";
 import { buildDashboard, serveDashboard } from "./test/fixtures/dashboard";
 import { serveTv } from "./test/fixtures/tv";
 import { renderApp } from "./test/renderApp";
@@ -12,8 +13,8 @@ describe("routes", () => {
     ["/login", "로그인"],
     ["/password", "비밀번호 바꾸기"],
     ["/", "개요"],
-    ["/people", "사람별 현황"],
-    ["/projects", "프로젝트별 현황"],
+    ["/people", "이용자별 현황"],
+    ["/projects", "프로젝트 현황"],
     ["/activity", "활용 현황"],
     ["/criteria", "판단 기준"],
   ])("%s renders its title", async (path, title) => {
@@ -49,24 +50,33 @@ describe("app shell", () => {
     expect(await within(bar).findByRole("button", { name: "kim" })).toBeInTheDocument();
   });
 
-  it("shows five tabs to an operator", async () => {
+  it("shows five tabs to an operator [f5 v0.0.5-1차-3]", async () => {
     renderApp("/");
     const tabs = await screen.findByRole("navigation", { name: "화면" });
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "개요",
-      "사람별 현황",
-      "프로젝트별 현황",
       "활용 현황",
+      "프로젝트 현황",
+      "이용자별 현황",
       "판단 기준",
     ]);
     expect(within(tabs).getByRole("link", { name: "개요" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("adds 계정 관리 for an administrator", async () => {
+  it("adds 계정 관리 before 판단 기준 for an administrator, keeping the addresses [f5 v0.0.5-1차-3]", async () => {
     server.use(http.get("*/users/me/", () => ok({ ...operator, tier: "admin" })));
     renderApp("/");
     const tabs = await screen.findByRole("navigation", { name: "화면" });
-    expect(await within(tabs).findByRole("link", { name: "계정 관리" })).toBeInTheDocument();
+    await within(tabs).findByRole("link", { name: "계정 관리" });
+    const links = within(tabs).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["개요", "/"],
+      ["활용 현황", "/activity"],
+      ["프로젝트 현황", "/projects"],
+      ["이용자별 현황", "/people"],
+      ["계정 관리", "/accounts"],
+      ["판단 기준", "/criteria"],
+    ]);
   });
 
   it("navigates with the tabs", async () => {
@@ -121,6 +131,26 @@ describe("TV button", () => {
     await userEvent.click(link);
     expect(router.state.location.pathname).toBe("/tv");
     expect(await screen.findByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
+  });
+
+  it("carries a chosen period to /tv and leaves the default 30 days off the address [f5 v0.0.5-1차-8]", async () => {
+    serveDashboard();
+    renderApp("/activity?from=2026-12-01&to=2026-12-10");
+    const chosen = await within(await screen.findByRole("banner")).findByRole("link", { name: "TV" });
+    expect(chosen).toHaveAttribute("href", "/tv?from=2026-12-01&to=2026-12-10");
+    cleanup();
+
+    serveDashboard();
+    renderApp("/");
+    const plain = await within(await screen.findByRole("banner")).findByRole("link", { name: "TV" });
+    expect(plain).toHaveAttribute("href", "/tv");
+    cleanup();
+
+    serveDashboard();
+    const thirty = presetRange(30, todayKst());
+    renderApp(`/?from=${thirty.from}&to=${thirty.to}`);
+    const preset = await within(await screen.findByRole("banner")).findByRole("link", { name: "TV" });
+    expect(preset).toHaveAttribute("href", "/tv");
   });
 
   it("hides 「TV」 when the dashboard says tv_enabled is false [A2-9]", async () => {

@@ -141,6 +141,15 @@ describe("activity page #13 quiet units", () => {
 });
 
 describe("activity page #14 risk table", () => {
+  it("sits in the right Smartsheet column with the left Jira column empty [f5 v0.0.5-1차-5]", async () => {
+    open();
+    const card = await region("Smartsheet 리스크 표시 작업");
+    const cells = [...(card.parentElement as HTMLElement).children];
+    expect(cells).toHaveLength(2);
+    expect(cells[1]).toBe(card);
+    expect(cells[0]).toBeEmptyDOMElement();
+  });
+
   it("shows 작업 · 시트 · R/O with the description in the tooltip", async () => {
     open();
     const card = await region("Smartsheet 리스크 표시 작업");

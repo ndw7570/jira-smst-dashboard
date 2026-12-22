@@ -4,31 +4,31 @@ import { describe, expect, it } from "vitest";
 import { renderApp } from "../test/renderApp";
 
 const EXPECTED: [string, string, string | null][] = [
-  ["활동", "티켓 · 행을 만들거나 고친 것", "댓글 · 상태 변경 포함. 티켓 · 행 1개 = 1건"],
-  ["Jira 활동", "내가 등록하거나 고친 티켓", "담당만 된 티켓은 빠짐. 수정 · 댓글은 다음 날 반영"],
+  ["활동", "티켓이나 행을 만들거나 고친 것", "댓글, 상태 변경 포함. 티켓이나 행 1개 = 1건"],
+  ["Jira 활동", "내가 등록하거나 고친 티켓", "담당만 된 티켓은 빠짐. 수정과 댓글은 다음 날 반영"],
   ["Smartsheet 활동", "내가 만들거나 마지막으로 고친 행", "최근 30일 안에 고친 행만"],
-  ["사용 · 미사용", "활동 1건 이상 = 사용, 0건 = 미사용", "로그인만 했으면 미사용"],
-  ["조회 기간", "최근 7일 · 30일, 또는 직접 선택", "오늘 포함, 최대 365일"],
-  ["단계 비교", "스페이스 ↔ 워크스페이스 · 프로젝트 ↔ 시트 · 티켓 ↔ 행", "Jira 스페이스와 프로젝트는 같은 것"],
-  ["참여자", "그 스페이스 · 시트에서 활동한 사람", "초대 여부와 무관. 목록 밖 사람은 수만"],
-  ["프로젝트 막대", "길이 = 활동 건수 · 띠 = 지금 상태 비율", null],
+  ["사용 / 미사용", "활동 1건 이상 = 사용, 0건 = 미사용", "로그인만 했으면 미사용"],
+  ["조회 기간", "최근 7일, 30일, 또는 직접 선택", "오늘 포함, 최대 365일"],
+  ["단계 비교", "스페이스 ↔ 워크스페이스, 프로젝트 ↔ 시트, 티켓 ↔ 행", "Jira 스페이스와 프로젝트는 같은 것"],
+  ["참여자", "그 스페이스나 시트에서 활동한 사람", "초대 여부와 무관. 목록 밖 사람은 수만"],
+  ["프로젝트 막대", "길이 = 활동 건수, 띠 = 지금 상태 비율", null],
   [
     "계정",
-    "Jira 배정 가능 사용자 · Smartsheet 유료 좌석",
-    "Jira: 앱 계정 · 비활성 빠짐. Smartsheet: 초대 수락 전 포함, 비활성 · 초대 거절 빠짐",
+    "Jira 배정 가능 사용자, Smartsheet 유료 계정",
+    "Jira: 앱 계정, 비활성 빠짐. Smartsheet: 초대 수락 전 포함, 비활성과 초대 거절 빠짐",
   ],
   ["목록 밖 활동", "계정 목록에 없는 사람의 활동", "활동 건수에만 셈"],
   ["직전 기간", "조회 기간 바로 앞, 같은 길이", null],
   ["회수 대상", "직전 기간에 안 쓴 계정", null],
-  ["회수", "회수 대상 중 지금 없는 계정", "비활성 · 삭제 · 무료 전환"],
+  ["회수", "회수 대상 중 지금 없는 계정", "비활성, 삭제, 무료 전환"],
   ["신규", "직전 기간 끝에 없고 지금 있는 계정", null],
   ["남은 대상", "조회 기간에 안 쓴 계정", null],
   [
-    "회수일 · 사유",
+    "회수일과 사유",
     "계정 목록에서 빠진 날과 그때 상태",
-    "수집이 멈춘 날이 있으면 「~ 사이」. Smartsheet 좌석 변경은 정확한 시각",
+    "수집이 멈춘 날이 있으면 「~ 사이」. Smartsheet 계정 종류 변경은 정확한 시각",
   ],
-  ["수집 주기", "티켓 · 행 20초마다", "계정 목록 · Jira 수정 · 댓글은 매일 1회(전날까지)"],
+  ["수집 주기", "티켓과 행 20초마다", "계정 목록, Jira 수정과 댓글은 매일 1회(전날까지)"],
   ["데이터 보관", "서버에만 저장", "브라우저에는 저장하지 않음"],
 ];
 
@@ -38,8 +38,9 @@ describe("criteria page #15", () => {
     await screen.findByRole("heading", { name: "판단 기준" });
     expect(EXPECTED).toHaveLength(18);
     for (const group of ["사용 판단", "계정 회수", "수집"]) expect(screen.getByRole("region", { name: group })).toBeInTheDocument();
-    const terms = screen.getAllByRole("term");
-    const definitions = screen.getAllByRole("definition");
+    const groups = ["사용 판단", "계정 회수", "수집"].map((group) => screen.getByRole("region", { name: group }));
+    const terms = groups.flatMap((group) => within(group).getAllByRole("term"));
+    const definitions = groups.flatMap((group) => within(group).getAllByRole("definition"));
     expect(terms).toHaveLength(18);
     EXPECTED.forEach(([term, line, more], index) => {
       expect(terms[index]).toHaveTextContent(term);
@@ -53,6 +54,35 @@ describe("criteria page #15", () => {
       expect(details?.querySelector("p")).toHaveTextContent(more);
     });
     expect(document.body.textContent).not.toContain("실제 대조 뒤");
+    expect(screen.getByRole("main").textContent).not.toContain("좌석");
+    expect(screen.getByRole("main").textContent).not.toContain("·");
+  });
+
+  it("puts the TV shortcut table with six rows first, then 계정 and 이용자 [f5 v0.0.5-1차-7]", async () => {
+    renderApp("/criteria");
+    await screen.findByRole("heading", { name: "판단 기준" });
+    const shortcuts = screen.getByRole("table", { name: "단축키 (TV 화면)" });
+    const rows = within(shortcuts)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ["A", "순환 ↔ 합본"],
+      ["← →", "보드 넘기기"],
+      ["스페이스", "멈춤과 재생"],
+      ["F", "전체 화면"],
+      ["W", "웹 화면"],
+      ["?", "단축키 보기"],
+    ]);
+    const words = screen.getByRole("region", { name: "계정과 이용자" });
+    expect(within(words).getAllByRole("term").map((term) => term.textContent)).toEqual(["계정", "이용자"]);
+    const [account, user] = within(words).getAllByRole("definition");
+    expect(account).toHaveTextContent("돈을 내고 회수하는 단위");
+    expect(user).toHaveTextContent("계정을 실제로 쓰는 사람");
+    const order = [shortcuts, words, screen.getByRole("region", { name: "사용 판단" })];
+    order.slice(1).forEach((element, index) =>
+      expect(order[index].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(),
+    );
   });
 
   it("opens a detail when its line is pressed", async () => {

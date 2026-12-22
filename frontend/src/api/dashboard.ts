@@ -204,6 +204,12 @@ export function dotState(states: { J: ToolState; S: ToolState } | null): DotStat
   return "ok";
 }
 
+export function toolDotState(tool: ToolState): DotState {
+  if (tool.error) return "error";
+  if (tool.stale) return "stale";
+  return "ok";
+}
+
 export const DOT_TAG: Record<DotState, string> = {
   idle: "",
   ok: "정상",

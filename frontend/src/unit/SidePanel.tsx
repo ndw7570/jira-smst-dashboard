@@ -1,6 +1,7 @@
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { QueryPeriod } from "../api/dashboard";
+import { CollectContent } from "../components/CollectPanel";
 import { Button } from "../components/ui/Button";
 import { useModalFocus } from "../components/ui/useModalFocus";
 import { cx } from "../lib/cx";
@@ -29,6 +30,7 @@ export interface ContentProps<T extends PanelTarget> {
 function Content({ target, ...rest }: ContentProps<PanelTarget>) {
   if (target.kind === "unit") return <UnitContent target={target} {...rest} />;
   if (target.kind === "day") return <DayContent target={target} {...rest} />;
+  if (target.kind === "collect") return <CollectContent target={target} {...rest} />;
   return <RiskContent target={target} {...rest} />;
 }
 

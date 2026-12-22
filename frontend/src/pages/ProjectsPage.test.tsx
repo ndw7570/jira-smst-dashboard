@@ -13,7 +13,7 @@ function open(search = "") {
 }
 
 async function table() {
-  return screen.findByRole("table", { name: "프로젝트별 현황" });
+  return screen.findByRole("table", { name: "프로젝트 현황" });
 }
 
 async function bodyRows() {
@@ -42,18 +42,18 @@ const headers = async () =>
 const toolGroup = () => screen.getByRole("group", { name: "도구" });
 
 describe("projects tab #22", () => {
-  it("sits between 사람별 현황 and 활용 현황", async () => {
+  it("sits between 활용 현황 and 이용자별 현황 [f5 v0.0.5-1차-3]", async () => {
     open();
     const tabs = await screen.findByRole("navigation", { name: "화면" });
     expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual([
       "개요",
-      "사람별 현황",
-      "프로젝트별 현황",
       "활용 현황",
+      "프로젝트 현황",
+      "이용자별 현황",
       "판단 기준",
     ]);
-    expect(within(tabs).getByRole("link", { name: "프로젝트별 현황" })).toHaveAttribute("aria-current", "page");
-    expect(await screen.findByRole("heading", { name: "프로젝트별 현황" })).toBeInTheDocument();
+    expect(within(tabs).getByRole("link", { name: "프로젝트 현황" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("heading", { name: "프로젝트 현황" })).toBeInTheDocument();
   });
 
   it("Jira by default: tree spaces plus quiet spaces, 활동 건수 desc, quiet with 0 and 기록 없음 [A4-14 A5-22]", async () => {
@@ -145,7 +145,7 @@ describe("projects tab #22", () => {
     await table();
     await userEvent.click(screen.getByRole("link", { name: "개요" }));
     await screen.findByRole("heading", { name: "개요" });
-    await userEvent.click(screen.getByRole("link", { name: "프로젝트별 현황" }));
+    await userEvent.click(screen.getByRole("link", { name: "프로젝트 현황" }));
     await table();
     const params = new URLSearchParams(router.state.location.search);
     expect(params.get("tool")).toBe("s");
@@ -158,8 +158,8 @@ describe("projects tab #22", () => {
   it("does not take the people page's filter and search", async () => {
     serveDashboard();
     const router = renderApp(`/people?${PERIOD}&f=idle&q=zz`);
-    await screen.findByRole("heading", { name: "사람별 현황" });
-    await userEvent.click(screen.getByRole("link", { name: "프로젝트별 현황" }));
+    await screen.findByRole("heading", { name: "이용자별 현황" });
+    await userEvent.click(screen.getByRole("link", { name: "프로젝트 현황" }));
     await table();
     const params = new URLSearchParams(router.state.location.search);
     expect(params.get("q")).toBeNull();
@@ -176,7 +176,7 @@ describe("projects tab #22", () => {
     );
     renderApp(`/projects?${PERIOD}`);
     expect(await screen.findByText(/Jira 연결 실패/)).toBeInTheDocument();
-    expect(screen.queryByRole("table", { name: "프로젝트별 현황" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "프로젝트 현황" })).not.toBeInTheDocument();
   });
 
   it("says 해당 없음 for an empty result", async () => {

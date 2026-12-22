@@ -92,7 +92,7 @@ describe("pdf contents", () => {
     const [shot] = pdf.shots;
     for (const card of ["두 도구 교차", "일별 활동", "활동 집중도", "미사용 기간 분포", "요일 리듬"]) expect(shot.text).toContain(card);
     expect(shot.text).toContain("2026.11.01 - 2026.11.10 (10일)");
-    for (const heading of ["개요", "사람별 현황", "프로젝트별 현황", "활용 현황", "판단 기준"]) expect(shot.text).toContain(heading);
+    for (const heading of ["개요", "이용자별 현황", "프로젝트 현황", "활용 현황", "판단 기준"]) expect(shot.text).toContain(heading);
     expect(shot.text).toContain("사용자 01");
     expect(shot.charts).toBeGreaterThanOrEqual(2);
     expect(shot.theme).toBe("light");
@@ -107,8 +107,8 @@ describe("pdf contents", () => {
     expect(shot.text).toContain("개요");
     expect(shot.text).toContain("활용 현황");
     expect(shot.text).toContain("판단 기준");
-    expect(shot.text).not.toContain("사람별 현황");
-    expect(shot.text).not.toContain("프로젝트별 현황");
+    expect(shot.text).not.toContain("이용자별 현황");
+    expect(shot.text).not.toContain("프로젝트 현황");
     expect(shot.text).not.toMatch(/사용자 \d\d/);
     expect(shot.text).not.toContain("example.test");
     expect(shot.text).not.toMatch(/user\d\d/);
@@ -170,9 +170,9 @@ describe("pdf contents", () => {
   it("full follows the projects tool and filter from that tab", async () => {
     serveDashboard();
     renderApp(`/projects?${PAST}&tool=s&f=quiet`);
-    await screen.findByRole("table", { name: "프로젝트별 현황" });
+    await screen.findByRole("table", { name: "프로젝트 현황" });
     await save("전체");
-    const section = pdf.shots[0].text.split("프로젝트별 현황")[1].split("활용 현황")[0];
+    const section = pdf.shots[0].text.split("프로젝트 현황")[1].split("활용 현황")[0];
     expect(section).toContain("Smartsheet");
     expect(section).toContain("시트 나");
     expect(section).not.toContain("시트 가");
@@ -181,12 +181,12 @@ describe("pdf contents", () => {
   it("full keeps the people tool from the people tab", async () => {
     serveDashboard();
     const router = renderApp(`/people?${PAST}&tool=s`);
-    await screen.findByRole("heading", { name: "사람별 현황" });
+    await screen.findByRole("heading", { name: "이용자별 현황" });
     await userEvent.click(screen.getByRole("link", { name: "활용 현황" }));
     await screen.findByRole("heading", { name: "활용 현황" });
     expect(router.state.location.search).not.toContain("tool");
     await save("전체");
-    const section = pdf.shots[0].text.split("사람별 현황")[1].split("프로젝트별 현황")[0];
+    const section = pdf.shots[0].text.split("이용자별 현황")[1].split("프로젝트 현황")[0];
     expect(section).toContain("사용자 01");
     expect(section).not.toContain("사용자 02");
     expect(section).not.toContain("활동 티켓");
@@ -208,8 +208,8 @@ describe("pdf menu", () => {
     serveDashboard();
     renderApp("/activity");
     const panel = await openMenu();
-    expect(panel).toHaveTextContent("사람별 현황 (지금 필터 · 검색 그대로)");
-    expect(panel).toHaveTextContent("도구별 사용률 · 활용 현황 · 이름과 이메일 제외");
+    expect(panel).toHaveTextContent("이용자별 현황 (지금 필터, 검색 그대로)");
+    expect(panel).toHaveTextContent("도구별 사용률, 활용 현황, 이름과 이메일 제외");
     expect(screen.getByRole("radio", { name: /^전체/ })).toHaveFocus();
     expect(screen.getByRole("button", { name: "취소" })).toBeInTheDocument();
   });
@@ -287,7 +287,7 @@ describe("pdf menu", () => {
     serveDashboard();
     renderApp("/");
     await save("전체");
-    expect(screen.getByRole("status")).toHaveTextContent("PDF를 만들지 못했습니다 · 캔버스 오류");
+    expect(screen.getByRole("status")).toHaveTextContent("PDF를 만들지 못했습니다, 캔버스 오류");
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeInTheDocument();
     expect(pdf.saves).toEqual([]);
     expect(screen.getByRole("dialog", { name: "PDF 저장 범위" })).toBeInTheDocument();

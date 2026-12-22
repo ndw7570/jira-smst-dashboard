@@ -117,8 +117,20 @@ describe("login page", () => {
     await submitLogin();
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/people"));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "사람별 현황" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "이용자별 현황" })).toBeInTheDocument());
     expect(router.state.location.search).toBe("?f=none");
+  });
+
+  it("returns to the overview with the TV period after logging in from the W key [f7 v0.0.5-1차-21]", async () => {
+    server.use(http.post("*/users/auth/login/", () => ok({ access: "a", refresh: "r" })));
+    const router = renderAt("/?from=2026-12-01&to=2026-12-22");
+
+    await screen.findByRole("heading", { name: "로그인" });
+    await submitLogin();
+
+    await waitFor(() => expect(screen.getByRole("heading", { name: "개요" })).toBeInTheDocument());
+    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.location.search).toBe("?from=2026-12-01&to=2026-12-22");
   });
 
   it.each([

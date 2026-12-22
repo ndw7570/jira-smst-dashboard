@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
 import { dayRoot } from "../api/day";
 import { unitRoot } from "../api/unit";
@@ -9,7 +9,7 @@ import { useMe } from "../auth/useMe";
 import { cx, focusRing } from "../lib/cx";
 import { shortStamp } from "../lib/format";
 import { PdfMenu } from "../pdf/PdfMenu";
-import { refreshToday, usePeriod } from "../period/usePeriod";
+import { periodSearch, refreshToday, usePeriod } from "../period/usePeriod";
 import { useIsMobile } from "../useLayout";
 import { StatusDot } from "./StatusDot";
 import { ThemeToggle } from "./ThemeToggle";
@@ -79,11 +79,14 @@ function MenuButton({ label, ariaLabel, children }: { label: string; ariaLabel?:
 }
 
 function TvLink() {
-  const enabled = useDashboard(usePeriod()).data?.tv_enabled === true;
+  const period = usePeriod();
+  const [params] = useSearchParams();
+  const enabled = useDashboard(period).data?.tv_enabled === true;
   if (!enabled) return null;
+  const search = period.preset === 30 ? "" : periodSearch(params);
   return (
     <Link
-      to="/tv"
+      to={`/tv${search}`}
       className={cx(
         "inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium text-ink-2 hover:bg-surface-2",
         focusRing,
@@ -102,7 +105,7 @@ function Status() {
   const at = referenceTime(states);
   let fetchNote = "";
   if (dashboard.data === undefined && dashboard.isFetching) fetchNote = "불러오는 중";
-  else if (dashboard.isFetching) fetchNote = "새로고침 중 · 기존 화면 유지";
+  else if (dashboard.isFetching) fetchNote = "새로고침 중, 기존 화면 유지";
   return (
     <span className="flex items-center gap-2 text-xs text-ink-3">
       <StatusDot state={state} />

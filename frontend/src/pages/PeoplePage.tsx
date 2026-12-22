@@ -5,17 +5,19 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
-import { cx } from "../lib/cx";
 import {
+  columnOrder,
   filterCounts,
   filterPersons,
+  isMirrored,
   sortPersons,
-  toolColumns,
   type PersonFilter,
   type SortColumn,
   type ToolChoice,
 } from "../people/filter";
 import { usePeriod } from "../period/usePeriod";
+import { useIsDesktop } from "../useLayout";
+import { COLUMN_LABEL, columnClass } from "./people/columns";
 import { PersonRow } from "./people/PersonRow";
 import { ToolHeads } from "./people/ToolHeads";
 import { usePeopleParams } from "./people/usePeopleParams";
@@ -32,16 +34,6 @@ const TOOLS: [ToolChoice, string][] = [
   ["s", "Smartsheet"],
 ];
 
-const COLUMNS: { key: SortColumn; label: string }[] = [
-  { key: "js", label: "상태" },
-  { key: "jl", label: "최근 활동" },
-  { key: "jc", label: "활동 티켓" },
-  { key: "name", label: "이름" },
-  { key: "ss", label: "상태" },
-  { key: "sl", label: "최근 활동" },
-  { key: "sc", label: "활동 행" },
-];
-
 const personKey = (person: Person) => person.email;
 
 function reasonOf(error: unknown) {
@@ -53,12 +45,13 @@ export function PeoplePage() {
   const dashboard = useDashboard({ from, to });
   const { tool, filter, query, sort, setTool, setFilter, setQuery, toggleSort } = usePeopleParams();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const wide = useIsDesktop();
   const data = dashboard.data;
 
   if (data === undefined) {
     return (
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">사람별 현황</h2>
+        <h2 className="text-xl font-semibold">이용자별 현황</h2>
         {dashboard.isError ? (
           <ErrorBox reason={reasonOf(dashboard.error)} />
         ) : (
@@ -70,8 +63,8 @@ export function PeoplePage() {
 
   const counts = filterCounts(data.persons, tool);
   const rows = sortPersons(filterPersons(data.persons, filter, query, tool), sort);
-  const shown = toolColumns(tool);
-  const columns = COLUMNS.filter((column) => shown.includes(column.key));
+  const mirrored = isMirrored(tool, wide);
+  const columns = columnOrder(tool, wide);
   const allOpen = rows.length > 0 && rows.every((person) => expanded.has(personKey(person)));
 
   const toggle = (person: Person) =>
@@ -99,7 +92,7 @@ export function PeoplePage() {
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <h2 className="text-xl font-semibold">사람별 현황</h2>
+      <h2 className="text-xl font-semibold">이용자별 현황</h2>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl role="group" aria-label="상태 필터">
           {FILTERS.map(([key, label]) => (
@@ -117,8 +110,8 @@ export function PeoplePage() {
         </SegmentedControl>
         <input
           type="search"
-          aria-label="이름 · 이메일 검색"
-          placeholder="이름 · 이메일 검색"
+          aria-label="이름, 이메일 검색"
+          placeholder="이름, 이메일 검색"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="min-w-48 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm"
@@ -131,21 +124,17 @@ export function PeoplePage() {
         <TableRoot>
           <Table>
             <TableHead>
-              <ToolHeads tool={tool} />
+              <ToolHeads tool={tool} mirrored={mirrored} />
               <TableRow>
                 {columns.map((column) => (
-                  <TableHeaderCell
-                    key={column.key}
-                    aria-sort={ariaSort(column.key)}
-                    className={cx(column.key === "jc" || column.key === "sc" ? "text-right" : "")}
-                  >
+                  <TableHeaderCell key={column} aria-sort={ariaSort(column)} className={columnClass(column, mirrored)}>
                     <button
                       type="button"
-                      onClick={() => toggleSort(column.key)}
+                      onClick={() => toggleSort(column)}
                       className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                     >
-                      {column.label}
-                      <span aria-hidden="true">{arrow(column.key)}</span>
+                      {COLUMN_LABEL[column]}
+                      <span aria-hidden="true">{arrow(column)}</span>
                     </button>
                   </TableHeaderCell>
                 ))}
@@ -165,6 +154,7 @@ export function PeoplePage() {
                     person={person}
                     end={data.period.to}
                     tool={tool}
+                    wide={wide}
                     open={expanded.has(personKey(person))}
                     onToggle={() => toggle(person)}
                   />

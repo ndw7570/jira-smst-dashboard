@@ -40,7 +40,7 @@ export function ProjectsPage() {
   if (data === undefined) {
     return (
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">프로젝트별 현황</h2>
+        <h2 className="text-xl font-semibold">프로젝트 현황</h2>
         {dashboard.isError ? (
           <ErrorBox reason={reasonOf(dashboard.error)} />
         ) : (
@@ -58,7 +58,7 @@ export function ProjectsPage() {
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
-      <h2 className="text-xl font-semibold">프로젝트별 현황</h2>
+      <h2 className="text-xl font-semibold">프로젝트 현황</h2>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl role="group" aria-label="도구">
           {TOOLS.map(([key, label]) => (

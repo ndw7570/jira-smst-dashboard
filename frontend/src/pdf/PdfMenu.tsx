@@ -12,8 +12,8 @@ import { PrintView } from "./PrintView";
 type Job = { scope: PdfScope; resolve: (element: HTMLElement) => void };
 
 const SCOPES: { value: PdfScope; label: string; hint: string }[] = [
-  { value: "all", label: "전체", hint: "사람별 현황 (지금 필터 · 검색 그대로)" },
-  { value: "sum", label: "요약만", hint: "도구별 사용률 · 활용 현황 · 이름과 이메일 제외" },
+  { value: "all", label: "전체", hint: "이용자별 현황 (지금 필터, 검색 그대로)" },
+  { value: "sum", label: "요약만", hint: "도구별 사용률, 활용 현황, 이름과 이메일 제외" },
 ];
 
 function reasonOf(error: unknown) {
@@ -98,7 +98,7 @@ export function PdfMenu() {
       closeTimer.current = setTimeout(close, PDF_CLOSE_MS);
     } catch (error) {
       const reason = reasonOf(error);
-      show(reason === PDF_FAILED ? reason : `${PDF_FAILED} · ${reason}`);
+      show(reason === PDF_FAILED ? reason : `${PDF_FAILED}, ${reason}`);
       setFailed(true);
     } finally {
       setJob(null);

@@ -30,6 +30,19 @@ export function toolColumns(tool: ToolChoice): SortColumn[] {
   return TOOL_COLUMNS[tool];
 }
 
+const MIRRORED: SortColumn[] = ["jc", "jl", "js", "name", "ss", "sl", "sc"];
+const NAME_FIRST: SortColumn[] = ["name", "js", "jl", "jc", "ss", "sl", "sc"];
+
+export function isMirrored(tool: ToolChoice, wide: boolean): boolean {
+  return tool === "both" && wide;
+}
+
+export function columnOrder(tool: ToolChoice, wide: boolean): SortColumn[] {
+  const order = isMirrored(tool, wide) ? MIRRORED : NAME_FIRST;
+  const shown = toolColumns(tool);
+  return order.filter((column) => shown.includes(column));
+}
+
 export function shownSort(sort: SortState | null, tool: ToolChoice): SortState | null {
   return sort !== null && toolColumns(tool).includes(sort.column) ? sort : null;
 }

@@ -5,7 +5,7 @@ import { ApiError } from "../api/envelope";
 import { useIsAdmin } from "../auth/useMe";
 import { PeriodControl } from "../period/PeriodControl";
 import { periodSearch, usePeriod, usePresetFollowsToday } from "../period/usePeriod";
-import { accountsTab, mainTabs, showsPeriod } from "../tabs";
+import { accountsTab, mainTabs, showsPeriod, visibleTabs } from "../tabs";
 import { ownSearch, tabSearch, TabMemoryContext, type TabMemory } from "../tabMemory";
 import { UnitPanelProvider } from "../unit/UnitPanelProvider";
 import { TopBar } from "./TopBar";
@@ -42,7 +42,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const search = periodSearch(params);
-  const tabs = isAdmin ? [...mainTabs, accountsTab] : mainTabs;
+  const tabs = visibleTabs(isAdmin);
   const withPeriod = showsPeriod(pathname);
   const [memory, setMemory] = useState<TabMemory>({});
   const own = ownSearch(params);

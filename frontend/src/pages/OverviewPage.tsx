@@ -1,5 +1,5 @@
 import { useDashboard, useToolStates, type Dashboard } from "../api/dashboard";
-import { CollectPanel } from "../components/CollectPanel";
+import { CollectStrip } from "../components/CollectPanel";
 import { ErrorBox } from "../components/ErrorBox";
 import { usePeriod } from "../period/usePeriod";
 import { OverviewBody } from "./overview/OverviewBody";
@@ -32,7 +32,7 @@ export function OverviewPage() {
       ) : null}
       {data === undefined && !dashboard.isError ? <p className="text-sm text-ink-3">불러오는 중</p> : null}
       {data ? <Body data={data} /> : null}
-      <CollectPanel states={states} />
+      <CollectStrip states={states} />
     </section>
   );
 }

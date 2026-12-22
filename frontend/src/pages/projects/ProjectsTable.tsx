@@ -58,7 +58,7 @@ export function ProjectsTable({ tool, rows, sort = null, onSort, onOpen }: Proje
 
   return (
     <TableRoot>
-      <Table aria-label="프로젝트별 현황">
+      <Table aria-label="프로젝트 현황">
         <TableHead>
           <TableRow>
             {columns.map((column) => (

@@ -309,6 +309,6 @@ describe("integrity I23 people and projects pages on the big synthetic set", () 
     serveFixture();
     renderApp(`/projects?${PERIOD}`);
     const jira = tool(current, "jira");
-    expect(await bodyRowCount("프로젝트별 현황")).toBe(jira.tree.length + jira.quiet.length);
+    expect(await bodyRowCount("프로젝트 현황")).toBe(jira.tree.length + jira.quiet.length);
   });
 });

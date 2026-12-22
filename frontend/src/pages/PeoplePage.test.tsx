@@ -28,14 +28,19 @@ const persons: Person[] = [
   },
 ];
 
-function open(search = "") {
+function open(search = "", width = 1440) {
   serveDashboard((period) => {
     const base = buildDashboard(period, { persons });
     const jira = base.tools.jira === null ? null : { ...base.tools.jira, accounts: 2, used: 1, unused: 1 };
     return { ...base, persons, tools: { ...base.tools, jira } };
   });
-  return renderApp(`/people?${PERIOD}${search}`);
+  return renderApp(`/people?${PERIOD}${search}`, width);
 }
+
+const headTexts = () => {
+  const heads = screen.getAllByRole("row").find((row) => within(row).queryByRole("columnheader", { name: /이름/ }));
+  return within(heads as HTMLElement).getAllByRole("columnheader").map((cell) => cell.textContent);
+};
 
 const bodyNames = () =>
   screen
@@ -71,7 +76,7 @@ describe("people filter and search", () => {
   it("searches name and email and writes q", async () => {
     const router = open();
     await table();
-    await userEvent.type(screen.getByRole("searchbox", { name: "이름 · 이메일 검색" }), "naram");
+    await userEvent.type(screen.getByRole("searchbox", { name: "이름, 이메일 검색" }), "naram");
     expect(bodyNames()).toEqual(["나람"]);
     expect(router.state.location.search).toContain("q=naram");
   });
@@ -95,12 +100,12 @@ describe("people table", () => {
     open();
     const rows = within(await table()).getAllByRole("row");
     const first = within(rows[2]).getAllByRole("cell").map((cell) => cell.textContent);
-    expect(first[0]).toBe("● 사용");
+    expect(first[2]).toBe("● 사용");
     expect(first[1]).toBe("오늘");
-    expect(first[2]).toBe("5");
+    expect(first[0]).toBe("5");
     expect(first[4]).toBe("계정 없음");
     const second = within(rows[3]).getAllByRole("cell").map((cell) => cell.textContent);
-    expect(second[0]).toBe("○ 미사용");
+    expect(second[2]).toBe("○ 미사용");
     expect(second[1]).toBe("활동 없음");
     expect(second[4]).toBe("● 사용");
     expect(second[5]).toBe("2일 전");
@@ -123,6 +128,67 @@ describe("people table", () => {
     expect(header()).toHaveAttribute("aria-sort", "none");
     expect(router.state.location.search).not.toContain("sort");
     expect(bodyNames()).toEqual(["다람", "가람", "나람"]);
+  });
+});
+
+describe("people mirror layout [f5 v0.0.5-1차-4]", () => {
+  it("mirrors both tools around the name with the group heads and the name column styled", async () => {
+    open();
+    const grid = await table();
+    const [groups, heads] = within(grid).getAllByRole("row");
+    const groupCells = within(groups).getAllByRole("columnheader");
+    expect(groupCells.map((cell) => cell.textContent)).toEqual(["◀ Jira", "", "Smartsheet ▶"]);
+    expect(groupCells[0]).toHaveClass("text-right", "text-jira-3");
+    expect(groupCells[2]).toHaveClass("text-left", "text-ss-3");
+    expect(within(heads).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "활동 티켓",
+      "최근 활동",
+      "상태",
+      "이름",
+      "상태",
+      "최근 활동",
+      "활동 행",
+    ]);
+    const nameHead = within(heads).getAllByRole("columnheader")[3];
+    expect(nameHead).toHaveClass("bg-surface-2", "border-x-2", "text-center");
+    const cells = within(within(grid).getAllByRole("row")[2]).getAllByRole("cell");
+    expect(cells[3]).toHaveClass("bg-surface-2", "border-x-2", "text-center");
+    cells.slice(0, 3).forEach((cell) => expect(cell).toHaveClass("text-right"));
+    cells.slice(4).forEach((cell) => expect(cell).toHaveClass("text-left"));
+  });
+
+  it("puts the name first with only that tool and no group heads when one tool is chosen", async () => {
+    open("&tool=j");
+    await table();
+    expect(screen.queryByText("◀ Jira")).not.toBeInTheDocument();
+    expect(headTexts()).toEqual(["이름", "상태", "최근 활동", "활동 티켓"]);
+    const first = within(screen.getAllByRole("row")[1]).getAllByRole("cell");
+    expect(first[0]).toHaveTextContent("다람");
+    expect(first[0]).not.toHaveClass("bg-surface-2");
+  });
+
+  it("drops the mirror below 1024px and keeps the name first", async () => {
+    open("", 1000);
+    await table();
+    expect(screen.queryByText("◀ Jira")).not.toBeInTheDocument();
+    expect(screen.queryByText("Smartsheet ▶")).not.toBeInTheDocument();
+    expect(headTexts()).toEqual(["이름", "상태", "최근 활동", "활동 티켓", "상태", "최근 활동", "활동 행"]);
+  });
+
+  it("keeps sorting from a mirrored header", async () => {
+    const router = open();
+    await table();
+    const header = screen.getAllByRole("columnheader", { name: /활동 행/ })[0];
+    await userEvent.click(within(header).getByRole("button"));
+    expect(router.state.location.search).toContain("sort=sc%3Aasc");
+    expect(header).toHaveAttribute("aria-sort", "ascending");
+  });
+
+  it("has no middle dot in the people screen text", async () => {
+    open();
+    await table();
+    expect(screen.getByRole("main").textContent).not.toContain("·");
+    expect(screen.getByRole("searchbox")).toHaveAttribute("placeholder", "이름, 이메일 검색");
   });
 });
 
