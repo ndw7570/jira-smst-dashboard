@@ -52,7 +52,7 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
   return {
     today: TODAY,
     period: { from: DAYS[0], to: TODAY, days: 30 },
-    prev: { from: shiftDay(DAYS[0], -30), to: shiftDay(DAYS[0], -1) },
+    prev: { from: shiftDay(DAYS[0], -30), to: shiftDay(DAYS[0], -1), covered: { jira: 30, smartsheet: 30 } },
     tools: { jira: tool("j", 8), smartsheet: tool("s", 6) },
     total: {
       accounts: 22,

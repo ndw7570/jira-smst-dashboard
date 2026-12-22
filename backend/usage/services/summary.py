@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from django.conf import settings
 
@@ -10,6 +10,12 @@ from usage.services.risk import risk_rows
 from usage.services.tool_summary import ToolFacts, summarize_tool
 
 TOOLS = {"jira": ("J", CollectRun.Tool.JIRA), "smartsheet": ("S", CollectRun.Tool.SMARTSHEET)}
+
+
+def covered_days(start: date, end: date, history_from: str | None) -> int:
+    if history_from is None:
+        return 0
+    return max(0, (end - max(start, date.fromisoformat(history_from))).days + 1)
 
 
 def summarize(p: Period, now: datetime) -> dict:
@@ -31,7 +37,14 @@ def summarize_with_facts(p: Period, now: datetime) -> tuple[dict, dict[str, Tool
     return {
         "today": p.today.isoformat(),
         "period": {"from": p.start.isoformat(), "to": p.end.isoformat(), "days": p.days},
-        "prev": {"from": p.prev_start.isoformat(), "to": p.prev_end.isoformat()},
+        "prev": {
+            "from": p.prev_start.isoformat(),
+            "to": p.prev_end.isoformat(),
+            "covered": {
+                tool: None if result is None else covered_days(p.prev_start, p.prev_end, result["history_from"])
+                for tool, result in tools.items()
+            },
+        },
         "max_days": settings.DASHBOARD_MAX_DAYS,
         "tools": tools,
         "reclaim_total": reclaim.reclaim_total(tools),

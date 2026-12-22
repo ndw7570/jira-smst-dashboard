@@ -11,6 +11,17 @@ export function md(day: string): string {
   return day.slice(5, 10);
 }
 
+export type Covered = Record<"jira" | "smartsheet", number | null>;
+
+export function prevTag(covered: number): string {
+  return covered === 0 ? "직전 기록 없음" : `직전 ${covered}일`;
+}
+
+export function shortestCovered(covered: Covered): number | null {
+  const known = Object.values(covered).filter((days): days is number => days !== null);
+  return known.length ? Math.min(...known) : null;
+}
+
 export function mdDot(day: string): string {
   return md(day).replace("-", ".");
 }

@@ -756,3 +756,35 @@ describe("parseTvParams", () => {
   });
 });
 
+
+describe("short previous period [v0.0.41]", () => {
+  const shortPrevTv = () => {
+    const tv = buildTv();
+    return { ...tv, prev: { ...tv.prev, covered: { jira: 5, smartsheet: 0 } } };
+  };
+
+  it("board 2 tags each delta with the days the previous period has", async () => {
+    serveTv(shortPrevTv);
+    openTv("/tv?board=2");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("▲ 8 직전 5일");
+    expect(stage()).toHaveTextContent("▲ 6 직전 기록 없음");
+    expect(stage()).not.toHaveTextContent("직전 30일");
+  });
+
+  it("board 1 note follows the shortest previous period", async () => {
+    serveTv(shortPrevTv);
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("사용 · 미사용 · 직전 기록 없음");
+    expect(stage()).not.toHaveTextContent("직전 30일 대비");
+  });
+
+  it("the combined view tags the item deltas", async () => {
+    serveTv(shortPrevTv);
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    expect(all).toHaveTextContent("▲ 8 · 직전 5일");
+    expect(all).toHaveTextContent("▲ 6 · 직전 기록 없음");
+  });
+});

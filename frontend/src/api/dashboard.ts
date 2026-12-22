@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./client";
+import type { Covered } from "../format";
 
 export interface LastRun {
   kind: string;
@@ -141,7 +142,7 @@ export interface ReclaimTotal {
 export interface Dashboard {
   today: string;
   period: { from: string; to: string; days: number };
-  prev: { from: string; to: string };
+  prev: { from: string; to: string; covered: Covered };
   max_days: number;
   tools: { jira: Tool | null; smartsheet: Tool | null };
   reclaim_total: ReclaimTotal;

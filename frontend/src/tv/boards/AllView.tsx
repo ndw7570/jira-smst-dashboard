@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Tv } from "../../api/tv";
+import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, reviewPending, seatSum, sinceText } from "../parts";
+import { MonthsOr, eventsPending, midRow, mmdd, monthTotals, overall, prevDays, prevSuffix, reviewPending, seatSum, sinceText } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
 import { EventFlow } from "./EventFlow";
 import { manwon, splitWon } from "./MoneyBoard";
@@ -68,10 +68,19 @@ function UsageNumber({ value, label, diff, color = C.ink }: { value: number | nu
   );
 }
 
-function Diff({ diff, unit, goodUp }: { diff: number | null; unit: string; goodUp: boolean }) {
+function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: string; goodUp: boolean; tag?: string }) {
   if (diff === null) return null;
-  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
-  return <span style={{ color: diff > 0 === goodUp ? C.ok : C.bad }}>{`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}</span>;
+  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음{tag}</span>;
+  return (
+    <span style={{ color: diff > 0 === goodUp ? C.ok : C.bad }}>
+      {`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}
+      {tag ? <span style={{ color: C.ink3 }}>{tag}</span> : null}
+    </span>
+  );
+}
+
+function shortTag(tv: Tv, tool?: TvToolKey): string {
+  return prevDays(tv, tool) < tv.period.days ? ` · ${prevSuffix(tv, tool)}` : "";
 }
 
 function Accounts({ tv }: { tv: Tv }) {
@@ -129,7 +138,7 @@ function Accounts({ tv }: { tv: Tv }) {
             </div>
           </div>
           <div style={{ ...LAB, textAlign: "center" }}>
-            미사용 {fmt(all.unused)}좌석 · 사용 <Diff diff={all.prev ? all.used - all.prev.used : null} unit="명" goodUp />
+            미사용 {fmt(all.unused)}좌석 · 사용 <Diff diff={all.prev ? all.used - all.prev.used : null} unit="명" goodUp tag={shortTag(tv)} />
           </div>
         </>
       ) : (
@@ -148,18 +157,18 @@ function Usage({ tv }: { tv: Tv }) {
   return (
     <Cell span={5} n={2} title="사용량 현황" note={all ? `1인당 ${fmt(all.per_person)}건 · 최근 30일` : "최근 30일"}>
       <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 24 }}>
-        <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp />} />
+        <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp tag={shortTag(tv)} />} />
         <UsageNumber
           value={jira?.items ?? null}
           label="Jira 티켓"
           color={C.jira3}
-          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp />}
+          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp tag={shortTag(tv, "jira")} />}
         />
         <UsageNumber
           value={ss?.items ?? null}
           label="Smartsheet 행"
           color={C.ss3}
-          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp />}
+          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp tag={shortTag(tv, "smartsheet")} />}
         />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", marginTop: 6 }}>

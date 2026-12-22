@@ -32,7 +32,7 @@ export function OverviewBody({ data, withDetail }: { data: Dashboard; withDetail
   const errors = { jira: data.J.error, smartsheet: data.S.error };
   return (
     <>
-      <NoticeLine tools={tools} from={data.period.from} />
+      <NoticeLine tools={tools} from={data.period.from} prev={data.prev} days={data.period.days} />
       <KpiCards data={data} className={grid.kpi} />
       <div className={grid.three}>
         <CrossCard persons={data.persons} />

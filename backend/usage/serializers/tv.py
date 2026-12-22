@@ -7,7 +7,7 @@ KINDS = ("added", "changed", "removed")
 SINCE_SLOTS = {
     "months": "월별 그림: from = 계정 목록 저장 시작일(두 도구 중 늦은 것), since = from 다음 달 1일",
     "events": "변동: from = 계정 목록 저장 시작일, since = from + 1일",
-    "reclaim": "회수: from = 계정 목록 저장 시작일, since = 회수 note 의 날짜(셀 수 없는 도구 중 늦은 것)",
+    "reclaim": "회수: from = 계정 목록 저장 시작일, since = 회수 note 의 시작일(셀 수 없는 도구 중 늦은 것) + 29일, 그날 회수가 처음 셈해짐",
     "review": "90일+ 구간: from = 활동 기록 시작일 history_from(두 도구 중 늦은 것), since = from + 90일",
 }
 
@@ -29,6 +29,7 @@ TvResponse = inline_serializer("UsageTv", {
     "prev": inline_serializer("UsageTvPrevPeriod", {
         "from": serializers.DateField(),
         "to": serializers.DateField(),
+        "covered": serializers.JSONField(help_text="도구별 직전 기간 중 활동 기록 시작일(history_from) 이후 달력 날수, 도구 없으면 null"),
     }),
     "tools": inline_serializer("UsageTvTools", {
         "jira": serializers.JSONField(allow_null=True),

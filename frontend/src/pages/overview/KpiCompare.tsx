@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import type { Tool } from "../../api/dashboard";
 import { CHART_COLORS } from "../../charts/echarts";
-import { fmtNum, pctHalfUp } from "../../format";
+import { fmtNum, pctHalfUp, prevTag, type Covered } from "../../format";
 import { cx } from "../../lib/cx";
 import { useTheme } from "../../theme";
 import { ToolDot } from "./ToolDot";
@@ -36,6 +36,12 @@ export interface DeltaSpec {
   unit: string;
   toned: boolean;
   days: number;
+  covered: Covered;
+}
+
+function shortTag(tool: ToolKey, { covered, days }: DeltaSpec): string {
+  const known = covered[tool];
+  return known === null || known >= days ? "" : ` · ${prevTag(known)}`;
 }
 
 function toolDiff(tools: Tools, tool: ToolKey, { prev, pick }: DeltaSpec): number | null {
@@ -86,6 +92,7 @@ export function CompareStrip({
           {TOOL_KEYS.map((tool) => (
             <div key={tool} className="num">
               {TOOL_NAME[tool]} <DeltaMark diff={toolDiff(tools, tool, delta)} unit={delta.unit} toned={delta.toned} />
+              {shortTag(tool, delta)}
             </div>
           ))}
         </div>

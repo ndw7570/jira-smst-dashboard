@@ -11,6 +11,7 @@ import { ReclaimBoard } from "./boards/ReclaimBoard";
 import { UsageBoard } from "./boards/UsageBoard";
 import { kstTime, useNow, useReducedMotion, useStageScale } from "./hooks";
 import { BOARD_COUNT, parseTvParams } from "./params";
+import { compareText } from "./parts";
 import { C, MotionContext, SAFE, STAGE_H, STAGE_W, fadeIn, useMotion } from "./theme";
 import "./tv.css";
 
@@ -273,7 +274,7 @@ export function TvPage() {
         <header style={{ display: "flex", alignItems: "center", gap: 28, height: 64, flex: "none" }}>
           <h1 style={{ fontSize: 40, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
             Jira · Smartsheet 사용 현황
-            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14 }}>최근 30일 · 직전 30일과 비교</small>
+            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14 }}>{compareText(data)}</small>
           </h1>
           {blocked ? null : (
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 28, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Covered } from "../format";
 import type { ReclaimReason, ToolState } from "./dashboard";
 import { ApiError, networkFailureMessage, unwrap } from "./envelope";
 
@@ -75,7 +76,7 @@ export interface TvMoney {
 export interface Tv {
   today: string;
   period: { from: string; to: string; days: number };
-  prev: { from: string; to: string };
+  prev: { from: string; to: string; covered: Covered };
   tools: Record<TvToolKey, TvTool | null>;
   total: (TvHeadline & { prev: TvHeadline }) | null;
   events: {

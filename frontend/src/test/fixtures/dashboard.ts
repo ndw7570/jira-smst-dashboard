@@ -172,7 +172,7 @@ export function buildDashboard(period: Period, overrides: Partial<Dashboard> = {
   return {
     today: period.to,
     period: { ...period, days },
-    prev: { from: shiftDay(period.from, -days), to: shiftDay(period.from, -1) },
+    prev: { from: shiftDay(period.from, -days), to: shiftDay(period.from, -1), covered: { jira: days, smartsheet: days } },
     max_days: 365,
     tools: { jira: jiraTool(period), smartsheet: smartsheetTool(period) },
     reclaim_total: { target: 5, reclaimed: 2, new: 2, remaining: 8 },

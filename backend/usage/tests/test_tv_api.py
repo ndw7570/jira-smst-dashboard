@@ -85,7 +85,7 @@ class TvAccessTest(TvCase):
         results = self.tv_results()
         self.assertEqual(set(results), TOP_KEYS)
         self.assertEqual(results["period"], {"from": "2026-11-18", "to": "2026-12-17", "days": 30})
-        self.assertEqual(results["prev"], {"from": "2026-10-19", "to": "2026-11-17"})
+        self.assertEqual(results["prev"], {"from": "2026-10-19", "to": "2026-11-17", "covered": {"jira": None, "smartsheet": None}})
 
     def test_outside_ip_through_proxy_is_403_without_data(self):
         response = self.tv(HTTP_X_FORWARDED_FOR="203.0.113.5")
@@ -287,8 +287,14 @@ class TvSinceTest(TvCase):
         since = self.tv_results()["since"]
         self.assertEqual(since["months"], {"from": "2026-12-01", "since": "2027-01-01"})
         self.assertEqual(since["events"], {"from": "2026-12-01", "since": "2026-12-02"})
-        self.assertEqual(since["reclaim"], {"from": "2026-12-01", "since": "2026-12-02"})
+        self.assertEqual(since["reclaim"], {"from": "2026-12-01", "since": "2026-12-31"})
         self.assertEqual(since["review"], {"from": "2026-11-01", "since": "2027-01-30"})
+
+    def test_short_history_gives_prev_covered_days(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        self.assertEqual(self.tv_results()["prev"]["covered"], {"jira": 17, "smartsheet": 17})
 
     def test_record_start_is_the_later_tool(self):
         succeed(JIRA, SMARTSHEET)

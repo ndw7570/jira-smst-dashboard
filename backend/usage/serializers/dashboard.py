@@ -40,6 +40,7 @@ DashboardResponse = inline_serializer("UsageDashboard", {
     "prev": inline_serializer("UsagePrevPeriod", {
         "from": serializers.DateField(),
         "to": serializers.DateField(),
+        "covered": serializers.JSONField(help_text="도구별 직전 기간 중 활동 기록 시작일(history_from) 이후 달력 날수, 도구 없으면 null"),
     }),
     "max_days": serializers.IntegerField(),
     "tools": inline_serializer("UsageTools", {

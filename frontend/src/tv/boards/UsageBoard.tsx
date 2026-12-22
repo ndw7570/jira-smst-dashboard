@@ -1,6 +1,6 @@
 import type { Tv } from "../../api/tv";
 import { Area, Card, Delta, HBars, Kpi, Legend, Spark, Swatch, Waiting } from "../charts";
-import { BoardHead, boardStyle, kpiRow, midRow, overall } from "../parts";
+import { BoardHead, boardStyle, kpiRow, midRow, overall, prevSuffix } from "../parts";
 import { C, ROTATION_SCALE, TOOL_COLOR, TOOLS, dayLabel, fmt } from "../theme";
 
 export function dayTicks(days: string[]) {
@@ -34,7 +34,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
         <Kpi
           label="활동 건수"
           value={fmt(all?.items ?? null)}
-          delta={all ? <Delta diff={all.prev ? all.items - all.prev.items : null} unit="" goodUp scale={ROTATION_SCALE} /> : waiting}
+          delta={all ? <Delta diff={all.prev ? all.items - all.prev.items : null} unit="" goodUp scale={ROTATION_SCALE} suffix={prevSuffix(tv)} /> : waiting}
           spark={<Spark values={dailyTotals(tv)} color={C.ink} />}
         />
         <Kpi
@@ -44,7 +44,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
             </>
           }
           value={fmt(jira?.items ?? null)}
-          delta={jira ? <Delta diff={jira.items - jira.prev.items} unit="" goodUp scale={ROTATION_SCALE} /> : waiting}
+          delta={jira ? <Delta diff={jira.items - jira.prev.items} unit="" goodUp scale={ROTATION_SCALE} suffix={prevSuffix(tv, "jira")} /> : waiting}
           spark={jira ? <Spark values={jira.daily.map((d) => d.value)} color={C.jira} /> : undefined}
         />
         <Kpi
@@ -54,14 +54,14 @@ export function UsageBoard({ tv }: { tv: Tv }) {
             </>
           }
           value={fmt(ss?.items ?? null)}
-          delta={ss ? <Delta diff={ss.items - ss.prev.items} unit="" goodUp scale={ROTATION_SCALE} /> : waiting}
+          delta={ss ? <Delta diff={ss.items - ss.prev.items} unit="" goodUp scale={ROTATION_SCALE} suffix={prevSuffix(tv, "smartsheet")} /> : waiting}
           spark={ss ? <Spark values={ss.daily.map((d) => d.value)} color={C.ss} /> : undefined}
         />
         <Kpi
           label="1인당 활동"
           value={fmt(all?.per_person ?? null)}
           unit="건"
-          delta={all ? <Delta diff={all.prev ? all.per_person - all.prev.per_person : null} unit="건" goodUp scale={ROTATION_SCALE} /> : waiting}
+          delta={all ? <Delta diff={all.prev ? all.per_person - all.prev.per_person : null} unit="건" goodUp scale={ROTATION_SCALE} suffix={prevSuffix(tv)} /> : waiting}
         />
       </div>
       <div style={midRow("1.5fr 1fr")}>

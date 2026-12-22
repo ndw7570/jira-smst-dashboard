@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { KindCounts, Tv, TvHeadline, TvKind, TvSeats, TvSinceSlot, TvToolKey } from "../api/tv";
-import { reasonKo } from "../format";
+import { prevTag, reasonKo, shortestCovered } from "../format";
 import { C, TOOL_LABEL, TOOLS, fmt, monthLabel } from "./theme";
 
 export function BoardHead({ n, title, note, children }: { n: number; title: string; note: string; children?: ReactNode }) {
@@ -42,6 +42,20 @@ export function overall(tv: Tv): (TvHeadline & { prev: TvHeadline | null }) | nu
   if (tv.total) return tv.total;
   const only = TOOLS.map((key) => tv.tools[key]).find((tool) => tool !== null);
   return only ?? null;
+}
+
+export function prevDays(tv: Tv, tool?: TvToolKey): number {
+  return (tool ? tv.prev.covered[tool] : shortestCovered(tv.prev.covered)) ?? tv.period.days;
+}
+
+export function prevSuffix(tv: Tv, tool?: TvToolKey): string {
+  return prevTag(prevDays(tv, tool));
+}
+
+export function compareText(tv: Tv | undefined): string {
+  if (!tv) return "최근 30일 · 직전 30일과 비교";
+  const days = prevDays(tv);
+  return days === 0 ? "최근 30일 · 직전 기록 없음" : `최근 30일 · 직전 ${days}일과 비교`;
 }
 
 export function seatSum(tv: Tv): TvSeats | null {

@@ -342,7 +342,10 @@ def since_view(present: list[str], reclaims: list[dict]) -> dict:
     return {
         "months": since_entry(record, record and next_month(record.replace(day=1))),
         "events": since_entry(record, record and record + timedelta(days=1)),
-        "reclaim": since_entry(record, max(reclaim_days) if reclaim_days and None not in reclaim_days else None),
+        "reclaim": since_entry(
+            record,
+            max(reclaim_days) + timedelta(days=TV_DAYS - 1) if reclaim_days and None not in reclaim_days else None,
+        ),
         "review": since_entry(activity, activity and activity + timedelta(days=REVIEW_AFTER)),
     }
 

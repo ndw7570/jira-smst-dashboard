@@ -1,6 +1,6 @@
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Card, Donut, Gauge, Legend, Waiting } from "../charts";
-import { BoardHead, MonthsOr, boardStyle, midRow, monthTotals, overall } from "../parts";
+import { BoardHead, MonthsOr, boardStyle, midRow, monthTotals, overall, prevDays, prevSuffix } from "../parts";
 import { C, TOOL_COLOR, TOOL_LABEL, TOOLS, fmt, growX, monthLabel, useMotion } from "../theme";
 
 function ratio(part: number, whole: number) {
@@ -98,7 +98,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
             <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="도구별 좌석 구성" note="사용 · 미사용 · 직전 30일 대비">
+        <Card title="도구별 좌석 구성" note={`사용 · 미사용 · ${prevSuffix(tv)}${prevDays(tv) === 0 ? "" : " 대비"}`}>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 32, justifyContent: "center" }}>
             <ToolSeats tv={tv} tool="jira" />
             <ToolSeats tv={tv} tool="smartsheet" />

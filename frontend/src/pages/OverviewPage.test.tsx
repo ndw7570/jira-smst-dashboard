@@ -636,3 +636,33 @@ describe("overview v0.0.4 round 2 frame", () => {
     expect(seriesText).toEqual(["계정 회수"]);
   });
 });
+
+describe("short previous period [v0.0.41]", () => {
+  const shortPrev = (covered: { jira: number; smartsheet: number }) => (period: Period) =>
+    buildDashboard(period, {
+      prev: { ...PREV, covered },
+      tools: {
+        jira: jiraTool(period, period.from === PREV.from ? { items: 30 } : {}),
+        smartsheet: smartsheetTool(period, period.from === PREV.from ? { items: 60 } : {}),
+      },
+    });
+
+  it("tags the delta with the days the previous period actually has", async () => {
+    open(shortPrev({ jira: 4, smartsheet: 7 }));
+    await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 직전 4일"));
+    expect(await screen.findByText("Jira 비교 11-27 ~ 11-30 (4일)")).toBeInTheDocument();
+    expect(screen.getByText("Smartsheet 비교 11-24 ~ 11-30 (7일)")).toBeInTheDocument();
+    const card = await region("활동 건수");
+    await userEvent.hover(within(card).getByRole("group", { name: "활동 건수 도구별" }));
+    await waitFor(() =>
+      expect(within(card).getByRole("tooltip")).toHaveTextContent("직전 10일 대비Jira ▲ 10 · 직전 4일Smartsheet 직전과 같음 · 직전 7일"),
+    );
+  });
+
+  it("says 직전 기록 없음 when a tool has no record in the previous period", async () => {
+    open(shortPrev({ jira: 10, smartsheet: 0 }));
+    await waitFor(async () => expect(await region("활동 건수")).toHaveTextContent("100▲ 10 직전 기록 없음"));
+    expect(await screen.findByText("Smartsheet 직전 기록 없음")).toBeInTheDocument();
+    expect(screen.queryByText(/Jira 비교/)).not.toBeInTheDocument();
+  });
+});

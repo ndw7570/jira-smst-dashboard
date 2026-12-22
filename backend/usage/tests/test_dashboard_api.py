@@ -18,7 +18,7 @@ from usage.services.reclaim import tool_reclaim
 from usage.services.tool_summary import summarize_tool
 from usage.tests.factories import make_row, make_run, make_sheet
 from usage.tests.table_data import TODAY, make_jira_table, make_ss_table
-from usage.tests.test_api import NOW, ApiCase, Tier, person
+from usage.tests.test_api import JIRA, NOW, SMARTSHEET, ApiCase, Tier, person, succeed
 
 DASHBOARD = "/api/usage/dashboard/"
 LAST_7 = "?from=2026-12-11&to=2026-12-17"
@@ -36,13 +36,34 @@ class DashboardPermissionTest(ApiCase):
         self.assertEqual(self.get(DASHBOARD + LAST_7).status_code, 200)
 
 
+@override_settings(ACTIVITY_BACKFILL_DAYS=30)
+class PrevCoveredTest(ApiCase):
+    def test_prev_covered_counts_calendar_days_from_each_tool_history_start(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table(first_run_day=date(2026, 11, 10))
+        make_ss_table()
+        cases = {
+            "": {"jira": 30, "smartsheet": 17},
+            LAST_7: {"jira": 7, "smartsheet": 7},
+            "?from=2026-11-01&to=2026-11-10": {"jira": 10, "smartsheet": 0},
+        }
+        for query, covered in cases.items():
+            with self.subTest(query=query):
+                self.assertEqual(self.results(DASHBOARD + query)["prev"]["covered"], covered)
+
+    def test_prev_covered_is_null_for_a_tool_without_data(self):
+        succeed(JIRA)
+        make_jira_table()
+        self.assertEqual(self.results(DASHBOARD)["prev"]["covered"], {"jira": 17, "smartsheet": None})
+
+
 class PeriodParamTest(ApiCase):
     def test_no_params_is_last_30_days(self):
         results = self.results(DASHBOARD)
         self.assertEqual(set(results), TOP_KEYS)
         self.assertEqual(results["today"], "2026-12-17")
         self.assertEqual(results["period"], {"from": "2026-11-18", "to": "2026-12-17", "days": 30})
-        self.assertEqual(results["prev"], {"from": "2026-10-19", "to": "2026-11-17"})
+        self.assertEqual(results["prev"], {"from": "2026-10-19", "to": "2026-11-17", "covered": {"jira": None, "smartsheet": None}})
         self.assertEqual(results["max_days"], 365)
 
     def test_bad_periods_give_invalid_period(self):
