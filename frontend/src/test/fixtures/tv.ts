@@ -69,9 +69,9 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
       prev: kinds(0, 0, 2),
       daily: DAYS.map((day, i) => ({ day, ...kinds(i === 3 ? 1 : 0, i === 10 ? 1 : 0, i === 20 ? 1 : 0) })),
       recent: [
-        { day: DAYS[20], tool: "smartsheet", kind: "removed", name: "가○○", reason: "seat_changed" },
-        { day: DAYS[10], tool: "smartsheet", kind: "changed", name: "B***", reason: null },
-        { day: DAYS[3], tool: "jira", kind: "added", name: "나○○", reason: null },
+        { day: DAYS[20], tool: "smartsheet", kind: "removed", name: "가○수", reason: "seat_changed" },
+        { day: DAYS[10], tool: "smartsheet", kind: "changed", name: "BO***b", reason: null },
+        { day: DAYS[3], tool: "jira", kind: "added", name: "나○희", reason: null },
       ],
     },
     persons: {
@@ -81,12 +81,12 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
       used_rate: 67,
       idle_bins: { "1-30": 1, "31-60": 1, "61-90": 1, "90+": 2, none: 0 },
       rows: [
-        { name: "다○○", j: { used: false, last: DAYS[0], count: 0, units: [] }, s: null },
-        { name: "C***", j: { used: true, last: TODAY, count: 7, units: [["합성 단위 j1", 7]] }, s: { used: false, last: null, count: 0, units: [] } },
+        { name: "다○수", j: { used: false, last: DAYS[0], count: 0, units: [] }, s: null },
+        { name: "CH***s", j: { used: true, last: TODAY, count: 7, units: [["합성 단위 j1", 7]] }, s: { used: false, last: null, count: 0, units: [] } },
       ],
     },
     reclaim_total: { target: 10, reclaimed: 4, new: 2, remaining: 6, rate: 40 },
-    reclaimed_list: [{ day: DAYS[25], tool: "jira", name: "라○○", reason: "inactive" }],
+    reclaimed_list: [{ day: DAYS[25], tool: "jira", name: "라○희", reason: "inactive" }],
     seats: {
       jira: { seats: 12, unused: 4, freed: 2, reused: 1, freed_total: 5 },
       smartsheet: { seats: 10, unused: 4, freed: 2, reused: 0, freed_total: 3 },

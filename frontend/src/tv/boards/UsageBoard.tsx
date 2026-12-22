@@ -1,6 +1,6 @@
 import type { Tv } from "../../api/tv";
 import { Area, Card, Delta, HBars, Kpi, Legend, Spark, Swatch, Waiting } from "../charts";
-import { BoardHead, boardStyle, kpiRow, midRow, overall, prevSuffix } from "../parts";
+import { BoardHead, boardStyle, kpiRow, midRow, overall, periodWord, prevSuffix } from "../parts";
 import { C, ROTATION_SCALE, TOOL_COLOR, TOOLS, dayLabel, fmt } from "../theme";
 
 export function dayTicks(days: string[]) {
@@ -65,7 +65,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
         />
       </div>
       <div style={midRow("1.5fr 1fr")}>
-        <Card title="일별 활동" note="최근 30일">
+        <Card title="일별 활동" note={periodWord(tv)}>
           {present.length ? (
             <>
               <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
@@ -87,7 +87,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
           )}
         </Card>
         <Card title="많이 쓰는 곳 상위 5" note="프로젝트 · 시트">
-          {topRows(tv).length ? <HBars rows={topRows(tv)} font={30} nameWidth={300} /> : <Waiting font={28}>최근 30일 활동이 없습니다</Waiting>}
+          {topRows(tv).length ? <HBars rows={topRows(tv)} font={30} nameWidth={300} /> : <Waiting font={28}>{periodWord(tv)} 활동이 없습니다</Waiting>}
         </Card>
       </div>
     </section>

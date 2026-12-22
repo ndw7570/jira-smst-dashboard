@@ -111,10 +111,23 @@ export interface Tv {
 
 export const TV_REFRESH_MS = 20_000;
 
-export async function fetchTv(): Promise<Tv> {
+export interface TvRange {
+  from: string | null;
+  to: string | null;
+}
+
+export function rangeSearch(range: TvRange): string {
+  const search = new URLSearchParams();
+  if (range.from !== null) search.set("from", range.from);
+  if (range.to !== null) search.set("to", range.to);
+  const text = search.toString();
+  return text ? `?${text}` : "";
+}
+
+export async function fetchTv(range: TvRange): Promise<Tv> {
   let response: Response;
   try {
-    response = await fetch(new URL("/api/usage/tv/", window.location.origin), {
+    response = await fetch(new URL(`/api/usage/tv/${rangeSearch(range)}`, window.location.origin), {
       headers: { Accept: "application/json" },
     });
   } catch {
@@ -123,10 +136,10 @@ export async function fetchTv(): Promise<Tv> {
   return unwrap<Tv>(response);
 }
 
-export function useTv() {
+export function useTv(range: TvRange) {
   return useQuery({
-    queryKey: ["tv"],
-    queryFn: fetchTv,
+    queryKey: ["tv", range.from, range.to],
+    queryFn: () => fetchTv(range),
     retry: false,
     refetchInterval: TV_REFRESH_MS,
     refetchIntervalInBackground: true,

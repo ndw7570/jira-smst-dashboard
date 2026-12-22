@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { KindCounts, Tv, TvHeadline, TvKind, TvSeats, TvSinceSlot, TvToolKey } from "../api/tv";
+import type { KindCounts, Tv, TvHeadline, TvKind, TvRange, TvSeats, TvSinceSlot, TvToolKey } from "../api/tv";
 import { prevTag, reasonKo, shortestCovered } from "../format";
 import { C, TOOL_LABEL, TOOLS, fmt, monthLabel } from "./theme";
 
@@ -52,10 +52,25 @@ export function prevSuffix(tv: Tv, tool?: TvToolKey): string {
   return prevTag(prevDays(tv, tool));
 }
 
-export function compareText(tv: Tv | undefined): string {
-  if (!tv) return "최근 30일 · 직전 30일과 비교";
+export function rangeText(tv: Tv | undefined, range: TvRange): string {
+  if (range.from === null && range.to === null) return "최근 30일";
+  if (tv) return `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
+  return `${range.from === null ? "-" : mmdd(range.from)} ~ ${range.to === null ? "-" : mmdd(range.to)}`;
+}
+
+export function compareText(tv: Tv | undefined, range: TvRange): string {
+  const head = rangeText(tv, range);
+  if (!tv) return head;
   const days = prevDays(tv);
-  return days === 0 ? "최근 30일 · 직전 기록 없음" : `최근 30일 · 직전 ${days}일과 비교`;
+  return `${head}  ${days === 0 ? "직전 기록 없음" : `직전 ${days}일과 비교`}`;
+}
+
+export function periodWord(tv: Tv): string {
+  return tv.period.to === tv.today ? `최근 ${tv.period.days}일` : `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
+}
+
+export function prevWord(tv: Tv): string {
+  return `직전 ${tv.period.days}일`;
 }
 
 export function seatSum(tv: Tv): TvSeats | null {

@@ -1,3 +1,5 @@
+import type { TvRange } from "../api/tv";
+
 export const BOARD_COUNT = 6;
 export const DEFAULT_INTERVAL_S = 30;
 
@@ -7,6 +9,7 @@ export interface TvParams {
   intervalMs: number;
   all: boolean;
   fill: boolean;
+  range: TvRange;
   warnings: string[];
 }
 
@@ -49,6 +52,7 @@ export function parseTvParams(search: URLSearchParams): TvParams {
     intervalMs,
     all: search.get("view") === "all",
     fill: search.get("fit") === "fill",
+    range: { from: search.get("from"), to: search.get("to") },
     warnings,
   };
 }

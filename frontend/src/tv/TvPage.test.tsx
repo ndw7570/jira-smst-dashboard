@@ -135,7 +135,8 @@ describe("rotation", () => {
     press(" ");
     await advance(90_000);
     expect(boardNumber()).toBe("1");
-    expect(screen.getByTestId("tv-board-name")).toHaveTextContent("멈춤");
+    expect(screen.getByTestId("tv-paused")).toHaveTextContent("멈춤");
+    expect(screen.getByTestId("tv-board-name")).not.toHaveTextContent("멈춤");
     press(" ");
     await advance(30_000);
     expect(boardNumber()).toBe("2");
@@ -240,7 +241,7 @@ describe("combined view", () => {
     expect(await screen.findByTestId("tv-all")).toBeInTheDocument();
     await advance(31_000);
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
-    for (const title of ["계정 현황", "사용량 현황", "좌석 정리", "변동 현황", "회수 목록", "개인별 현황"]) {
+    for (const title of ["계정 현황", "사용량 현황", "계정 정리", "개인별 현황", "변동 현황", "회수 목록"]) {
       expect(within(screen.getByTestId("tv-all")).getByRole("region", { name: title })).toBeInTheDocument();
     }
     press("a");
@@ -269,7 +270,7 @@ describe("combined view", () => {
     expect(accounts).toHaveTextContent("64%");
     const usage = within(all).getByRole("region", { name: "사용량 현황" });
     expect(usage).toHaveTextContent("140");
-    const events = within(all).getByTestId("event-flow");
+    const events = within(all).getByTestId("event-line");
     expect(events).toHaveTextContent("생성 1");
     const money = within(all).getByRole("region", { name: "돈" });
     expect(money).toHaveTextContent("12만원");
@@ -285,19 +286,19 @@ describe("boards", () => {
   it("board 3 shows 1 · 1 · 1 in the flow for added, changed and removed [A2-6]", async () => {
     serveTv();
     openTv("/tv?board=3");
-    const flow = await screen.findByTestId("event-flow");
+    const flow = await screen.findByTestId("event-line");
     expect(within(flow).getByText("생성 1")).toBeInTheDocument();
     expect(within(flow).getByText("수정 1")).toBeInTheDocument();
     expect(within(flow).getByText("삭제 1")).toBeInTheDocument();
   });
 
-  it("board 4 becomes 좌석 정리 with no currency when money is null [A2-7]", async () => {
+  it("board 4 becomes 계정 정리 with no currency when money is null [A2-7]", async () => {
     serveTv();
     openTv("/tv?board=4");
-    expect(await screen.findByRole("heading", { name: "좌석 정리" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "계정 정리" })).toBeInTheDocument();
     expect(stage().textContent).not.toMatch(CURRENCY);
-    expect(stage()).toHaveTextContent("미사용 좌석");
-    expect(stage()).toHaveTextContent("해제한 좌석 · 누적");
+    expect(stage()).toHaveTextContent("미사용 계정");
+    expect(stage()).toHaveTextContent("해제한 계정 누적");
   });
 
   it("the combined view has no currency when money is null [A2-7]", async () => {
@@ -430,7 +431,7 @@ describe("round 2", () => {
     const all = await screen.findByTestId("tv-all");
     expect(within(all).getByRole("region", { name: "변동 현황" })).toHaveTextContent("기록 시작 12-16 · 12-17 부터 보입니다");
     expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("기록 시작 12-16 · 01-15 부터 보입니다");
-    expect(within(all).getByRole("region", { name: "좌석 정리" })).toHaveTextContent("기록 시작 12-16 · 01-01 부터 보입니다");
+    expect(within(all).getByRole("region", { name: "계정 정리" })).toHaveTextContent("기록 시작 12-16 · 01-01 부터 보입니다");
     expect(within(all).getByRole("region", { name: "개인별 현황" })).toHaveTextContent("03-16");
     expect(bigSentences(stage())).toEqual([]);
     expect(smallFonts(stage(), 22)).toEqual([]);
@@ -477,12 +478,12 @@ describe("round 2", () => {
     expect(grid.children[0]).toHaveTextContent("6,564");
   });
 
-  it("shows 1인당 n건 · 최근 30일 next to the combined usage title, not as a big number", async () => {
+  it("shows 1인당 n건, 최근 30일 next to the combined usage title, not as a big number", async () => {
     serveTv();
     openTv("/tv?view=all");
     const usage = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "사용량 현황" });
-    const note = within(usage).getByText("1인당 10건 · 최근 30일");
-    expect(note.parentElement).toHaveTextContent(/^2사용량 현황1인당 10건 · 최근 30일$/);
+    const note = within(usage).getByText("1인당 10건, 최근 30일");
+    expect(note.parentElement).toHaveTextContent(/^2사용량 현황1인당 10건, 최근 30일$/);
     expect(Number.parseFloat(note.style.fontSize)).toBeGreaterThanOrEqual(22);
     expect(within(within(usage).getByTestId("usage-numbers")).queryByText(/1인당/)).toBeNull();
   });
@@ -552,7 +553,7 @@ describe("round 3 null number cells", () => {
   });
 
   it.each([
-    [4, "새로 안 산 좌석"],
+    [4, "새로 안 산 계정"],
   ])("board %i null cell %s shows a big dash with the since caption [A2-13]", async (n, label) => {
     serveTv(emptyReclaimTv);
     openTv(`/tv?board=${n}`);
@@ -603,7 +604,7 @@ describe("design v0.0.2 layout", () => {
       const ring = Array.from(stage().querySelectorAll("[data-ring]")).find((svg) => svg.parentElement?.lastElementChild?.textContent === name);
       expect(ring?.parentElement?.lastElementChild?.tagName).toBe("SPAN");
     }
-    expect(within(stage()).getByText("14 / 22 좌석 사용").closest("svg")).toBeNull();
+    expect(within(stage()).getByText("14 / 22 계정 사용").closest("svg")).toBeNull();
   });
 
   it("board 1 says 직전 30일 대비 once and puts a one-line change under each number", async () => {
@@ -628,22 +629,13 @@ describe("design v0.0.2 layout", () => {
     }
   });
 
-  it("the combined change flow keeps its labels off the ribbons on a surface halo and draws a zero branch 4px thick", async () => {
+  it("the combined change flow draws a zero step 4px high", async () => {
     serveTv(shortHistoryTv);
     openTv("/tv?view=all");
-    const flow = within(await screen.findByTestId("tv-all")).getByTestId("event-flow");
-    const kept = within(flow).getByText("바뀐 뒤 그대로 남음");
-    const dashed = flow.querySelector("path[stroke-dasharray]");
-    const mid = Number(flow.getAttribute("height")) / 2;
-    expect(dashed?.getAttribute("d")).toContain(`,${mid}`);
-    expect(Number(kept.getAttribute("y")) - Number(kept.getAttribute("font-size"))).toBeGreaterThan(mid);
-    for (const label of ["바뀐 뒤 그대로 남음", "수정 0", "생성 0", "삭제 0"]) {
-      const text = within(flow).getByText(label);
-      expect(text.getAttribute("stroke")).toBe(C.surface);
-      expect(text.getAttribute("paint-order")).toBe("stroke");
-    }
-    const bars = Array.from(flow.querySelectorAll("rect")).filter((rect) => rect.getAttribute("rx") === "8");
-    expect(bars.map((rect) => rect.getAttribute("height"))).toEqual(["4", "4", "4"]);
+    const flow = within(await screen.findByTestId("tv-all")).getByTestId("event-line");
+    for (const label of ["생성 0", "수정 0", "삭제 0"]) expect(within(flow).getByText(label)).toBeInTheDocument();
+    const steps = Array.from(flow.querySelectorAll("[data-box]")).filter((rect) => rect.getAttribute("data-box") !== "pool");
+    expect(steps.map((rect) => rect.getAttribute("height"))).toEqual(["4", "4", "4"]);
   });
 
   it("the combined usage area leaves a label height above the top y value and shows 0 · middle · max", async () => {
@@ -786,5 +778,310 @@ describe("short previous period [v0.0.41]", () => {
     const all = await screen.findByTestId("tv-all");
     expect(all).toHaveTextContent("▲ 8 · 직전 5일");
     expect(all).toHaveTextContent("▲ 6 · 직전 기록 없음");
+  });
+});
+
+const RANGE_FROM = "2026-11-26";
+
+function rangedTv() {
+  const tv = buildTv();
+  return {
+    ...tv,
+    period: { from: RANGE_FROM, to: "2026-12-17", days: 22 },
+    prev: { from: "2026-11-04", to: "2026-11-25", covered: { jira: 22, smartsheet: 22 } },
+  };
+}
+
+function textOf(root: Element) {
+  return root.textContent ?? "";
+}
+
+describe("v0.0.5 1차 pause button [f7-19]", () => {
+  it("toggles rotation from the header, shows 멈춤 where the progress bar was and keeps refreshing", async () => {
+    const requests = serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    const pause = screen.getByRole("button", { name: "순환 멈춤" });
+    expect(pause).toHaveTextContent("❚❚");
+    expect(screen.getByRole("banner")).toContainElement(pause);
+    fireEvent.click(pause);
+    const play = screen.getByRole("button", { name: "순환 재생" });
+    expect(play).toHaveTextContent("▶");
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    const paused = screen.getByTestId("tv-paused");
+    expect(paused).toHaveTextContent("멈춤");
+    expect(sizeOf(paused)).toBeGreaterThanOrEqual(28);
+    await advance(20_000);
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await advance(70_000);
+    expect(boardNumber()).toBe("1");
+    fireEvent.click(play);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    await advance(30_000);
+    expect(boardNumber()).toBe("2");
+  });
+
+  it("shares its state with the space key", async () => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    press(" ");
+    expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "순환 재생" }));
+    expect(screen.getByRole("button", { name: "순환 멈춤" })).toBeInTheDocument();
+    press(" ");
+    expect(screen.getByTestId("tv-paused")).toBeInTheDocument();
+  });
+
+  it("keeps the 데이터 멈춤 band while paused", async () => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    fireEvent.click(screen.getByRole("button", { name: "순환 멈춤" }));
+    let calls = 0;
+    server.use(
+      http.get("*/api/usage/tv/", () => {
+        calls += 1;
+        return fail(500, "SERVER_ERROR");
+      }),
+    );
+    await advance(20_000);
+    await waitFor(() => expect(calls).toBe(1));
+    await advance(20_000);
+    await waitFor(() => expect(calls).toBe(2));
+    await advance(21_000);
+    expect(await screen.findByText(/데이터 멈춤/)).toBeInTheDocument();
+  });
+
+  it("hides the button in the combined view", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    expect(screen.queryByRole("button", { name: /순환 (멈춤|재생)/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("v0.0.5 1차 shortcut help [f7-20]", () => {
+  it.each(["/tv", "/tv?view=all"])("%s shows no shortcut words on screen", async (path) => {
+    serveTv();
+    openTv(path);
+    await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
+    expect(stage()).not.toHaveTextContent("스페이스");
+    expect(stage()).not.toHaveTextContent("W 웹 화면");
+    expect(stage()).not.toHaveTextContent("F 전체 화면");
+  });
+
+  it.each([
+    ["?", false],
+    ["/", true],
+  ])("opens the table with %s (shift %s) and closes on the next key", async (key, shiftKey) => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    fireEvent.keyDown(window, { key, shiftKey });
+    const help = screen.getByRole("dialog", { name: "단축키" });
+    for (const row of ["A", "← →", "스페이스", "F", "W", "?"]) {
+      expect(within(help).getByText(row, { selector: "kbd" })).toBeInTheDocument();
+    }
+    expect(smallFonts(help, 28)).toEqual([]);
+    press("Shift");
+    expect(screen.getByRole("dialog", { name: "단축키" })).toBeInTheDocument();
+    press("ArrowRight");
+    expect(screen.queryByRole("dialog", { name: "단축키" })).not.toBeInTheDocument();
+    expect(boardNumber()).toBe("1");
+  });
+
+  it("closes by itself after 5 seconds", async () => {
+    serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    press("?");
+    await advance(4_000);
+    expect(screen.getByRole("dialog", { name: "단축키" })).toBeInTheDocument();
+    await advance(1_500);
+    expect(screen.queryByRole("dialog", { name: "단축키" })).not.toBeInTheDocument();
+  });
+});
+
+describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
+  const RANGED = `/tv?from=${RANGE_FROM}&to=2026-12-17`;
+
+  it("sends from and to to the api and shows the dates in the header", async () => {
+    const requests = serveTv(rangedTv);
+    openTv(RANGED);
+    await screen.findByTestId("tv-board");
+    const url = new URL(requests[0].url);
+    expect(url.searchParams.get("from")).toBe(RANGE_FROM);
+    expect(url.searchParams.get("to")).toBe("2026-12-17");
+    const title = within(screen.getByRole("banner")).getByRole("heading", { level: 1 });
+    expect(title.querySelector("small")?.textContent).toBe("11-26 ~ 12-17  직전 22일과 비교");
+    expect(title).not.toHaveTextContent("최근 30일");
+  });
+
+  it("asks without a period and says 최근 30일 by default", async () => {
+    const requests = serveTv();
+    openTv();
+    await screen.findByTestId("tv-board");
+    const url = new URL(requests[0].url);
+    expect(url.search).toBe("");
+    const title = within(screen.getByRole("banner")).getByRole("heading", { level: 1 });
+    expect(title.querySelector("small")?.textContent).toBe("최근 30일  직전 30일과 비교");
+  });
+
+  it.each([
+    [2, ["최근 22일"]],
+    [3, ["직전 22일"]],
+    [5, ["최근 22일 활동 있음", "최근 22일 활동 없음"]],
+    [6, ["직전 22일 미사용", "최근 22일에"]],
+  ])("board %i follows the period days", async (n, texts) => {
+    serveTv(rangedTv);
+    openTv(`${RANGED}&board=${n}`);
+    await screen.findByTestId("tv-board");
+    for (const text of texts) expect(stage()).toHaveTextContent(text);
+    expect(textOf(stage())).not.toMatch(/(최근|직전) 30일/);
+  });
+
+  it("the combined view follows the period days", async () => {
+    serveTv(rangedTv);
+    openTv(`${RANGED}&view=all`);
+    const all = await screen.findByTestId("tv-all");
+    expect(within(all).getByRole("region", { name: "사용량 현황" })).toHaveTextContent("최근 22일");
+    expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("직전 22일 미사용 → 최근 22일");
+    expect(textOf(all)).not.toMatch(/(최근|직전) 30일/);
+  });
+
+  it("names the dates when the period does not end today", async () => {
+    serveTv(() => ({ ...rangedTv(), period: { from: "2026-12-01", to: "2026-12-10", days: 10 } }));
+    openTv("/tv?from=2026-12-01&to=2026-12-10&board=2");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("12-01 ~ 12-10");
+    expect(stage()).not.toHaveTextContent("최근 10일");
+  });
+
+  it("says the period is wrong on a 400", async () => {
+    server.use(http.get("*/api/usage/tv/", () => fail(400, "INVALID_PERIOD", "기간이 올바르지 않습니다")));
+    openTv("/tv?from=2026-12-22&to=2026-12-01");
+    expect(await screen.findByRole("heading", { name: "TV 주소의 기간이 잘못되었습니다" })).toBeInTheDocument();
+    expect(stage()).toHaveTextContent("기간이 올바르지 않습니다");
+    expect(stage()).not.toHaveTextContent("20초마다 다시 시도합니다");
+  });
+
+  it.each([
+    ["/tv", ""],
+    [RANGED, `?from=${RANGE_FROM}&to=2026-12-17`],
+  ])("W from %s goes to / in the same window with the period", async (path, search) => {
+    serveTv(rangedTv);
+    const router = openTv(path);
+    await screen.findByTestId("tv-board");
+    const seen: string[] = [];
+    const stop = router.subscribe((state) => seen.push(`${state.location.pathname}${state.location.search}`));
+    press("w");
+    await waitFor(() => expect(seen[0]).toBe(`/${search}`));
+    stop();
+  });
+
+  it("the 웹 화면 button takes the same address as W", async () => {
+    serveTv(rangedTv);
+    const router = openTv(RANGED);
+    await screen.findByTestId("tv-board");
+    const seen: string[] = [];
+    const stop = router.subscribe((state) => seen.push(`${state.location.pathname}${state.location.search}`));
+    fireEvent.click(screen.getByRole("button", { name: "웹 화면" }));
+    await waitFor(() => expect(seen[0]).toBe(`/?from=${RANGE_FROM}&to=2026-12-17`));
+    stop();
+  });
+});
+
+describe("v0.0.5 1차 combined layout [f7-23]", () => {
+  it("puts 개인별 4, 변동 5, 회수 3 under 계정 4, 사용량 5, 돈 3 in two equal rows", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    expect(all.style.gridTemplateRows).toBe("1fr 1fr");
+    const cells = Array.from(all.children) as HTMLElement[];
+    expect(cells.map((cell) => cell.getAttribute("aria-label"))).toEqual(["계정 현황", "사용량 현황", "계정 정리", "개인별 현황", "변동 현황", "회수 목록"]);
+    expect(cells.map((cell) => cell.style.gridColumn)).toEqual(["span 4", "span 5", "span 3", "span 4", "span 5", "span 3"]);
+  });
+
+  it("stacks the three reclaim numbers and fits the bars to the cell", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const reclaim = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "회수 목록" });
+    const stack = within(reclaim).getByTestId("reclaim-numbers");
+    expect(stack.style.flexDirection).toBe("column");
+    expect(stack.children).toHaveLength(3);
+    expect(within(reclaim).getByTestId("reclaim-bars").style.width).toBe("100%");
+  });
+});
+
+describe("v0.0.5 1차 event line [f7-24]", () => {
+  it("board 3 draws 생성, 수정, 삭제, 지금 계정 left to right with arrows between and no ribbons", async () => {
+    const base = buildTv();
+    serveTv(() => ({
+      ...base,
+      events: {
+        ...base.events,
+        totals: { added: 4, changed: 2, removed: 1 },
+        by_tool: { jira: { added: 3, changed: 0, removed: 1 }, smartsheet: { added: 1, changed: 2, removed: 0 } },
+      },
+    }));
+    openTv("/tv?board=3");
+    const line = await screen.findByTestId("event-line");
+    const boxes = Array.from(line.querySelectorAll("[data-box]"));
+    expect(boxes.map((box) => box.getAttribute("data-box"))).toEqual(["added", "changed", "removed", "pool"]);
+    const xs = boxes.map((box) => Number(box.getAttribute("x")));
+    expect([...xs].sort((a, b) => a - b)).toEqual(xs);
+    expect(line.querySelectorAll("[data-arrow]")).toHaveLength(3);
+    expect(line.querySelectorAll("path[opacity]")).toHaveLength(0);
+    const heights = boxes.slice(0, 3).map((box) => Number(box.getAttribute("height")));
+    expect(heights[0] / heights[1]).toBeCloseTo(2);
+    expect(heights[1] / heights[2]).toBeCloseTo(2);
+    for (const text of ["생성 4", "수정 2", "삭제 1", "지금 계정", "Jira 3", "Smartsheet 1", "Jira 0", "Smartsheet 2"]) {
+      expect(within(line).getAllByText(text).length).toBeGreaterThan(0);
+    }
+    expect(screen.queryByTestId("event-flow")).not.toBeInTheDocument();
+  });
+
+  it("keeps the old ribbon flow in the code but unused", () => {
+    const dir = `${process.cwd()}/src/tv/boards`;
+    expect(readFileSync(`${dir}/EventFlow.tsx`, "utf-8")).toContain("export function EventFlow");
+    for (const file of ["EventsBoard.tsx", "AllView.tsx"]) {
+      expect(readFileSync(`${dir}/${file}`, "utf-8")).not.toMatch(/from "\.\/EventFlow"/);
+    }
+  });
+});
+
+describe("v0.0.5 1차 words [f7-18, f7-25]", () => {
+  it.each([
+    ["/tv?board=1", null],
+    ["/tv?board=2", null],
+    ["/tv?board=3", null],
+    ["/tv?board=4", null],
+    ["/tv?board=4", syntheticMoney],
+    ["/tv?board=5", null],
+    ["/tv?board=6", null],
+    ["/tv?view=all", null],
+    ["/tv?view=all", syntheticMoney],
+  ] as const)("%s has no 좌석 (money %o)", async (path, money) => {
+    serveTv(() => buildTv({ money }));
+    openTv(path);
+    await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
+    expect(textOf(document.body)).not.toContain("좌석");
+  });
+
+  it("explains the unit price as the cost of one account for a month", async () => {
+    serveTv(() => buildTv({ money: syntheticMoney }));
+    openTv("/tv?board=4");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("계정 1개를 한 달 쓴 비용");
+    expect(stage()).toHaveTextContent("계정 비용");
+  });
+
+  it("shows the masked names from the response as they are", async () => {
+    serveTv();
+    openTv("/tv?board=3");
+    await screen.findByTestId("tv-board");
+    expect(stage()).toHaveTextContent("가○수");
+    expect(stage()).toHaveTextContent("BO***b");
   });
 });

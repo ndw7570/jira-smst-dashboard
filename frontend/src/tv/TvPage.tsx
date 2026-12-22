@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/envelope";
-import { useTv, type Tv } from "../api/tv";
+import { rangeSearch, useTv, type Tv } from "../api/tv";
 import { AccountsBoard } from "./boards/AccountsBoard";
 import { AllView } from "./boards/AllView";
 import { EventsBoard } from "./boards/EventsBoard";
@@ -16,11 +16,12 @@ import { C, MotionContext, SAFE, STAGE_H, STAGE_W, fadeIn, useMotion } from "./t
 import "./tv.css";
 
 export const STALE_AFTER_MS = 60_000;
+export const HELP_SHOWN_MS = 5_000;
 
 const BOARD_NAMES = ["계정 현황", "사용량 현황", "변동 현황", "돈", "개인별 현황", "회수 목록"];
 
 function boardName(n: number, tv: Tv | undefined) {
-  return n === 4 && tv && tv.money === null ? "좌석 정리" : BOARD_NAMES[n - 1];
+  return n === 4 && tv && tv.money === null ? "계정 정리" : BOARD_NAMES[n - 1];
 }
 
 const BOARDS = [AccountsBoard, UsageBoard, EventsBoard, MoneyBoard, PersonsBoard, ReclaimBoard];
@@ -107,6 +108,72 @@ function WebButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={paused ? "순환 재생" : "순환 멈춤"}
+      onClick={onClick}
+      style={{ all: "unset", cursor: "pointer", padding: "6px 22px", fontSize: 28, color: C.ink, border: `2px solid ${C.line}`, borderRadius: 14 }}
+    >
+      {paused ? "▶" : "❚❚"}
+    </button>
+  );
+}
+
+const SHORTCUTS: [string, string][] = [
+  ["A", "순환 ↔ 합본"],
+  ["← →", "보드 넘기기"],
+  ["스페이스", "멈춤과 재생"],
+  ["F", "전체 화면"],
+  ["W", "웹 화면"],
+  ["?", "단축키 보기"],
+];
+
+function ShortcutHelp() {
+  return (
+    <div
+      role="dialog"
+      aria-label="단축키"
+      style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 6, pointerEvents: "none" }}
+    >
+      <table style={{ background: C.surface, border: `2px solid ${C.line}`, borderRadius: 20, padding: "28px 44px", fontSize: 36, borderSpacing: "28px 14px" }}>
+        <caption style={{ fontSize: 36, fontWeight: 700, color: C.ink, paddingBottom: 12 }}>단축키</caption>
+        <tbody>
+          {SHORTCUTS.map(([key, text]) => (
+            <tr key={key}>
+              <td style={{ textAlign: "right" }}>
+                <kbd style={{ fontFamily: "inherit", fontSize: 36, fontWeight: 700, color: C.ink, border: `2px solid ${C.line}`, borderRadius: 10, padding: "2px 14px" }}>{key}</kbd>
+              </td>
+              <td style={{ color: C.ink3 }}>{text}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function useHelp() {
+  const [shownAt, setShownAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (shownAt === null) return;
+    const id = setInterval(() => {
+      if (Date.now() - shownAt >= HELP_SHOWN_MS) setShownAt(null);
+    }, 250);
+    return () => clearInterval(id);
+  }, [shownAt]);
+  const show = useCallback(() => setShownAt(Date.now()), []);
+  const hide = useCallback(() => setShownAt(null), []);
+  return { shown: shownAt !== null, show, hide };
+}
+
+const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta"]);
+
+function isHelpKey(event: KeyboardEvent) {
+  return event.key === "?" || (event.key === "/" && event.shiftKey);
+}
+
 function Message({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div role="alert" style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24 }}>
@@ -121,6 +188,9 @@ function Message({ title, lines }: { title: string; lines: string[] }) {
 }
 
 function failure(error: unknown): { title: string; lines: string[] } {
+  if (error instanceof ApiError && error.status === 400) {
+    return { title: "TV 주소의 기간이 잘못되었습니다", lines: [error.message, "주소의 from, to 를 고쳐 다시 열어 주세요"] };
+  }
   if (error instanceof ApiError && error.status === 404) {
     return { title: "찾을 수 없음", lines: ["TV 화면이 꺼져 있거나 없는 주소입니다"] };
   }
@@ -179,10 +249,12 @@ function toggleFullscreen() {
 export function TvPage() {
   const [search] = useSearchParams();
   const params = useMemo(() => parseTvParams(search), [search]);
-  const tv = useTv();
+  const tv = useTv(params.range);
   const reduced = useReducedMotion();
   const navigate = useNavigate();
-  const openWeb = useCallback(() => navigate("/"), [navigate]);
+  const webPath = `/${rangeSearch(params.range)}`;
+  const openWeb = useCallback(() => navigate(webPath), [navigate, webPath]);
+  const { shown: helpShown, show: showHelp, hide: hideHelp } = useHelp();
 
   const order = useMemo(
     () => (params.fixed !== null ? Array.from({ length: BOARD_COUNT }, (_, i) => i + 1) : params.boards),
@@ -214,6 +286,8 @@ export function TvPage() {
     [params.fixed, order.length, restart],
   );
 
+  const togglePause = useCallback(() => setPaused((value) => !value), []);
+
   const switchMode = useCallback(
     (next: boolean) => {
       setAll(next);
@@ -244,23 +318,31 @@ export function TvPage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === "ArrowRight") go(1);
+      if (helpShown) {
+        if (!MODIFIER_KEYS.has(event.key)) {
+          event.preventDefault();
+          hideHelp();
+        }
+        return;
+      }
+      if (isHelpKey(event)) showHelp();
+      else if (event.key === "ArrowRight") go(1);
       else if (event.key === "ArrowLeft") go(-1);
       else if (event.key === " ") {
         event.preventDefault();
-        setPaused((value) => !value);
+        togglePause();
       } else if (event.key.toLowerCase() === "f") toggleFullscreen();
       else if (event.key.toLowerCase() === "a") switchMode(!all);
       else if (event.key.toLowerCase() === "w") openWeb();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, switchMode, all, openWeb]);
+  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause]);
 
   const board = order[pos] ?? order[0];
   const data = shutOut(tv.error) ? undefined : tv.data;
   const hasData = data !== undefined;
-  const status = paused ? " · 멈춤" : params.fixed !== null ? " · 고정" : "";
+  const status = params.fixed !== null ? " · 고정" : "";
 
   let body: ReactNode;
   if (data) body = all ? <AllView tv={data} /> : <BoardView key={board} n={board} tv={data} />;
@@ -274,10 +356,11 @@ export function TvPage() {
         <header style={{ display: "flex", alignItems: "center", gap: 28, height: 64, flex: "none" }}>
           <h1 style={{ fontSize: 40, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
             Jira · Smartsheet 사용 현황
-            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14 }}>{compareText(data)}</small>
+            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 14, whiteSpace: "pre" }}>{compareText(data, params.range)}</small>
           </h1>
           {blocked ? null : (
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 28, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+              {all || params.fixed !== null ? null : <PauseButton paused={paused} onClick={togglePause} />}
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
@@ -299,26 +382,32 @@ export function TvPage() {
                     <i key={n} style={{ width: 14, height: 14, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
                   ))}
                 </span>
-                <span
-                  role="progressbar"
-                  aria-label="다음 보드까지"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={rotating ? Math.round(Math.min(1, elapsed / params.intervalMs) * 100) : 0}
-                  style={{ flex: 1, height: 6, background: C.line, borderRadius: 3, overflow: "hidden" }}
-                >
-                  <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating ? Math.min(100, (elapsed / params.intervalMs) * 100) : 0}%` }} />
-                </span>
+                {paused ? (
+                  <span data-testid="tv-paused" style={{ flex: 1, fontSize: 28, fontWeight: 700, color: C.ink }}>
+                    멈춤
+                  </span>
+                ) : (
+                  <span
+                    role="progressbar"
+                    aria-label="다음 보드까지"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={rotating ? Math.round(Math.min(1, elapsed / params.intervalMs) * 100) : 0}
+                    style={{ flex: 1, height: 6, background: C.line, borderRadius: 3, overflow: "hidden" }}
+                  >
+                    <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating ? Math.min(100, (elapsed / params.intervalMs) * 100) : 0}%` }} />
+                  </span>
+                )}
                 <span data-testid="tv-board-name">
                   <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {boardName(board, data)}
                   {status}
                 </span>
               </>
             )}
-            <span style={{ marginLeft: all ? "auto" : 0 }}>A 순환 ↔ 합본 · ← → 넘기기 · 스페이스 멈춤 · F 전체 화면 · W 웹 화면</span>
           </footer>
         )}
         {data ? <StaleBand updatedAt={tv.dataUpdatedAt} hasData={hasData} /> : null}
+        {helpShown ? <ShortcutHelp /> : null}
       </Stage>
     </MotionContext.Provider>
   );

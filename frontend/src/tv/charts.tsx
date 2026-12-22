@@ -267,13 +267,13 @@ export function Delta({
   unit,
   goodUp,
   scale,
-  suffix = "직전 30일",
+  suffix,
 }: {
   diff: number | null;
   unit: string;
   goodUp: boolean | null;
   scale: Scale;
-  suffix?: string;
+  suffix: string;
 }) {
   if (diff === null) return <span style={{ color: C.ink3 }}>직전 비교 없음</span>;
   if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;

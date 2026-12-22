@@ -1,8 +1,8 @@
 import type { Tv } from "../../api/tv";
 import { Card, Delta, Kpi, Waiting } from "../charts";
-import { BoardHead, KINDS, KIND_COLOR, KindTag, ToolTag, boardStyle, cellPad, eventsPending, kpiRow, midRow, overall, reasonText, sinceText } from "../parts";
+import { BoardHead, KINDS, KIND_COLOR, KindTag, ToolTag, boardStyle, cellPad, eventsPending, kpiRow, midRow, overall, periodWord, prevWord, reasonText, sinceText } from "../parts";
 import { C, ROTATION_SCALE, dayLabel } from "../theme";
-import { EventFlow } from "./EventFlow";
+import { EventLine } from "./EventLine";
 
 export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height: number }) {
   const days = tv.events.daily;
@@ -42,14 +42,14 @@ export function EventsBoard({ tv }: { tv: Tv }) {
             label={<KindTag kind={kind} font={28} />}
             value={totals[kind].toLocaleString("ko-KR")}
             unit="건"
-            delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} />}
+            delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} suffix={prevWord(tv)} />}
           />
         ))}
       </div>
       <div style={midRow("1.45fr 1fr")}>
-        <Card title="계정 업무 흐름" note={pending ? sinceText(pending) : "리본 굵기 = 건수"}>
+        <Card title="계정 업무 흐름" note={pending ? sinceText(pending) : "칸 높이 = 건수"}>
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <EventFlow totals={totals} byTool={by_tool} pool={overall(tv)?.accounts ?? null} width={1000} height={440} font={32} small={28} />
+            <EventLine totals={totals} byTool={by_tool} pool={overall(tv)?.accounts ?? null} width={1000} height={440} font={32} small={28} />
           </div>
         </Card>
         <Card title="최근 변동" note="이름은 가림">
@@ -74,7 +74,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
               </tbody>
             </table>
           ) : (
-            <Waiting font={28}>{pending ? sinceText(pending) : "최근 30일 변동이 없습니다"}</Waiting>
+            <Waiting font={28}>{pending ? sinceText(pending) : `${periodWord(tv)} 변동이 없습니다`}</Waiting>
           )}
           <div style={{ fontSize: 30, fontWeight: 600, display: "flex", alignItems: "center", gap: 12, margin: "auto 0 10px", paddingTop: 14 }}>
             날짜별 변동

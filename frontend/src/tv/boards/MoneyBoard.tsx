@@ -1,6 +1,6 @@
 import type { Tv, TvMoney, TvSeats, TvSinceSlot } from "../../api/tv";
 import { Card, Kpi, VBars, Waiting } from "../charts";
-import { BoardHead, MonthsOr, boardStyle, kpiRow, midRow, mmdd, monthTotals, seatSum, waitingKpi } from "../parts";
+import { BoardHead, MonthsOr, boardStyle, kpiRow, midRow, mmdd, monthTotals, periodWord, seatSum, waitingKpi } from "../parts";
 import { C, fmt, monthLabel, won } from "../theme";
 
 export interface Step {
@@ -101,19 +101,19 @@ export const manwon = (value: number | null) => (value === null ? "-" : Math.rou
 
 export function moneySteps(money: TvMoney): Step[] {
   return [
-    { label: "좌석 비용", value: money.seat_cost, kind: "base" },
+    { label: "계정 비용", value: money.seat_cost, kind: "base" },
     { label: "새는 돈", value: money.leaking, kind: "minus" },
     { label: "아낀 돈", value: money.saved, kind: "plus" },
-    { label: "안 산 좌석", value: money.not_bought, kind: "plus" },
+    { label: "안 산 계정", value: money.not_bought, kind: "plus" },
   ];
 }
 
 export function seatSteps(seats: TvSeats): Step[] {
   return [
-    { label: "좌석", value: seats.seats, kind: "base" },
+    { label: "계정", value: seats.seats, kind: "base" },
     { label: "미사용", value: seats.unused, kind: "minus" },
     { label: "해제", value: seats.freed, kind: "plus" },
-    { label: "안 산 좌석", value: seats.reused, kind: "plus" },
+    { label: "안 산 계정", value: seats.reused, kind: "plus" },
   ];
 }
 
@@ -127,22 +127,22 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
     <section style={boardStyle} aria-label="돈">
       <BoardHead n={4} title="돈" note="새는 돈 · 아낀 돈 · 새로 안 산 돈">
         <span style={{ marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, background: C.warnSoft, color: C.warnInk, fontWeight: 600 }}>
-          설정한 단가 기준
+          단가 = 계정 1개를 한 달 쓴 비용
         </span>
       </BoardHead>
       <div style={kpiRow(4)}>
-        {kpi("지금 새는 돈 / 월", money.leaking, "미사용 좌석 × 단가")}
-        {kpi("아낀 돈 · 누적", money.saved_total, "해제한 좌석 × 단가")}
+        {kpi("지금 새는 돈 / 월", money.leaking, "미사용 계정 × 단가")}
+        {kpi("아낀 돈 · 누적", money.saved_total, "해제한 계정 × 단가")}
         {kpi("1년이면", money.annual, "누적 × 12")}
-        {kpi("새로 안 산 돈", money.not_bought, "해제 좌석을 신규에게")}
+        {kpi("새로 안 산 돈", money.not_bought, "해제 계정을 신규에게")}
       </div>
       <div style={midRow("1.3fr 1fr")}>
-        <Card title="좌석 비용은 어디로 가나" note="한 달 기준">
+        <Card title="계정 비용은 어디로 가나" note="한 달 기준">
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
             <Waterfall steps={moneySteps(money)} end={{ label: "결과", value: money.waterfall_end }} format={won} width={960} height={440} font={30} since={since} />
           </div>
         </Card>
-        <Card title="월별 좌석 비용" note="단위 만원">
+        <Card title="월별 계정 비용" note="단위 만원">
           <MonthsOr tv={tv} values={money.months.map((m) => m.value)} labels={money.months.map((m) => m.month)} font={28} big={96} format={manwon}>
             <VBars values={money.months.map((m) => m.value)} labels={money.months.map((m) => monthLabel(m.month))} colors={C.money} font={28} format={manwon} />
           </MonthsOr>
@@ -156,16 +156,16 @@ function SeatView({ tv }: { tv: Tv }) {
   const seats = seatSum(tv);
   const months = monthTotals(tv, "seat_months");
   return (
-    <section style={boardStyle} aria-label="좌석 정리">
-      <BoardHead n={4} title="좌석 정리" note="미사용 좌석 · 해제한 좌석 · 새로 안 산 좌석" />
+    <section style={boardStyle} aria-label="계정 정리">
+      <BoardHead n={4} title="계정 정리" note="미사용 계정, 해제한 계정, 새로 안 산 계정" />
       <div style={kpiRow(4)}>
-        <Kpi label="미사용 좌석" value={fmt(seats?.unused ?? null)} unit="개" delta="최근 30일 활동 없음" />
-        <Kpi label="해제한 좌석 · 누적" value={fmt(seats?.freed_total ?? null)} unit="개" delta="기록이 쌓인 뒤 전체" />
-        <Kpi label="새로 안 산 좌석" value={fmt(seats?.reused ?? null)} unit="개" delta="해제 좌석을 신규에게" {...waitingKpi(seats?.reused ?? null, tv.since.reclaim)} />
-        <Kpi label="지금 좌석" value={fmt(seats?.seats ?? null)} unit="개" delta="두 도구 합" />
+        <Kpi label="미사용 계정" value={fmt(seats?.unused ?? null)} unit="개" delta={`${periodWord(tv)} 활동 없음`} />
+        <Kpi label="해제한 계정 누적" value={fmt(seats?.freed_total ?? null)} unit="개" delta="기록이 쌓인 뒤 전체" />
+        <Kpi label="새로 안 산 계정" value={fmt(seats?.reused ?? null)} unit="개" delta="해제 계정을 신규에게" {...waitingKpi(seats?.reused ?? null, tv.since.reclaim)} />
+        <Kpi label="지금 계정" value={fmt(seats?.seats ?? null)} unit="개" delta="두 도구 합" />
       </div>
       <div style={midRow("1.3fr 1fr")}>
-        <Card title="좌석은 어디로 가나" note="최근 30일">
+        <Card title="계정은 어디로 가나" note={periodWord(tv)}>
           {seats ? (
             <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
               <Waterfall steps={seatSteps(seats)} format={fmt} width={960} height={440} font={30} since={tv.since.reclaim} />
@@ -174,7 +174,7 @@ function SeatView({ tv }: { tv: Tv }) {
             <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="월별 좌석 수" note="두 도구 합">
+        <Card title="월별 계정 수" note="두 도구 합">
           {months.values.length ? (
             <MonthsOr tv={tv} values={months.values} labels={months.labels} font={28} big={96}>
               <VBars values={months.values} labels={months.labels.map(monthLabel)} colors={C.money} font={28} />
