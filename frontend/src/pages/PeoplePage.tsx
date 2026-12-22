@@ -6,11 +6,11 @@ import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
 import {
-  columnOrder,
   filterCounts,
   filterPersons,
   isMirrored,
   sortPersons,
+  tableColumns,
   type PersonFilter,
   type SortColumn,
   type ToolChoice,
@@ -18,8 +18,9 @@ import {
 import { usePeriod } from "../period/usePeriod";
 import { cx } from "../lib/cx";
 import { useIsDesktop } from "../useLayout";
-import { COLUMN_LABEL, columnClass, columnWidth, NAME_HEAD, TABLE_MAX } from "./people/columns";
-import { PersonRow } from "./people/PersonRow";
+import { BarLegend } from "./people/BarLegend";
+import { BAR_LABEL, COLUMN_LABEL, COUNT_LABEL, COUNT_NAME, columnClass, columnWidth, isBar, NAME_HEAD } from "./people/columns";
+import { PersonRow, type BarMax } from "./people/PersonRow";
 import { ToolHeads } from "./people/ToolHeads";
 import { usePeopleParams } from "./people/usePeopleParams";
 
@@ -36,6 +37,10 @@ const TOOLS: [ToolChoice, string][] = [
 ];
 
 const personKey = (person: Person) => person.email;
+
+function busiest(persons: Person[], side: "j" | "s"): number {
+  return Math.max(0, ...persons.map((person) => person[side]?.count ?? 0));
+}
 
 function reasonOf(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -65,7 +70,8 @@ export function PeoplePage() {
   const counts = filterCounts(data.persons, tool);
   const rows = sortPersons(filterPersons(data.persons, filter, query, tool), sort);
   const mirrored = isMirrored(tool, wide);
-  const columns = columnOrder(tool, wide);
+  const columns = tableColumns(tool, wide);
+  const max: BarMax = { j: busiest(data.persons, "j"), s: busiest(data.persons, "s") };
   const allOpen = rows.length > 0 && rows.every((person) => expanded.has(personKey(person)));
 
   const toggle = (person: Person) =>
@@ -121,33 +127,40 @@ export function PeoplePage() {
           {allOpen ? "모두 접기" : "모두 펼치기"}
         </Button>
       </div>
-      <Card className={cx("p-0", TABLE_MAX)}>
+      <Card className="p-0">
         <TableRoot>
           <Table className="min-w-[960px] table-fixed">
             <colgroup>
               {columns.map((column) => (
-                <col key={column} className={columnWidth(column, tool)} />
+                <col key={column} className={columnWidth(column, tool, wide)} />
               ))}
             </colgroup>
             <TableHead>
               <ToolHeads tool={tool} mirrored={mirrored} />
               <TableRow>
-                {columns.map((column) => (
-                  <TableHeaderCell
-                    key={column}
-                    aria-sort={ariaSort(column)}
-                    className={cx(columnClass(column, mirrored), column === "name" && NAME_HEAD)}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column)}
-                      className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                {columns.map((column) =>
+                  isBar(column) ? (
+                    <TableHeaderCell key={column} className={mirrored && column === "jb" ? "text-right" : "text-left"}>
+                      {BAR_LABEL[column]}
+                    </TableHeaderCell>
+                  ) : (
+                    <TableHeaderCell
+                      key={column}
+                      aria-sort={ariaSort(column)}
+                      className={cx(columnClass(column, mirrored), column === "name" && NAME_HEAD)}
                     >
-                      {COLUMN_LABEL[column]}
-                      <span aria-hidden="true">{arrow(column)}</span>
-                    </button>
-                  </TableHeaderCell>
-                ))}
+                      <button
+                        type="button"
+                        aria-label={wide ? COUNT_NAME[column] : undefined}
+                        onClick={() => toggleSort(column)}
+                        className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                      >
+                        {wide && COUNT_NAME[column] !== undefined ? COUNT_LABEL : COLUMN_LABEL[column]}
+                        <span aria-hidden="true">{arrow(column)}</span>
+                      </button>
+                    </TableHeaderCell>
+                  ),
+                )}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -166,6 +179,7 @@ export function PeoplePage() {
                     tool={tool}
                     wide={wide}
                     query={query}
+                    max={max}
                     open={expanded.has(personKey(person))}
                     onToggle={() => toggle(person)}
                   />
@@ -175,6 +189,7 @@ export function PeoplePage() {
           </Table>
         </TableRoot>
       </Card>
+      {wide ? <BarLegend tool={tool} /> : null}
     </section>
   );
 }

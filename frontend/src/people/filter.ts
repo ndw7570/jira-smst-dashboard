@@ -30,7 +30,7 @@ export function toolColumns(tool: ToolChoice): SortColumn[] {
   return TOOL_COLUMNS[tool];
 }
 
-const MIRRORED: SortColumn[] = ["jc", "jl", "js", "name", "ss", "sl", "sc"];
+const MIRRORED: SortColumn[] = ["js", "jl", "jc", "name", "sc", "sl", "ss"];
 const NAME_FIRST: SortColumn[] = ["name", "js", "jl", "jc", "ss", "sl", "sc"];
 
 export function isMirrored(tool: ToolChoice, wide: boolean): boolean {
@@ -41,6 +41,17 @@ export function columnOrder(tool: ToolChoice, wide: boolean): SortColumn[] {
   const order = isMirrored(tool, wide) ? MIRRORED : NAME_FIRST;
   const shown = toolColumns(tool);
   return order.filter((column) => shown.includes(column));
+}
+
+export type BarColumn = "jb" | "sb";
+export type TableColumn = SortColumn | BarColumn;
+
+export function tableColumns(tool: ToolChoice, wide: boolean): TableColumn[] {
+  const order = columnOrder(tool, wide);
+  if (!wide) return order;
+  if (tool === "j") return [...order, "jb"];
+  if (tool === "s") return [...order, "sb"];
+  return order.flatMap((column): TableColumn[] => (column === "jc" ? ["jc", "jb"] : column === "sc" ? ["sb", "sc"] : [column]));
 }
 
 export function shownSort(sort: SortState | null, tool: ToolChoice): SortState | null {

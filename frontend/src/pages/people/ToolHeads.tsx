@@ -9,11 +9,11 @@ export function ToolHeads({ tool, mirrored }: { tool: ToolChoice; mirrored: bool
   if (mirrored) {
     return (
       <TableRow>
-        <TableHeaderCell colSpan={3} className="border-t-2 border-t-jira text-right text-jira-3">
+        <TableHeaderCell colSpan={4} className="border-t-2 border-t-jira text-right text-jira-3">
           ◀ Jira
         </TableHeaderCell>
         <TableHeaderCell className={cx("border-t-2 border-t-transparent", NAME_AXIS)} />
-        <TableHeaderCell colSpan={3} className="border-t-2 border-t-ss text-left text-ss-3">
+        <TableHeaderCell colSpan={4} className="border-t-2 border-t-ss text-left text-ss-3">
           Smartsheet ▶
         </TableHeaderCell>
       </TableRow>

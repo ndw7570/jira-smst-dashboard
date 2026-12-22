@@ -2,9 +2,10 @@ import type { Person, PersonTool } from "../../api/dashboard";
 import { TableCell, TableRow } from "../../components/ui/Table";
 import { agoText, daysAgo, fmtNum } from "../../format";
 import { cx } from "../../lib/cx";
-import { columnOrder, isMirrored, type SortColumn, type ToolChoice } from "../../people/filter";
+import { isMirrored, tableColumns, type BarColumn, type SortColumn, type TableColumn, type ToolChoice } from "../../people/filter";
+import { periodDays } from "../../period/period";
 import { TOOL_NAME, type ToolKey } from "../overview/tools";
-import { columnClass } from "./columns";
+import { columnClass, isBar } from "./columns";
 
 export type ToolColumn = Exclude<SortColumn, "name">;
 type CellKind = "status" | "last" | "count";
@@ -28,12 +29,31 @@ function lastText(tool: PersonTool | null, end: string): string {
   return tool.last === null ? agoText(null) : daysAgo(tool.last, end);
 }
 
-export function ToolCell({ column, person, end, mirrored }: { column: ToolColumn; person: Person; end: string; mirrored: boolean }) {
+const OLD_DAYS = 120;
+
+function isOld(tool: PersonTool | null, end: string): boolean {
+  return tool !== null && tool.last !== null && periodDays(tool.last, end) - 1 > OLD_DAYS;
+}
+
+export function ToolCell({
+  column,
+  person,
+  end,
+  mirrored,
+  flagOld = false,
+}: {
+  column: ToolColumn;
+  person: Person;
+  end: string;
+  mirrored: boolean;
+  flagOld?: boolean;
+}) {
   const { side, kind } = TOOL_CELL[column];
   const tool = person[side];
   const place = columnClass(column, mirrored);
   if (kind === "status") return <TableCell className={cx(tool === null && "text-ink-3", place)}>{statusText(tool)}</TableCell>;
-  if (kind === "last") return <TableCell className={place}>{lastText(tool, end)}</TableCell>;
+  if (kind === "last")
+    return <TableCell className={cx(place, flagOld && isOld(tool, end) && "text-warn-ink")}>{lastText(tool, end)}</TableCell>;
   return <TableCell className={cx("num", place)}>{tool === null ? "-" : fmtNum(tool.count)}</TableCell>;
 }
 
@@ -41,6 +61,42 @@ const UNIT_LABEL: Record<ToolKey, string> = { jira: "Jira 스페이스", smartsh
 
 const SIDE_TOOL: Record<"j" | "s", ToolKey> = { j: "jira", s: "smartsheet" };
 
+export type BarMax = Record<"j" | "s", number>;
+
+const BAR_SIDE: Record<BarColumn, "j" | "s"> = { jb: "j", sb: "s" };
+
+const BAR_FILL: Record<"j" | "s", { used: string; zero: string }> = {
+  j: { used: "bg-jira", zero: "bg-jira-soft" },
+  s: { used: "bg-ss", zero: "bg-ss-soft" },
+};
+
+const ZERO_BAR = 2;
+
+function barWidth(count: number, max: number): number {
+  if (count === 0) return ZERO_BAR;
+  return Math.max(ZERO_BAR, (count / max) * 100);
+}
+
+function BarCell({ column, person, max, growLeft }: { column: BarColumn; person: Person; max: BarMax; growLeft: boolean }) {
+  const side = BAR_SIDE[column];
+  const tool = person[side];
+  if (tool === null) return <TableCell />;
+  return (
+    <TableCell>
+      <div aria-hidden="true" className="relative h-[14px] w-full">
+        <span
+          data-bar
+          className={cx(
+            "absolute top-0 h-[14px] rounded-[4px]",
+            growLeft ? "right-0" : "left-0",
+            tool.count === 0 ? BAR_FILL[side].zero : BAR_FILL[side].used,
+          )}
+          style={{ width: `${barWidth(tool.count, max[side])}%` }}
+        />
+      </div>
+    </TableCell>
+  );
+}
 type Side = "name" | "j" | "s";
 
 interface DetailCell {
@@ -48,11 +104,12 @@ interface DetailCell {
   span: number;
 }
 
-function sideOf(column: SortColumn): Side {
-  return column === "name" ? "name" : TOOL_CELL[column].side;
+function sideOf(column: TableColumn): Side {
+  if (column === "name") return "name";
+  return isBar(column) ? BAR_SIDE[column] : TOOL_CELL[column].side;
 }
 
-function detailCells(columns: SortColumn[]): DetailCell[] {
+function detailCells(columns: TableColumn[]): DetailCell[] {
   const cells: DetailCell[] = [];
   for (const column of columns) {
     const side = sideOf(column);
@@ -70,11 +127,14 @@ function Units({ tool, kind, alignEnd }: { tool: PersonTool | null; kind: ToolKe
       {tool === null ? (
         <p className="text-ink-3">계정 없음</p>
       ) : tool.units.length === 0 ? (
-        <p className="text-ink-3">활동 없음</p>
+        <p className="text-ink-3">기간 안 활동 없음</p>
       ) : (
-        <ul aria-label={`${TOOL_NAME[kind]} 단위별 건수`} className="flex flex-col gap-0.5 text-ink-2">
+        <ul
+          aria-label={`${TOOL_NAME[kind]} 단위별 건수`}
+          className={cx("flex flex-wrap gap-1 text-ink-2", alignEnd && "justify-end")}
+        >
           {tool.units.map(([unit, count]) => (
-            <li key={unit} className="break-words">
+            <li key={unit} className="break-words rounded-full border border-line-strong bg-surface px-2">
               {unit} <span className="num">{fmtNum(count)}건</span>
             </li>
           ))}
@@ -95,6 +155,7 @@ export function PersonRow({
   tool,
   wide,
   query,
+  max,
   open,
   onToggle,
 }: {
@@ -103,13 +164,14 @@ export function PersonRow({
   tool: ToolChoice;
   wide: boolean;
   query: string;
+  max: BarMax;
   open: boolean;
   onToggle: () => void;
 }) {
   const detailId = `person-${person.email}`;
   const emailId = person.email.split("@")[0];
   const mirrored = isMirrored(tool, wide);
-  const columns = columnOrder(tool, wide);
+  const columns = tableColumns(tool, wide);
   const showEmail = emailMatches(person.email, query);
   return (
     <>
@@ -138,8 +200,10 @@ export function PersonRow({
                 </div>
               ) : null}
             </TableCell>
+          ) : isBar(column) ? (
+            <BarCell key={column} column={column} person={person} max={max} growLeft={mirrored && column === "jb"} />
           ) : (
-            <ToolCell key={column} column={column} person={person} end={end} mirrored={mirrored} />
+            <ToolCell key={column} column={column} person={person} end={end} mirrored={mirrored} flagOld />
           ),
         )}
       </TableRow>

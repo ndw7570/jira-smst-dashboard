@@ -10,6 +10,7 @@ import {
   parseSort,
   parseTool,
   shownSort,
+  tableColumns,
   sortPersons,
   toolColumns,
 } from "./filter";
@@ -114,9 +115,17 @@ describe("tool choice", () => {
 
 describe("people column order [f5 v0.0.5-1차-4]", () => {
   it("mirrors both tools on a wide screen and puts the name first otherwise", () => {
-    expect(columnOrder("both", true)).toEqual(["jc", "jl", "js", "name", "ss", "sl", "sc"]);
+    expect(columnOrder("both", true)).toEqual(["js", "jl", "jc", "name", "sc", "sl", "ss"]);
     expect(columnOrder("both", false)).toEqual(["name", "js", "jl", "jc", "ss", "sl", "sc"]);
     expect(columnOrder("j", true)).toEqual(["name", "js", "jl", "jc"]);
     expect(columnOrder("s", true)).toEqual(["name", "ss", "sl", "sc"]);
+  });
+
+  it("adds the activity bars next to the counts on a wide screen only [f5-2차-12]", () => {
+    expect(tableColumns("both", true)).toEqual(["js", "jl", "jc", "jb", "name", "sb", "sc", "sl", "ss"]);
+    expect(tableColumns("both", false)).toEqual(["name", "js", "jl", "jc", "ss", "sl", "sc"]);
+    expect(tableColumns("j", true)).toEqual(["name", "js", "jl", "jc", "jb"]);
+    expect(tableColumns("s", true)).toEqual(["name", "ss", "sl", "sc", "sb"]);
+    expect(tableColumns("j", false)).toEqual(["name", "js", "jl", "jc"]);
   });
 });
