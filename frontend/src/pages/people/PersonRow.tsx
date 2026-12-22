@@ -61,39 +61,53 @@ const UNIT_LABEL: Record<ToolKey, string> = { jira: "Jira 스페이스", smartsh
 
 const SIDE_TOOL: Record<"j" | "s", ToolKey> = { j: "jira", s: "smartsheet" };
 
-export type BarMax = Record<"j" | "s", number>;
+export interface BarScale {
+  value: number;
+  basis: "p95" | "max";
+}
+
+export type BarScales = Record<"j" | "s", BarScale | null>;
+
+const OVER_TEXT = "기준 넘음";
 
 const BAR_SIDE: Record<BarColumn, "j" | "s"> = { jb: "j", sb: "s" };
 
-const BAR_FILL: Record<"j" | "s", { used: string; zero: string }> = {
-  j: { used: "bg-jira", zero: "bg-jira-soft" },
-  s: { used: "bg-ss", zero: "bg-ss-soft" },
+const BAR_FILL: Record<"j" | "s", { used: string; zero: string; over: string }> = {
+  j: { used: "bg-jira", zero: "bg-jira-soft", over: "bg-jira-3" },
+  s: { used: "bg-ss", zero: "bg-ss-soft", over: "bg-ss-3" },
 };
 
 const ZERO_BAR = 2;
 
-function barWidth(count: number, max: number): number {
+function barWidth(count: number, reference: number): number {
   if (count === 0) return ZERO_BAR;
-  return Math.max(ZERO_BAR, (count / max) * 100);
+  return Math.min(100, Math.max(ZERO_BAR, (count / reference) * 100));
 }
 
-function BarCell({ column, person, max, growLeft }: { column: BarColumn; person: Person; max: BarMax; growLeft: boolean }) {
+function BarCell({ column, person, scales, growLeft }: { column: BarColumn; person: Person; scales: BarScales; growLeft: boolean }) {
   const side = BAR_SIDE[column];
   const tool = person[side];
-  if (tool === null) return <TableCell />;
+  const scale = scales[side];
+  if (tool === null || scale === null) return <TableCell />;
+  const over = tool.count > scale.value;
   return (
-    <TableCell>
+    <TableCell title={over ? OVER_TEXT : undefined}>
       <div aria-hidden="true" className="relative h-[14px] w-full">
         <span
           data-bar
           className={cx(
-            "absolute top-0 h-[14px] rounded-[4px]",
+            "absolute top-0 h-[14px] overflow-hidden rounded-[4px]",
             growLeft ? "right-0" : "left-0",
             tool.count === 0 ? BAR_FILL[side].zero : BAR_FILL[side].used,
           )}
-          style={{ width: `${barWidth(tool.count, max[side])}%` }}
-        />
+          style={{ width: `${barWidth(tool.count, scale.value)}%` }}
+        >
+          {over ? (
+            <span data-over className={cx("absolute top-0 h-full w-[2px]", growLeft ? "left-0" : "right-0", BAR_FILL[side].over)} />
+          ) : null}
+        </span>
       </div>
+      {over ? <span className="sr-only">{OVER_TEXT}</span> : null}
     </TableCell>
   );
 }
@@ -155,7 +169,7 @@ export function PersonRow({
   tool,
   wide,
   query,
-  max,
+  scales,
   open,
   onToggle,
 }: {
@@ -164,7 +178,7 @@ export function PersonRow({
   tool: ToolChoice;
   wide: boolean;
   query: string;
-  max: BarMax;
+  scales: BarScales;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -186,10 +200,7 @@ export function PersonRow({
                 aria-expanded={open}
                 aria-controls={open ? detailId : undefined}
                 onClick={onToggle}
-                className={cx(
-                  "flex w-full min-w-0 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                  mirrored && "justify-center text-center",
-                )}
+                className="flex w-full min-w-0 items-center justify-start gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 <span aria-hidden="true">{open ? "▾" : "▸"}</span>
                 <span className="min-w-0 truncate font-medium leading-5">{person.name}</span>
@@ -201,7 +212,7 @@ export function PersonRow({
               ) : null}
             </TableCell>
           ) : isBar(column) ? (
-            <BarCell key={column} column={column} person={person} max={max} growLeft={mirrored && column === "jb"} />
+            <BarCell key={column} column={column} person={person} scales={scales} growLeft={mirrored && column === "jb"} />
           ) : (
             <ToolCell key={column} column={column} person={person} end={end} mirrored={mirrored} flagOld />
           ),

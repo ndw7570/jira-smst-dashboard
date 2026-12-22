@@ -135,7 +135,7 @@ describe("people table", () => {
 });
 
 describe("people butterfly layout [f5 v0.0.5-1차-4 f5-2차-12]", () => {
-  it("puts Jira status, last, count and bar left of the name and the Smartsheet mirror right of it", async () => {
+  it("puts Jira status, last, count and bar left of the name and the Smartsheet mirror right of it, with the arrow and name pinned left in the name cell", async () => {
     open();
     const grid = await table();
     const [groups, heads] = within(grid).getAllByRole("row");
@@ -164,6 +164,10 @@ describe("people butterfly layout [f5 v0.0.5-1차-4 f5-2차-12]", () => {
     const cells = within(within(grid).getAllByRole("row")[2]).getAllByRole("cell");
     expect(cells[4]).toHaveClass("border-x-2", "text-center");
     expect(cells[4]).not.toHaveClass("bg-surface-2");
+    const nameButton = within(cells[4]).getByRole("button");
+    expect(nameButton).toHaveClass("w-full", "justify-start", "text-left");
+    expect(nameButton).not.toHaveClass("justify-center");
+    expect(nameButton.firstElementChild).toHaveTextContent("▸");
     expect(cells[0]).toHaveClass("text-left");
     expect(cells[1]).toHaveClass("text-right");
     expect(cells[2]).toHaveClass("num", "text-right");
@@ -185,7 +189,7 @@ describe("people butterfly layout [f5 v0.0.5-1차-4 f5-2차-12]", () => {
     expect(name).toHaveAttribute("title", "다람 (daram)");
   });
 
-  it("draws bars from the name outward, scaled by the busiest person of the whole period", async () => {
+  it("draws bars from the name outward, scaled by the whole period reference (here the 95th percentile equals the busiest)", async () => {
     const raram: Person = {
       name: "라람",
       email: "raram@example.test",
@@ -240,8 +244,84 @@ describe("people butterfly layout [f5 v0.0.5-1차-4 f5-2차-12]", () => {
     const legend = screen.getByTestId("bar-legend");
     expect(legend).toHaveTextContent("Jira 활동 티켓, 이름에서 왼쪽으로 자람");
     expect(legend).toHaveTextContent("Smartsheet 활동 행, 이름에서 오른쪽으로 자람");
-    expect(legend).toHaveTextContent("막대 길이는 그 도구에서 가장 많은 사람을 100으로");
+    expect(legend).toHaveTextContent("Jira 막대 100 = 상위 5% 지점 5건");
+    expect(legend).toHaveTextContent("Smartsheet 막대 100 = 상위 5% 지점 9건");
     expect(legend.textContent).not.toContain("·");
+  });
+
+  const jiraPerson = (index: number, count: number | null): Person => ({
+    name: `합성${String(index).padStart(2, "0")}`,
+    email: `p95-${index}@example.test`,
+    j: count === null ? null : { used: count > 0, last: count > 0 ? "2026-12-09" : null, count, units: [] },
+    s: count === null ? { used: true, last: "2026-12-09", count: 1, units: [] } : null,
+  });
+  const rowOfName = (name: string) => screen.getByRole("button", { name: new RegExp(name) }).closest("tr") as HTMLElement;
+  const jiraBarCell = (name: string) => within(rowOfName(name)).getAllByRole("cell")[3];
+
+  it("scales bars by the nearest-rank 95th percentile, ceil(0.95 x n)-th ascending count among people with an account of that tool (0 kept, 계정 없음 left out), whatever the filter or search", async () => {
+    const list = [
+      ...Array.from({ length: 20 }, (_, index) => jiraPerson(index, index * 10)),
+      ...Array.from({ length: 21 }, (_, index) => jiraPerson(20 + index, null)),
+    ];
+    open("", 1440, list);
+    await table();
+    expect(screen.getByTestId("bar-legend")).toHaveTextContent("Jira 막대 100 = 상위 5% 지점 180건");
+    const half = jiraBarCell("합성09").querySelector<HTMLElement>("[data-bar]");
+    expect(parseFloat(half?.style.width ?? "")).toBeCloseTo(50);
+    expect(jiraBarCell("합성18").querySelector<HTMLElement>("[data-bar]")?.style.width).toBe("100%");
+    expect(jiraBarCell("합성18").querySelector("[data-over]")).toBeNull();
+    expect(jiraBarCell("합성18")).not.toHaveAttribute("title");
+    expect(jiraBarCell("합성00").querySelector<HTMLElement>("[data-bar]")?.style.width).toBe("2%");
+    cleanup();
+    open("&q=p95-9@", 1440, list);
+    await table();
+    expect(parseFloat(jiraBarCell("합성09").querySelector<HTMLElement>("[data-bar]")?.style.width ?? "")).toBeCloseTo(50);
+    expect(screen.getByTestId("bar-legend")).toHaveTextContent("Jira 막대 100 = 상위 5% 지점 180건");
+  });
+
+  it("fills the bar of a person over the reference, marks its outer end and says 기준 넘음 to the eye and the screen reader", async () => {
+    const list = [
+      ...Array.from({ length: 20 }, (_, index) => jiraPerson(index, index * 10)),
+      { name: "넘음", email: "over@example.test", j: null, s: { used: true, last: "2026-12-09", count: 500, units: [] } },
+      ...Array.from({ length: 19 }, (_, index) => ({
+        name: `시트${String(index).padStart(2, "0")}`,
+        email: `s-${index}@example.test`,
+        j: null,
+        s: { used: true, last: "2026-12-09", count: index + 1, units: [] },
+      })),
+    ];
+    open("", 1440, list);
+    await table();
+    const jira = jiraBarCell("합성19");
+    expect(jira.querySelector<HTMLElement>("[data-bar]")?.style.width).toBe("100%");
+    expect(jira.querySelector("[data-over]")).toHaveClass("left-0", "bg-jira-3", "w-[2px]");
+    expect(jira).toHaveAttribute("title", "기준 넘음");
+    expect(jira).toHaveTextContent("기준 넘음");
+    expect(jira.querySelector(".sr-only")).toHaveTextContent("기준 넘음");
+    const ss = within(rowOfName("넘음")).getAllByRole("cell")[5];
+    expect(ss.querySelector<HTMLElement>("[data-bar]")?.style.width).toBe("100%");
+    expect(ss.querySelector("[data-over]")).toHaveClass("right-0", "bg-ss-3", "w-[2px]");
+    expect(ss).toHaveAttribute("title", "기준 넘음");
+    expect(screen.getByTestId("bar-legend")).toHaveTextContent("Smartsheet 막대 100 = 상위 5% 지점 19건");
+  });
+
+  it("falls back to the busiest count when the 95th percentile is 0 and draws no bars when that is 0 too", async () => {
+    const list: Person[] = Array.from({ length: 20 }, (_, index) => ({
+      name: `영${String(index).padStart(2, "0")}`,
+      email: `zero-${index}@example.test`,
+      j: { used: index === 19, last: index === 19 ? "2026-12-09" : null, count: index === 19 ? 7 : 0, units: [] },
+      s: { used: false, last: null, count: 0, units: [] },
+    }));
+    open("", 1440, list);
+    await table();
+    const legend = screen.getByTestId("bar-legend");
+    expect(legend).toHaveTextContent("Jira 막대 100 = 최대 7건");
+    expect(legend).toHaveTextContent("Smartsheet 막대 없음, 모두 0건");
+    const cells = within(rowOfName("영19")).getAllByRole("cell");
+    expect(cells[3].querySelector<HTMLElement>("[data-bar]")?.style.width).toBe("100%");
+    expect(cells[3].querySelector("[data-over]")).toBeNull();
+    expect(cells[5].querySelector("[data-bar]")).toBeNull();
+    expect(document.querySelector("tbody td:nth-child(6) [data-bar]")).toBeNull();
   });
 
   it("puts the name first with that tool's bar growing right when one tool is chosen", async () => {

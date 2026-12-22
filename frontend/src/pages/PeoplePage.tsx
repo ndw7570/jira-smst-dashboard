@@ -20,7 +20,7 @@ import { cx } from "../lib/cx";
 import { useIsDesktop } from "../useLayout";
 import { BarLegend } from "./people/BarLegend";
 import { BAR_LABEL, COLUMN_LABEL, COUNT_LABEL, COUNT_NAME, columnClass, columnWidth, isBar, NAME_HEAD } from "./people/columns";
-import { PersonRow, type BarMax } from "./people/PersonRow";
+import { PersonRow, type BarScale, type BarScales } from "./people/PersonRow";
 import { ToolHeads } from "./people/ToolHeads";
 import { usePeopleParams } from "./people/usePeopleParams";
 
@@ -38,8 +38,19 @@ const TOOLS: [ToolChoice, string][] = [
 
 const personKey = (person: Person) => person.email;
 
-function busiest(persons: Person[], side: "j" | "s"): number {
-  return Math.max(0, ...persons.map((person) => person[side]?.count ?? 0));
+const REFERENCE_PERCENT = 95;
+
+function barScale(persons: Person[], side: "j" | "s"): BarScale | null {
+  const counts = persons.flatMap((person) => {
+    const tool = person[side];
+    return tool === null ? [] : [tool.count];
+  });
+  if (counts.length === 0) return null;
+  counts.sort((a, b) => a - b);
+  const p95 = counts[Math.ceil((REFERENCE_PERCENT * counts.length) / 100) - 1];
+  if (p95 > 0) return { value: p95, basis: "p95" };
+  const max = counts[counts.length - 1];
+  return max > 0 ? { value: max, basis: "max" } : null;
 }
 
 function reasonOf(error: unknown) {
@@ -71,7 +82,7 @@ export function PeoplePage() {
   const rows = sortPersons(filterPersons(data.persons, filter, query, tool), sort);
   const mirrored = isMirrored(tool, wide);
   const columns = tableColumns(tool, wide);
-  const max: BarMax = { j: busiest(data.persons, "j"), s: busiest(data.persons, "s") };
+  const scales: BarScales = { j: barScale(data.persons, "j"), s: barScale(data.persons, "s") };
   const allOpen = rows.length > 0 && rows.every((person) => expanded.has(personKey(person)));
 
   const toggle = (person: Person) =>
@@ -179,7 +190,7 @@ export function PeoplePage() {
                     tool={tool}
                     wide={wide}
                     query={query}
-                    max={max}
+                    scales={scales}
                     open={expanded.has(personKey(person))}
                     onToggle={() => toggle(person)}
                   />
@@ -189,7 +200,7 @@ export function PeoplePage() {
           </Table>
         </TableRoot>
       </Card>
-      {wide ? <BarLegend tool={tool} /> : null}
+      {wide ? <BarLegend tool={tool} scales={scales} /> : null}
     </section>
   );
 }
