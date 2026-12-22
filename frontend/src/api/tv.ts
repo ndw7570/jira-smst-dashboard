@@ -96,6 +96,13 @@ export interface TvMoney {
   months: TvMonth[];
 }
 
+export interface TvPeople {
+  total: number | null;
+  active_within: Record<"7" | "30" | "90", number | null>;
+  over_90: number | null;
+  none: number | null;
+}
+
 export interface Tv {
   today: string;
   period: { from: string; to: string; days: number };
@@ -118,12 +125,7 @@ export interface Tv {
     idle_bins: Record<"1-30" | "31-60" | "61-90" | "90+" | "none", number>;
     rows: { name: string; j: TvCell | null; s: TvCell | null }[];
   };
-  people: {
-    total: number;
-    active_within: Record<"7" | "30" | "90", number>;
-    over_90: number;
-    none: number;
-  };
+  people?: TvPeople | null;
   reclaim_total: {
     target: number | null;
     reclaimed: number | null;

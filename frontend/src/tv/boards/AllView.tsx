@@ -1,10 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { activityFrom, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, prevDays, prevSuffix, prevWord, reviewPending, seatSum } from "../parts";
-import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, growX, monthLabel, useMotion } from "../theme";
+import { activityFrom, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, prevDays, prevSuffix, prevWord, seatSum } from "../parts";
+import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, monthLabel, useMotion } from "../theme";
 import { EventLine } from "./EventLine";
 import { manwon, splitWon } from "./MoneyBoard";
+import { PeopleBars, peopleCount } from "./PersonsBoard";
 import { dayTicks } from "./UsageBoard";
 
 const LAB: CSSProperties = { fontSize: 22, color: C.ink3, whiteSpace: "nowrap" };
@@ -253,16 +254,8 @@ function Events({ tv }: { tv: Tv }) {
 }
 
 function Reclaim({ tv }: { tv: Tv }) {
-  const motion = useMotion();
   const r = tv.reclaim_total;
   const waiting = (value: number | null, unit: string) => (value === null ? { value: "-" } : { value: fmt(value), unit });
-  const span = Math.max(1, r.target ?? 0, (r.reclaimed ?? 0) + (r.remaining ?? 0));
-  const width = (value: number | null) => `${((value ?? 0) / span) * 100}%`;
-  const bar = (value: number | null, color: string, text: string, fg = C.ink) => (
-    <div style={{ height: 34, width: width(value), minWidth: value ? 60 : 0, background: color, borderRadius: 9, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, color: fg, whiteSpace: "nowrap", overflow: "hidden", ...growX(motion) }}>
-      {value ? text : null}
-    </div>
-  );
   return (
     <Cell span={3} n={6} title="회수 목록">
       <div style={LAB}>
@@ -270,45 +263,29 @@ function Reclaim({ tv }: { tv: Tv }) {
       </div>
       <div data-testid="reclaim-numbers" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
         <Big side {...waiting(r.reclaimed, "개 회수")} label={r.reclaimed === null ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} color={C.okInk} />
-        <Big side {...waiting(r.remaining, "개")} label="남은 대상" color={C.badInk} />
         <Big side {...waiting(r.new, "개")} label="신규" color={C.jira3} />
       </div>
-      {r.target === null ? null : (
-        <div data-testid="reclaim-bars" style={{ width: "100%", marginTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
-          {bar(r.target, C.other, `회수 대상 ${fmt(r.target)}개`)}
-          <div style={{ display: "flex", gap: 6 }}>
-            {bar(r.reclaimed, C.ok, `회수 ${fmt(r.reclaimed)}`, C.onOk)}
-            {bar(r.remaining, C.bad, `남은 대상 ${fmt(r.remaining)}`)}
-          </div>
-        </div>
-      )}
+      {r.target === null ? null : <div style={{ ...LAB, marginTop: 9 }}>회수 대상 {fmt(r.target)}개</div>}
     </Cell>
   );
 }
 
-const BIN_KEYS = ["1-30", "31-60", "61-90", "90+", "none"] as const;
-const BIN_LABEL = ["1~30", "31~60", "61~90", "90+", "없음"];
-const BIN_COLOR = [C.heat1, C.heat2, C.heat3, C.heat5, C.other];
-
 function Persons({ tv }: { tv: Tv }) {
-  const p = tv.persons;
-  const total = p.used + p.unused;
-  const review = reviewPending(tv);
-  const values = BIN_KEYS.map((key) => (key === "90+" && review ? null : p.idle_bins[key]));
+  const active = tv.people?.active_within["30"] ?? null;
   return (
-    <Cell span={4} n={5} title="미사용 현황" note="이름 가림">
-      <div style={{ display: "flex", gap: 22 }}>
-        <Big value={fmt(p.used)} label="사용" color={C.okInk} />
-        <Big value={fmt(p.unused)} label="미사용" color={C.badInk} />
-        <Big value={fmt(p.review)} label="검토 대상 90일+" />
+    <Cell span={4} n={5} title="미사용 현황">
+      <div data-testid="people-big" style={{ display: "flex", alignItems: "baseline", gap: 16, whiteSpace: "nowrap" }}>
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span style={{ display: "inline-flex", alignItems: "baseline" }}>
+            <span style={{ fontSize: ALL_SCALE.big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(active)}</span>
+            {active === null ? null : <small style={{ fontSize: 24, color: C.ink3, fontWeight: 500, marginLeft: 4 }}>명</small>}
+          </span>
+          <span style={LAB}>최근 30일 사용</span>
+        </span>
+        <span style={LAB}>전체 {peopleCount(tv.people?.total ?? null)}</span>
       </div>
-      <div style={{ display: "flex", height: 22, borderRadius: 7, overflow: "hidden", gap: 3, margin: "10px 0 4px", background: C.track }}>
-        <i style={{ width: total ? `${(p.used / total) * 100}%` : 0, background: C.ok }} />
-        <i style={{ width: total ? `${(p.unused / total) * 100}%` : 0, background: C.bad }} />
-      </div>
-      <div style={LAB}>미사용 기간 분포 (명, 일)</div>
-      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-        <VBars values={values} labels={BIN_LABEL} colors={BIN_COLOR} font={22} />
+      <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
+        <PeopleBars people={tv.people} font={22} thick={20} gap={10} nameWidth={190} countWidth={80} />
       </div>
     </Cell>
   );

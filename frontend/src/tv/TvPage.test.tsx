@@ -286,8 +286,7 @@ describe("combined view", () => {
     const money = within(all).getByRole("region", { name: "돈" });
     expect(money).toHaveTextContent("12만원");
     const persons = within(all).getByRole("region", { name: "미사용 현황" });
-    expect(persons).toHaveTextContent("10사용");
-    expect(persons).toHaveTextContent("5미사용");
+    expect(persons).toHaveTextContent("10명최근 30일 사용");
     const reclaim = within(all).getByRole("region", { name: "회수 목록" });
     expect(reclaim).toHaveTextContent("4개 회수");
   });
@@ -550,7 +549,7 @@ describe("round 3 null number cells", () => {
     const all = await screen.findByTestId("tv-all");
     const reclaim = within(all).getByRole("region", { name: "회수 목록" });
     const bigs = Array.from(reclaim.querySelectorAll("span")).filter((span) => sizeOf(span) === 54);
-    expect(bigs.map((span) => span.textContent)).toEqual(["-", "-", "-"]);
+    expect(bigs.map((span) => span.textContent)).toEqual(["-", "-"]);
     expect(sinceLines(reclaim)).toEqual([]);
     expect(reclaim).not.toHaveTextContent(SINCE_WORDS);
     expect(bigSentences(stage())).toEqual([]);
@@ -590,7 +589,7 @@ function cssColor(value: string) {
 }
 
 describe("design v0.0.2 layout", () => {
-  it.each(["/tv?board=1", "/tv?board=5", "/tv?view=all"])("%s puts only a percent inside each ring", async (path) => {
+  it.each(["/tv?board=1", "/tv?view=all"])("%s puts only a percent inside each ring", async (path) => {
     serveTv();
     openTv(path);
     await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
@@ -655,21 +654,6 @@ describe("design v0.0.2 layout", () => {
     expect(top - 22).toBeGreaterThanOrEqual(22);
   });
 
-  it("the combined distribution keeps period names, shows - for a 90+ bin not yet countable, and uses heat 1 · 2 · 3 · 5 with other for 없음", async () => {
-    serveTv(shortHistoryTv);
-    openTv("/tv?view=all");
-    const persons = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "미사용 현황" });
-    const columns = Array.from(persons.querySelectorAll("span"))
-      .filter((span) => ["1~30", "31~60", "61~90", "90+", "없음"].includes(span.textContent ?? ""))
-      .map((span) => span.parentElement as HTMLElement);
-    expect(columns.map((column) => column.lastElementChild?.textContent)).toEqual(["1~30", "31~60", "61~90", "90+", "없음"]);
-    expect(columns.map((column) => column.querySelector("b")?.textContent)).toEqual(["0", "0", "0", "-", "5"]);
-    expect(columns.map((column) => (column.querySelector("i") as HTMLElement).style.background)).toEqual(
-      [C.heat1, C.heat2, C.heat3, C.heat5, C.other].map(cssColor),
-    );
-    expect(persons).not.toHaveTextContent("03-16");
-    expect(persons).not.toHaveTextContent("부터");
-  });
 });
 
 describe("stage", () => {
@@ -944,7 +928,6 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   it.each([
     [2, ["최근 22일"]],
     [3, ["직전 22일"]],
-    [5, ["최근 22일 활동 있음", "최근 22일 활동 없음"]],
     [6, ["직전 22일 미사용", "최근 22일에"]],
   ])("board %i follows the period days", async (n, texts) => {
     serveTv(rangedTv);
@@ -960,7 +943,16 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
     const all = await screen.findByTestId("tv-all");
     expect(within(all).getByRole("region", { name: "사용량 현황" })).toHaveTextContent("최근 22일");
     expect(within(all).getByRole("region", { name: "회수 목록" })).toHaveTextContent("직전 22일 미사용 → 최근 22일");
-    expect(textOf(all)).not.toMatch(/(최근|직전) 30일/);
+    const people = within(all).getByRole("region", { name: "미사용 현황" });
+    expect(textOf(all).replace(textOf(people), "")).not.toMatch(/(최근|직전) 30일/);
+  });
+
+  it("board 5 counts from today whatever the period [f4-33]", async () => {
+    serveTv(rangedTv);
+    openTv(`${RANGED}&board=5`);
+    const board = await screen.findByRole("region", { name: "미사용 현황" });
+    expect(within(board).getByTestId("people-big")).toHaveTextContent("최근 30일 사용");
+    expect(board).not.toHaveTextContent(/22일/);
   });
 
   it("names the dates when the period does not end today", async () => {
@@ -1097,14 +1089,13 @@ describe("v0.0.5 1차 combined layout [f7-23]", () => {
     expect(cells.map((cell) => cell.style.gridColumn)).toEqual(["span 4", "span 5", "span 3", "span 4", "span 5", "span 3"]);
   });
 
-  it("stacks the three reclaim numbers and fits the bars to the cell", async () => {
+  it("stacks the two reclaim numbers", async () => {
     serveTv();
     openTv("/tv?view=all");
     const reclaim = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "회수 목록" });
     const stack = within(reclaim).getByTestId("reclaim-numbers");
     expect(stack.style.flexDirection).toBe("column");
-    expect(stack.children).toHaveLength(3);
-    expect(within(reclaim).getByTestId("reclaim-bars").style.width).toBe("100%");
+    expect(stack.children).toHaveLength(2);
   });
 });
 
@@ -1268,11 +1259,14 @@ describe("v0.0.5.4 change reasons and bought seats [f7-26, f7-28]", () => {
     openTv("/tv?board=3");
     const line = await screen.findByTestId("event-line");
     const reasons = within(line).getByTestId("change-reasons");
-    expect(reasons).toHaveTextContent("비활성화 5 다시 활성 1 종류 변경 2 권한 3");
+    const rows = Array.from(reasons.querySelectorAll("[data-reason]"));
+    expect(rows.map((row) => row.textContent)).toEqual(["비활성화 5", "다시 활성 1", "종류 변경 2", "권한 3"]);
     expect(reasons.textContent).not.toMatch(/배정 해제|초대 거절|기타/);
     const changedBox = line.querySelector('[data-box="changed"]');
-    expect(Number(reasons.getAttribute("x"))).toBe(Number(changedBox?.getAttribute("x")));
-    expect(Number(reasons.getAttribute("font-size"))).toBeGreaterThanOrEqual(28);
+    rows.forEach((row) => {
+      expect(Number(row.getAttribute("x"))).toBe(Number(changedBox?.getAttribute("x")));
+      expect(Number(row.getAttribute("font-size"))).toBeGreaterThanOrEqual(28);
+    });
   });
 
   it("has no reason line when every reason is zero", async () => {
@@ -1445,7 +1439,7 @@ describe("v0.0.6.1 TV 정리 [f7-30, 32, 33, 36, 37, 39, 40]", () => {
     expect(kpiTile("활동 건수").style.height).toBe("190px");
     press("a");
     const reclaim = within(screen.getByTestId("tv-all")).getByRole("region", { name: "회수 목록" });
-    expect(Array.from(reclaim.querySelectorAll("span")).filter((span) => sizeOf(span) === 54)).toHaveLength(3);
+    expect(Array.from(reclaim.querySelectorAll("span")).filter((span) => sizeOf(span) === 54)).toHaveLength(2);
   });
 
   it("reads refresh and stale times from the design tokens [f7-30, f7-40]", () => {
@@ -1556,5 +1550,160 @@ describe("v0.0.6.2 stacked monthly bars [f7-31, f7-36]", () => {
     expect(segments(bars[0]).map((piece) => piece.getAttribute("data-seg"))).toEqual(["smartsheet", "jira"]);
     expect((bars[0].parentElement as HTMLElement).style.paddingBottom).toBe("32px");
     expect(within(cell).queryByTestId("month-legend")).toBeNull();
+  });
+});
+
+describe("v0.0.6.3 people by period, combined 미사용 현황, change reasons [f7-34, f7-35, f7-36, f7-38]", () => {
+  const ROW_NAMES = ["최근 7일 안 사용", "최근 30일 안 사용", "최근 90일 안 사용", "90일 넘게 안 씀", "기록 없음"];
+  const peopleRows = (root: Element) => Array.from(root.querySelectorAll("[data-people-row]")) as HTMLElement[];
+  const barOf = (row: HTMLElement) => row.querySelector("[data-people-bar]") as HTMLElement;
+  const trackOf = (row: HTMLElement) => barOf(row).parentElement as HTMLElement;
+  const widthOf = (row: HTMLElement) => Number.parseFloat(barOf(row).style.width);
+  const nameOf = (row: HTMLElement) => row.querySelector("[data-people-name]") as HTMLElement;
+  const countOf = (row: HTMLElement) => row.querySelector("b") as HTMLElement;
+
+  it("board 5 draws five bars from the people field with growing top three and the 30 day number on top [f7-34]", async () => {
+    serveTv();
+    openTv("/tv?board=5");
+    const board = await screen.findByRole("region", { name: "미사용 현황" });
+    const rows = peopleRows(board);
+    expect(rows.map((row) => nameOf(row).textContent)).toEqual(ROW_NAMES);
+    expect(rows.map((row) => countOf(row).textContent)).toEqual(["6명", "10명", "12명", "2명", "1명"]);
+    rows.forEach((row, i) => expect(widthOf(row)).toBeCloseTo(([6, 10, 12, 2, 1][i] / 15) * 100, 5));
+    expect(widthOf(rows[0])).toBeLessThan(widthOf(rows[1]));
+    expect(widthOf(rows[1])).toBeLessThan(widthOf(rows[2]));
+    expect(rows.map((row) => barOf(row).style.background)).toEqual([C.ok, C.ok, C.ok, C.bad, C.other].map(cssColor));
+    expect(cssColor(C.other)).not.toBe(cssColor(C.track));
+    rows.forEach((row) => expect(trackOf(row).style.background).toBe(cssColor(C.track)));
+    const top = within(board).getByTestId("people-big");
+    expect(top).toHaveTextContent("최근 30일 사용");
+    expect(top).toHaveTextContent("10명");
+    expect(top).toHaveTextContent("전체 15명");
+    expect(board).toHaveTextContent("기간별 사용 인원");
+  });
+
+  it("board 5 bars are at least 28px thick with a fixed name width and 16px between rows [f7-34]", async () => {
+    serveTv();
+    openTv("/tv?board=5");
+    const board = await screen.findByRole("region", { name: "미사용 현황" });
+    const rows = peopleRows(board);
+    rows.forEach((row) => expect(Number.parseFloat(trackOf(row).style.height)).toBeGreaterThanOrEqual(28));
+    expect(new Set(rows.map((row) => row.style.gridTemplateColumns)).size).toBe(1);
+    expect(rows[0].style.gridTemplateColumns).toMatch(/^\d+px /);
+    expect((rows[0].parentElement as HTMLElement).style.gap).toBe("16px");
+    expect(smallFonts(stage(), 28)).toEqual([]);
+  });
+
+  it("board 5 drops the used, unused and 90+ numbers, the ring and the idle bins but keeps the person table [f7-34]", async () => {
+    serveTv();
+    openTv("/tv?board=5");
+    const board = await screen.findByRole("region", { name: "미사용 현황" });
+    expect(board.querySelectorAll("[data-ring]")).toHaveLength(0);
+    expect(board).not.toHaveTextContent(/검토 대상|사용 비율|1~30|31~60|61~90/);
+    expect(within(board).queryByText("사용", { selector: "div" })).toBeNull();
+    expect(within(board).queryByText("미사용", { selector: "div" })).toBeNull();
+    expect(within(board).getByText("사람별 사용 상태")).toBeInTheDocument();
+    expect(within(board).getByRole("table")).toHaveTextContent("다○수");
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+  ])("board 5 and the combined cell show - when people is %s [f7-34]", async (_, people) => {
+    serveTv(() => ({ ...buildTv(), people: people as never }));
+    openTv("/tv?board=5");
+    const board = await screen.findByRole("region", { name: "미사용 현황" });
+    expect(within(board).getByTestId("people-big")).toHaveTextContent(/^최근 30일 사용-전체 -$/);
+    expect(peopleRows(board).map((row) => countOf(row).textContent)).toEqual(Array(5).fill("-"));
+    expect(peopleRows(board).map(widthOf)).toEqual(Array(5).fill(0));
+    press("a");
+    const cell = within(screen.getByTestId("tv-all")).getByRole("region", { name: "미사용 현황" });
+    expect(peopleRows(cell).map((row) => countOf(row).textContent)).toEqual(Array(5).fill("-"));
+  });
+
+  it("board 5 shows - for a single null value and keeps the others", async () => {
+    const base = buildTv();
+    serveTv(() => ({ ...base, people: { ...base.people!, active_within: { ...base.people!.active_within, "7": null } } }));
+    openTv("/tv?board=5");
+    const board = await screen.findByRole("region", { name: "미사용 현황" });
+    expect(peopleRows(board).map((row) => countOf(row).textContent)).toEqual(["-", "10명", "12명", "2명", "1명"]);
+  });
+
+  it("the combined 미사용 현황 cell repeats board 5 numbers small, without a note or person names [f7-35]", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const cell = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "미사용 현황" });
+    const rows = peopleRows(cell);
+    expect(rows.map((row) => nameOf(row).textContent)).toEqual(ROW_NAMES);
+    expect(rows.map((row) => countOf(row).textContent)).toEqual(["6명", "10명", "12명", "2명", "1명"]);
+    expect(rows.map((row) => barOf(row).style.background)).toEqual([C.ok, C.ok, C.ok, C.bad, C.other].map(cssColor));
+    rows.forEach((row) => {
+      expect(trackOf(row).style.height).toBe("20px");
+      expect(row.style.fontSize).toBe("22px");
+    });
+    expect((rows[0].parentElement as HTMLElement).style.gap).toBe("10px");
+    const big = within(cell).getByTestId("people-big");
+    expect(big).toHaveTextContent("최근 30일 사용");
+    expect(within(big).getByText("10").style.fontSize).toBe("54px");
+    expect(within(big).getByText("전체 15명").style.fontSize).toBe("22px");
+    expect(cell.firstElementChild?.textContent).toBe("5미사용 현황");
+    expect(cell).not.toHaveTextContent(/다○수|CH\*\*\*s|1~30|31~60|검토 대상/);
+    expect(smallFonts(cell, 22)).toEqual([]);
+  });
+
+  it("the combined reclaim cell drops 남은 대상 and keeps 회수, 회수율, 신규 and a small 회수 대상 line [f7-36]", async () => {
+    serveTv();
+    openTv("/tv?view=all");
+    const reclaim = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "회수 목록" });
+    expect(reclaim).not.toHaveTextContent("남은 대상");
+    expect(reclaim).toHaveTextContent("4개 회수");
+    expect(reclaim).toHaveTextContent("회수율 40%");
+    expect(reclaim).toHaveTextContent("2개신규");
+    expect(within(reclaim).getByText("회수 대상 10개").style.fontSize).toBe("22px");
+  });
+
+  const withReasons = () => {
+    const base = buildTv();
+    return { ...base, events: { ...base.events, totals: { added: 1, changed: 5, removed: 1 }, changed_by_reason: { ...noReasons, inactive: 2, reactivated: 1, permission: 2 } } };
+  };
+
+  it("board 3 puts one line per reason under the 수정 box, name faint and normal, number bold ink, no warn color [f7-38]", async () => {
+    serveTv(withReasons);
+    openTv("/tv?board=3");
+    const line = await screen.findByTestId("event-line");
+    expect(stage()).not.toHaveTextContent(/수정 \d+ =/);
+    const rows = Array.from(line.querySelectorAll("[data-reason]"));
+    expect(rows.map((row) => row.textContent)).toEqual(["비활성화 2", "다시 활성 1", "권한 2"]);
+    const box = line.querySelector('[data-box="changed"]')!;
+    const boxBottom = Number(box.getAttribute("y")) + Number(box.getAttribute("height"));
+    const ys = rows.map((row) => Number(row.getAttribute("y")));
+    expect(ys[0]).toBeGreaterThan(boxBottom);
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
+    expect(Math.max(...ys)).toBeLessThanOrEqual(Number(line.getAttribute("height")));
+    rows.forEach((row) => {
+      expect(row.getAttribute("x")).toBe(box.getAttribute("x"));
+      expect(row.getAttribute("font-size")).toBe("28");
+      const [name, count] = Array.from(row.querySelectorAll("tspan"));
+      expect(name.getAttribute("fill")).toBe(C.ink3);
+      expect(name.getAttribute("font-weight")).toBe("400");
+      expect(count.getAttribute("fill")).toBe(C.ink);
+      expect(count.getAttribute("font-weight")).toBe("700");
+    });
+    expect(within(line).getByTestId("change-reasons").innerHTML).not.toMatch(new RegExp(`${C.warnInk}|${C.warn}`, "i"));
+  });
+
+  it("the combined change cell draws the reasons the same way at 22px [f7-38]", async () => {
+    serveTv(withReasons);
+    openTv("/tv?view=all");
+    const line = within(await screen.findByTestId("tv-all")).getByTestId("event-line");
+    const rows = Array.from(line.querySelectorAll("[data-reason]"));
+    expect(rows.map((row) => row.textContent)).toEqual(["비활성화 2", "다시 활성 1", "권한 2"]);
+    rows.forEach((row) => {
+      expect(row.getAttribute("font-size")).toBe("22");
+      const [name, count] = Array.from(row.querySelectorAll("tspan"));
+      expect(name.getAttribute("fill")).toBe(C.ink3);
+      expect(count.getAttribute("font-weight")).toBe("700");
+    });
+    expect(within(line).getByTestId("change-reasons").innerHTML).not.toMatch(new RegExp(`${C.warnInk}|${C.warn}`, "i"));
   });
 });

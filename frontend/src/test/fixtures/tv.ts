@@ -105,6 +105,7 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
         { name: "CH***s", j: { used: true, last: TODAY, count: 7, units: [["합성 단위 j1", 7]] }, s: { used: false, last: null, count: 0, units: [] } },
       ],
     },
+    people: { total: 15, active_within: { "7": 6, "30": 10, "90": 12 }, over_90: 2, none: 1 },
     reclaim_total: { target: 10, reclaimed: 4, new: 2, remaining: 6, rate: 40 },
     reclaimed_list: [{ day: DAYS[25], tool: "jira", name: "라○희", kind: "changed", reason: "inactive" }],
     seats: {

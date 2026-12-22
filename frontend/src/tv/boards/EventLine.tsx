@@ -15,10 +15,8 @@ export const REASON_SHORT: Record<ChangeReason, string> = {
   other: "기타",
 };
 
-export function reasonLine(reasons: ReasonCounts): string {
-  return REASON_ORDER.filter((reason) => reasons[reason] > 0)
-    .map((reason) => `${REASON_SHORT[reason]} ${fmt(reasons[reason])}`)
-    .join(" ");
+function shownReasons(reasons: ReasonCounts | null): { reason: ChangeReason; count: number }[] {
+  return reasons ? REASON_ORDER.filter((reason) => reasons[reason] > 0).map((reason) => ({ reason, count: reasons[reason] })) : [];
 }
 
 function Arrow({ from, to, y }: { from: number; to: number; y: number }) {
@@ -47,8 +45,10 @@ export function EventLine({
   font: number;
   small: number;
 }) {
-  const reasonText = reasons ? reasonLine(reasons) : "";
-  const reasonH = reasonText ? small + 16 : 0;
+  const shown = shownReasons(reasons);
+  const reasonStep = small + 10;
+  const toolLine = small + 8;
+  const reasonH = shown.length * reasonStep;
   const height = fullHeight - reasonH;
   const column = width / 3;
   const stepW = Math.round(column * 0.5);
@@ -64,8 +64,7 @@ export function EventLine({
   const rights = steps.map((step) => step.x + stepW);
   const lefts = steps.map((step) => step.x);
   const reasonX = steps[1].x;
-  const reasonRoom = width - reasonX - 8;
-  const reasonGuess = Array.from(reasonText).length * small * 0.92;
+  const reasonTop = steps[1].y + steps[1].h + (byTool ? toolLine * TOOLS.length : 0);
   return (
     <svg width={width} height={fullHeight} viewBox={`0 0 ${width} ${fullHeight}`} data-testid="event-line" style={{ flex: "none" }}>
       {steps.map((step, i) => (
@@ -76,7 +75,7 @@ export function EventLine({
           </text>
           {byTool
             ? TOOLS.map((tool, line) => (
-                <text key={tool} x={center(i)} y={step.y + step.h + (small + 8) * (line + 1)} textAnchor="middle" fontSize={small} fill={C.ink3}>
+                <text key={tool} x={center(i)} y={step.y + step.h + toolLine * (line + 1)} textAnchor="middle" fontSize={small} fill={C.ink3}>
                   {TOOL_LABEL[tool]} {fmt(byTool[tool][step.kind])}
                 </text>
               ))
@@ -86,17 +85,19 @@ export function EventLine({
       {[0, 1].map((i) => (
         <Arrow key={i} from={rights[i] + ARROW_GAP} to={lefts[i + 1] - ARROW_GAP} y={mid} />
       ))}
-      {reasonText ? (
-        <text
-          data-testid="change-reasons"
-          x={reasonX}
-          y={fullHeight - 8}
-          fontSize={small}
-          fill={KIND_COLOR.changed.fg}
-          {...(reasonGuess > reasonRoom ? { textLength: reasonRoom, lengthAdjust: "spacingAndGlyphs" } : {})}
-        >
-          {reasonText}
-        </text>
+      {shown.length ? (
+        <g data-testid="change-reasons">
+          {shown.map(({ reason, count }, k) => (
+            <text key={reason} data-reason={reason} x={reasonX} y={reasonTop + reasonStep * (k + 1) - 2} fontSize={small}>
+              <tspan fill={C.ink3} fontWeight={400}>
+                {`${REASON_SHORT[reason]} `}
+              </tspan>
+              <tspan fill={C.ink} fontWeight={700}>
+                {fmt(count)}
+              </tspan>
+            </text>
+          ))}
+        </g>
       ) : null}
     </svg>
   );

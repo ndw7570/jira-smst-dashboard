@@ -143,11 +143,6 @@ export function fromDay<T extends { day: string }>(days: T[], start: string | nu
   return start === null ? days : days.filter((day) => day.day >= start);
 }
 
-export function reviewPending(tv: Tv) {
-  const slot = tv.since.review;
-  return slot !== null && slot.since > tv.today;
-}
-
 export const KIND_LABEL: Record<TvKind, string> = { added: "생성", changed: "수정", removed: "삭제" };
 export const KIND_COLOR: Record<TvKind, { bg: string; fg: string; bar: string }> = {
   added: { bg: C.okSoft, fg: C.okInk, bar: C.ok },
