@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.db.models import Min, Q
 
 from usage.models import JiraIssue, JiraProject, JiraUser, MetricDay
-from usage.services import accounts
+from usage.services import accounts, jira_audit
 from usage.services.api_time import kst_day, parse_optional_time
 from usage.services.upsert_jira import save_issue, save_person
 
@@ -141,3 +141,4 @@ def run(api, now):
     mark_gone_people(assignable_ids, now)
     sync_metrics(api, now)
     accounts.write_day("jira", now)
+    return jira_audit.collect(api)

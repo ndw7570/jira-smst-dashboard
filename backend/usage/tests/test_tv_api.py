@@ -1,15 +1,15 @@
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
-from usage.models import AccountEvent
+from usage.models import AccountEvent, MetricDay
 from usage.services.tv import mask
-from usage.tests.factories import make_account_days, make_ss_user
+from usage.tests.factories import make_account_days, make_jira_user, make_ss_user
 from usage.tests.table_data import make_jira_table, make_ss_table
 from usage.tests.test_api import NOW, ApiCase, JIRA, SMARTSHEET, succeed
 
@@ -91,12 +91,12 @@ class TvCase(ApiCase):
         super().setUp()
         self.anon = APIClient()
 
-    def tv(self, **extra):
+    def tv(self, query="", **extra):
         with mock.patch("django.utils.timezone.now", return_value=NOW):
-            return self.anon.get(TV, **extra)
+            return self.anon.get(TV + query, **extra)
 
-    def tv_results(self):
-        response = self.tv()
+    def tv_results(self, query=""):
+        response = self.tv(query)
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()["results"]
 
@@ -220,15 +220,63 @@ class TvNumbersTest(TvCase):
         make_ss_table()
         AccountEvent.objects.create(
             day=date(2026, 12, 17), tool="smartsheet", user_key="a@x.test", kind="changed",
-            prev_day=date(2026, 12, 16),
+            prev_day=date(2026, 12, 16), reason="permission", detail="admin: false → true",
+        )
+        AccountEvent.objects.create(
+            day=date(2026, 12, 16), tool="jira", user_key="Z", kind="removed", prev_day=date(2026, 12, 15),
+            reason="deleted",
         )
         events = self.tv_results()["events"]
-        self.assertEqual(events["totals"], {"added": 2, "changed": 1, "removed": 2})
-        self.assertEqual(events["by_tool"]["smartsheet"], {"added": 1, "changed": 1, "removed": 1})
+        self.assertEqual(events["totals"], {"added": 2, "changed": 3, "removed": 1})
+        self.assertEqual(events["changed_by_reason"], {
+            "inactive": 1, "reactivated": 0, "unassigned": 0, "declined": 0, "seat_changed": 1, "permission": 1,
+            "other": 0,
+        })
+        self.assertEqual(events["by_tool"]["smartsheet"], {"added": 1, "changed": 2, "removed": 0})
         self.assertEqual(len(events["daily"]), 30)
         self.assertEqual(events["daily"][-1], {"day": "2026-12-17", "added": 0, "changed": 1, "removed": 0})
-        self.assertEqual(events["recent"][0]["kind"], "changed")
-        self.assertEqual(set(events["recent"][0]), {"day", "tool", "kind", "name", "reason"})
+        self.assertEqual(events["recent"][0], {
+            "day": "2026-12-17", "prev_day": "2026-12-16", "tool": "smartsheet", "kind": "changed",
+            "name": "US***a", "reason": "permission", "detail": "admin: false → true", "source": "snapshot",
+            "changed_at": None, "actor": None,
+        })
+
+    def test_prev_has_reason_counts_too(self):
+        succeed(JIRA)
+        make_jira_table()
+        AccountEvent.objects.create(
+            day=date(2026, 11, 10), tool="jira", user_key="Q", kind="changed", prev_day=date(2026, 11, 9),
+            reason="reactivated",
+        )
+        events = self.tv_results("?from=2026-11-18&to=2026-12-17")["events"]
+        self.assertEqual(events["prev"]["changed"], 1)
+        self.assertEqual(events["prev"]["changed_by_reason"]["reactivated"], 1)
+
+    def test_audit_line_has_time_and_masked_actor(self):
+        succeed(JIRA)
+        make_jira_user("acc-g", "홍길동")
+        make_jira_user("acc-f", "김철수")
+        moment = datetime(2026, 12, 17, 1, 0, tzinfo=timezone.utc)
+        AccountEvent.objects.create(
+            day=date(2026, 12, 17), tool="jira", user_key="acc-f", kind="changed", prev_day=date(2026, 12, 17),
+            reason="permission", source="audit", actor_key="acc-g", changed_at=moment,
+            detail="User added to group jira-admins",
+        )
+        line = self.tv_results()["events"]["recent"][0]
+        self.assertEqual(
+            (line["name"], line["actor"], line["source"], line["changed_at"]),
+            ("김○수", "홍○동", "audit", "2026-12-17T01:00:00Z"),
+        )
+        self.assertNotIn("acc-g", json.dumps(line))
+
+    def test_seats_bought_from_latest_metric_day(self):
+        succeed(JIRA)
+        make_jira_table()
+        MetricDay.objects.create(day=date(2026, 12, 16), tool="jira", name="seats_bought", value=280)
+        MetricDay.objects.create(day=date(2026, 12, 17), tool="jira", name="seats_bought", value=300)
+        MetricDay.objects.create(day=date(2026, 12, 17), tool="jira", name="seats_remaining", value=40)
+        seats = self.tv_results()["seats"]["jira"]
+        self.assertEqual((seats["bought"], seats["remaining"]), (300, 40))
 
     def test_board_criterion_counts_are_one_one_one(self):
         succeed(SMARTSHEET)
@@ -280,7 +328,9 @@ class TvMoneyTest(TvCase):
         make_jira_table(first_run_day=date(2026, 10, 1), list_from=date(2026, 11, 1))
         results = self.tv_results()
         seats = results["seats"]["jira"]
-        self.assertEqual(seats, {"seats": 3, "unused": 1, "freed": 1, "reused": 1, "freed_total": 1})
+        self.assertEqual(seats, {
+            "seats": 3, "unused": 1, "freed": 1, "reused": 1, "freed_total": 1, "bought": None, "remaining": None,
+        })
         money = results["money"]
         self.assertEqual(money["seat_cost"], 45000)
         self.assertEqual(money["leaking"], 15000)

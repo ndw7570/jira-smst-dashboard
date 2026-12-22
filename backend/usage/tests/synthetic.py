@@ -247,18 +247,23 @@ def account_events(synthetic: Synthetic) -> None:
         lists = {offset: {m.key for m in members if m.listed(offset)} for offset in offsets}
         removed_all = set().union(*(lists[a] - lists[b] for a, b in zip(offsets, offsets[1:])))
         reasons = accounts.removed_reasons(tool, removed_all) if removed_all else {}
+        seen: set[str] = set(lists[offsets[0]]) if offsets else set()
         for previous, current in zip(offsets, offsets[1:]):
             day, prev_day = synthetic.day(current), synthetic.day(previous)
             for key in sorted(lists[previous] - lists[current]):
                 reason, changed_at = reasons[key]
-                events.append(AccountEvent(day=day, tool=tool, user_key=key, kind="removed", prev_day=prev_day,
+                kind = "removed" if reason == "deleted" else "changed"
+                events.append(AccountEvent(day=day, tool=tool, user_key=key, kind=kind, prev_day=prev_day,
                                            reason=reason, changed_at=changed_at))
             for key in sorted(lists[current] - lists[previous]):
-                events.append(AccountEvent(day=day, tool=tool, user_key=key, kind="added", prev_day=prev_day))
+                back = key in seen
+                events.append(AccountEvent(day=day, tool=tool, user_key=key, kind="changed" if back else "added",
+                                           prev_day=prev_day, reason="reactivated" if back else None))
+            seen |= lists[current]
             if tool == "smartsheet" and current in SS_CHANGED_OFFSETS:
                 key = sorted(lists[previous] & lists[current])[SS_CHANGED_OFFSETS.index(current)]
                 events.append(AccountEvent(day=day, tool=tool, user_key=key, kind="changed", prev_day=prev_day,
-                                           changed_at=kst(day, 2)))
+                                           reason="seat_changed", changed_at=kst(day, 2)))
     AccountEvent.objects.bulk_create(events)
 
 

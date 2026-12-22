@@ -6,7 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.db.models import Min
 
-from usage.models import AccountDay, AccountEvent, Activity
+from usage.models import AccountDay, AccountEvent, Activity, MetricDay
 from usage.services import accounts, reclaim, summary
 from usage.services.api_time import kst_day
 from usage.services.period import Period
@@ -19,6 +19,7 @@ LIST_SIZE = 5
 PERSON_ROWS = 7
 REVIEW_AFTER = 90
 KINDS = ("added", "changed", "removed")
+CHANGE_REASONS = ("inactive", "reactivated", "unassigned", "declined", "seat_changed", "permission", "other")
 TOOLS = ("jira", "smartsheet")
 STATE_FIELDS = ("at", "error", "stale")
 RECLAIM_FIELDS = ("target", "reclaimed", "new", "remaining", "note")
@@ -136,10 +137,8 @@ def month_series(tool: str, today: date) -> dict:
             )
             seats.append({"month": month, "value": len(keys)})
             unused.append({"month": month, "value": len(keys - active)})
-        removed = AccountEvent.objects.filter(
-            tool=tool, kind=AccountEvent.Kind.REMOVED, day__gte=first, day__lte=end,
-        ).count()
-        reclaimed.append({"month": month, "value": removed})
+        left = reclaim.leaving(AccountEvent.objects.filter(tool=tool, day__gte=first, day__lte=end)).count()
+        reclaimed.append({"month": month, "value": left})
     return {"seat_months": seats, "unused_months": unused, "reclaimed_months": reclaimed}
 
 
@@ -162,22 +161,43 @@ def tool_view(tool: str, result: dict, prev: dict, p: Period) -> dict:
 
 
 def event_counts(events: list[tuple]) -> dict:
-    counts = Counter(kind for _, _, kind in events)
+    counts = Counter(row[2] for row in events)
     return {kind: counts.get(kind, 0) for kind in KINDS}
+
+
+def reason_counts(events: list[tuple]) -> dict:
+    counts = Counter(row[3] or "other" for row in events if row[2] == "changed")
+    return {reason: counts.get(reason, 0) for reason in CHANGE_REASONS}
+
+
+def recent_line(event: AccountEvent, names: dict, actors: dict) -> dict:
+    return {
+        "day": event.day.isoformat(),
+        "prev_day": event.prev_day.isoformat(),
+        "tool": event.tool,
+        "kind": event.kind,
+        "name": mask(names[event.tool].get(event.user_key, (event.user_key, ""))[0]),
+        "reason": event.reason,
+        "detail": event.detail,
+        "source": event.source,
+        "changed_at": reclaim.iso_utc(event.changed_at),
+        "actor": mask(actors.get(event.actor_key, event.actor_key)) if event.actor_key else None,
+    }
 
 
 def events_view(p: Period) -> dict:
     rows = list(
-        AccountEvent.objects.filter(day__gte=p.start, day__lte=p.end).values_list("day", "tool", "kind")
+        AccountEvent.objects.filter(day__gte=p.start, day__lte=p.end).values_list("day", "tool", "kind", "reason")
     )
     prev_rows = list(
-        AccountEvent.objects.filter(day__gte=p.prev_start, day__lte=p.prev_end).values_list("day", "tool", "kind")
+        AccountEvent.objects.filter(day__gte=p.prev_start, day__lte=p.prev_end)
+        .values_list("day", "tool", "kind", "reason")
     )
     by_day = {
         p.start + timedelta(days=n): {"day": (p.start + timedelta(days=n)).isoformat(), **dict.fromkeys(KINDS, 0)}
         for n in range(p.days)
     }
-    for day, _, kind in rows:
+    for day, _, kind, _ in rows:
         by_day[day][kind] += 1
     recent = list(
         AccountEvent.objects.filter(day__gte=p.start, day__lte=p.end).order_by("-day", "-id")[:LIST_SIZE]
@@ -187,27 +207,23 @@ def events_view(p: Period) -> dict:
         keys = {event.user_key for event in recent if event.tool == tool}
         if keys:
             names[tool] = reclaim.people(tool, keys)
+    actors = reclaim.actor_names(recent)
     return {
         "totals": event_counts(rows),
+        "changed_by_reason": reason_counts(rows),
         "by_tool": {tool: event_counts([r for r in rows if r[1] == tool]) for tool in TOOLS},
-        "prev": event_counts(prev_rows),
+        "prev": {**event_counts(prev_rows), "changed_by_reason": reason_counts(prev_rows)},
         "daily": list(by_day.values()),
-        "recent": [
-            {
-                "day": event.day.isoformat(),
-                "tool": event.tool,
-                "kind": event.kind,
-                "name": mask(names[event.tool].get(event.user_key, (event.user_key, ""))[0]),
-                "reason": event.reason,
-            }
-            for event in recent
-        ],
+        "recent": [recent_line(event, names, actors) for event in recent],
     }
 
 
 def reclaimed_list_view(tools: dict) -> list[dict]:
     entries = [
-        {"day": entry["day"], "tool": tool, "name": mask(entry["name"]), "reason": entry["reason"]}
+        {
+            "day": entry["day"], "tool": tool, "name": mask(entry["name"]),
+            "kind": entry["kind"], "reason": entry["reason"],
+        }
         for tool in TOOLS
         if tools[tool] is not None
         for entry in tools[tool]["reclaim"]["reclaimed_list"]
@@ -263,8 +279,24 @@ def tool_seats(tool: str, result: dict) -> dict:
         "unused": result["unused"],
         "freed": freed,
         "reused": None if freed is None or new is None else min(freed, new),
-        "freed_total": AccountEvent.objects.filter(tool=tool, kind=AccountEvent.Kind.REMOVED).count(),
+        "freed_total": reclaim.leaving(AccountEvent.objects.filter(tool=tool)).count(),
+        **bought_seats(tool),
     }
+
+
+def bought_seats(tool: str) -> dict:
+    if tool != "jira":
+        return {"bought": None, "remaining": None}
+    day = (
+        MetricDay.objects.filter(tool=tool, name="seats_bought").order_by("-day").values_list("day", flat=True).first()
+    )
+    if day is None:
+        return {"bought": None, "remaining": None}
+    found = dict(
+        MetricDay.objects.filter(tool=tool, day=day, name__in=["seats_bought", "seats_remaining"])
+        .values_list("name", "value")
+    )
+    return {"bought": found.get("seats_bought"), "remaining": found.get("seats_remaining")}
 
 
 def sum_or_none(values: list[int | None]) -> int | None:

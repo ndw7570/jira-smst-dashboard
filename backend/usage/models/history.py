@@ -57,11 +57,17 @@ class AccountEvent(models.Model):
 
     class Reason(models.TextChoices):
         DELETED = "deleted", "삭제"
-        INACTIVE = "inactive", "비활성"
+        INACTIVE = "inactive", "비활성화"
+        REACTIVATED = "reactivated", "다시 활성"
         UNASSIGNED = "unassigned", "배정 해제"
         DECLINED = "declined", "초대 거절"
-        SEAT_CHANGED = "seat_changed", "좌석 변경"
+        SEAT_CHANGED = "seat_changed", "계정 종류 변경"
+        PERMISSION = "permission", "권한 변경"
         OTHER = "other", "기타"
+
+    class Source(models.TextChoices):
+        SNAPSHOT = "snapshot", "날마다 비교"
+        AUDIT = "audit", "감사 로그"
 
     day = models.DateField()
     tool = models.CharField(max_length=10, choices=Tool.choices)
@@ -70,6 +76,9 @@ class AccountEvent(models.Model):
     prev_day = models.DateField()
     reason = models.CharField(max_length=20, choices=Reason.choices, null=True, blank=True)
     changed_at = models.DateTimeField(null=True, blank=True)
+    detail = models.CharField(max_length=200, null=True, blank=True)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.SNAPSHOT)
+    actor_key = models.CharField(max_length=254, null=True, blank=True)
 
     class Meta:
         db_table = "account_event"
@@ -82,10 +91,51 @@ class AccountEvent(models.Model):
             ),
             models.CheckConstraint(
                 condition=models.Q(reason__isnull=True)
-                | models.Q(reason__in=["deleted", "inactive", "unassigned", "declined", "seat_changed", "other"]),
+                | models.Q(reason__in=[
+                    "deleted", "inactive", "reactivated", "unassigned", "declined", "seat_changed", "permission",
+                    "other",
+                ]),
                 name="ck_account_event_reason",
             ),
+            models.CheckConstraint(
+                condition=models.Q(source__in=["snapshot", "audit"]), name="ck_account_event_source",
+            ),
         ]
+
+
+class AccountState(models.Model):
+    Tool = Tool
+
+    day = models.DateField()
+    tool = models.CharField(max_length=10, choices=Tool.choices)
+    user_key = models.CharField(max_length=254)
+    state = models.JSONField()
+
+    class Meta:
+        db_table = "account_state"
+        indexes = [models.Index(fields=["tool", "day"], name="ix_account_state_tool_day")]
+        constraints = [
+            models.UniqueConstraint(fields=["day", "tool", "user_key"], name="uq_account_state_day_tool_user"),
+            models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_account_state_tool"),
+        ]
+
+
+class JiraAudit(models.Model):
+    id = models.BigIntegerField(primary_key=True)
+    created = models.DateTimeField()
+    category = models.CharField(max_length=60)
+    summary = models.CharField(max_length=200)
+    author_key = models.CharField(max_length=254, null=True, blank=True)
+    remote_address = models.CharField(max_length=45, null=True, blank=True)
+    object_type = models.CharField(max_length=40, null=True, blank=True)
+    object_name = models.CharField(max_length=255, null=True, blank=True)
+    object_id = models.CharField(max_length=100, null=True, blank=True)
+    items = models.JSONField(null=True, blank=True)
+    changed = models.JSONField(null=True, blank=True)
+
+    class Meta:
+        db_table = "jira_audit"
+        indexes = [models.Index(fields=["created"], name="ix_jira_audit_created")]
 
 
 class MetricDay(models.Model):

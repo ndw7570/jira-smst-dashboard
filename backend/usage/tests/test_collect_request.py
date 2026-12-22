@@ -163,7 +163,7 @@ class RequestWaitTests(RequestApiCase):
 @without_fill
 class RunnerRequestTests(PostgresTestCase):
     def cycle(self, now):
-        with FakeRemote(), mock.patch.object(runner.full_jira, "run"):
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run", return_value=None):
             return {run.tool: run for run in runner.run_once(now)}
 
     def test_request_after_failed_full_runs_full_next_cycle(self):
@@ -292,7 +292,7 @@ class RequestCleanupTests(PostgresTestCase):
 @without_fill
 class InterruptedRunTests(PostgresTestCase):
     def cycle(self, now):
-        with FakeRemote(), mock.patch.object(runner.full_jira, "run"),                 mock.patch.object(runner.full_smartsheet, "run", return_value=None):
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run", return_value=None),                 mock.patch.object(runner.full_smartsheet, "run", return_value=None):
             return runner.run_once(now)
 
     def test_running_full_is_closed_then_admin_request_is_accepted(self):

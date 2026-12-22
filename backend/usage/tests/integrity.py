@@ -9,7 +9,7 @@ from django.conf import settings
 from django.db.models import Count, Min
 
 from usage.models import AccountDay, AccountEvent, Activity, CollectRun, JiraIssue, JiraProject, SsRow, SsSheet
-from usage.services import accounts, summary, tv
+from usage.services import accounts, reclaim, summary, tv
 from usage.services.api_time import kst_day
 from usage.services.day import day_detail
 from usage.services.judge import person_key
@@ -396,15 +396,15 @@ def check_months(report: Report, where: str, tool: str, mine: dict, theirs: dict
         report.expect("I15", last == today_rows, where, f"{tool} seat_months 끝={last} 오늘 account_day={today_rows}")
     for point in mine["reclaimed_months"]:
         first, end = month_bounds(point["month"], p.today)
-        removed = AccountEvent.objects.filter(tool=tool, kind="removed", day__gte=first, day__lte=end).count()
+        removed = reclaim.leaving(AccountEvent.objects.filter(tool=tool, day__gte=first, day__lte=end)).count()
         report.expect("I15", point["value"] == removed, where,
-                      f"{tool} reclaimed_months {point['month']}={point['value']} removed 줄={removed}")
+                      f"{tool} reclaimed_months {point['month']}={point['value']} 빠진 줄={removed}")
     reclaimed = theirs["reclaim"]["reclaimed"]
     start = compare_day(tool, p)
     if reclaimed is not None and start is not None:
-        removed = AccountEvent.objects.filter(tool=tool, kind="removed", day__gt=start, day__lte=p.end).count()
+        removed = reclaim.leaving(AccountEvent.objects.filter(tool=tool, day__gt=start, day__lte=p.end)).count()
         report.expect("I15", reclaimed <= removed, where,
-                      f"{tool} reclaim.reclaimed={reclaimed} > 비교일 뒤 removed 줄={removed}")
+                      f"{tool} reclaim.reclaimed={reclaimed} > 비교일 뒤 빠진 줄={removed}")
 
 
 def check_account_days(report: Report, label: str, today: date) -> dict[str, dict[date, set[str]]]:
@@ -430,27 +430,37 @@ def check_account_days(report: Report, label: str, today: date) -> dict[str, dic
     return lists
 
 
+def flow(kind: str, reason: str | None) -> str:
+    if kind == "removed" or (kind == "changed" and reason in reclaim.LEAVE_REASONS):
+        return "left"
+    if kind == "added" or reason == "reactivated":
+        return "entered"
+    return "seat" if reason == "seat_changed" else "kept"
+
+
 def check_events(report: Report, label: str, lists: dict[str, dict[date, set[str]]]) -> None:
     where = f"[{label} DB]"
     events: dict[tuple[str, date, str], set[str]] = defaultdict(set)
     prev_days: dict[tuple[str, date], set[date]] = defaultdict(set)
-    for tool, day, key, kind, prev_day in AccountEvent.objects.values_list(
-        "tool", "day", "user_key", "kind", "prev_day",
+    for tool, day, key, kind, reason, prev_day in AccountEvent.objects.filter(source="snapshot").values_list(
+        "tool", "day", "user_key", "kind", "reason", "prev_day",
     ).iterator(chunk_size=20000):
-        events[(tool, day, kind)].add(key)
+        events[(tool, day, flow(kind, reason))].add(key)
         prev_days[(tool, day)].add(prev_day)
     dupes = AccountEvent.objects.values("day", "user_key", "kind").annotate(n=Count("id")).filter(n__gt=1).count()
     report.expect("I17", dupes == 0, where, f"(day, user_key, kind) 중복 {dupes}건")
-    jira_changed = AccountEvent.objects.filter(tool="jira", kind="changed").count()
-    report.expect("I17", jira_changed == 0, where, f"Jira changed {jira_changed}건")
+    unnamed = AccountEvent.objects.filter(kind="changed", reason__isnull=True).count()
+    report.expect("I17", unnamed == 0, where, f"사유 없는 changed {unnamed}건")
     for tool in TOOLS:
         days = sorted(lists[tool])
         for previous, current in zip(days, days[1:]):
             spot = f"{where} {tool} {current}"
             removed = lists[tool][previous] - lists[tool][current]
             added = lists[tool][current] - lists[tool][previous]
-            got_removed = events.get((tool, current, "removed"), set())
-            got_added = events.get((tool, current, "added"), set())
+            got_removed = events.get((tool, current, "left"), set()) | (
+                events.get((tool, current, "seat"), set()) - lists[tool][current]
+            )
+            got_added = events.get((tool, current, "entered"), set())
             report.expect("I17", got_removed == removed, spot,
                           f"removed 기록={len(got_removed)} 목록 차={len(removed)} 어긋남={len(got_removed ^ removed)}")
             report.expect("I17", got_added == added, spot,

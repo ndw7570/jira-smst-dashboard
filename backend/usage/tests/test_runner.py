@@ -167,7 +167,7 @@ class FullBackoffTests(PostgresTestCase):
         return sorted((run.tool, run.kind, run.status) for run in runs)
 
     def fail_smartsheet_full(self, now):
-        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run"):
+        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run", return_value=None):
             remote.queue("/2.0/users", reply(500))
             return runner.run_once(now)
 
@@ -195,7 +195,7 @@ class FullBackoffTests(PostgresTestCase):
         self.assertEqual(runner.FULL_RETRY_AFTER, timedelta(minutes=30))
 
     def test_config_failure_does_not_start_backoff(self):
-        with override_settings(SMARTSHEET_TOKEN=""), FakeRemote(), mock.patch.object(runner.full_jira, "run"):
+        with override_settings(SMARTSHEET_TOKEN=""), FakeRemote(), mock.patch.object(runner.full_jira, "run", return_value=None):
             runner.run_once(NOW)
         with FakeRemote(), mock.patch.object(runner.full_smartsheet, "run", return_value=None):
             runs = runner.run_once(NOW + timedelta(seconds=20))
@@ -206,7 +206,7 @@ class FullBackoffTests(PostgresTestCase):
 @without_fill
 class FullRunTests(PostgresTestCase):
     def test_first_run_does_full_for_both_tools(self):
-        with FakeRemote(), mock.patch.object(runner.full_jira, "run"):
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run", return_value=None):
             runs = runner.run_once(NOW)
         self.assertEqual(
             sorted((run.tool, run.kind, run.status, run.error) for run in runs),
@@ -218,7 +218,7 @@ class FullRunTests(PostgresTestCase):
         self.assertEqual(CollectRun.objects.filter(status="running").count(), 0)
 
     def test_full_hook_receives_api_and_now(self):
-        with FakeRemote(), mock.patch.object(runner.full_jira, "run") as full_jira_run, \
+        with FakeRemote(), mock.patch.object(runner.full_jira, "run", return_value=None) as full_jira_run, \
                 mock.patch.object(runner.full_smartsheet, "run", return_value=None) as full_smartsheet_run:
             runs = runner.run_once(NOW)
         self.assertEqual(sorted((run.tool, run.kind, run.status) for run in runs),
@@ -229,7 +229,7 @@ class FullRunTests(PostgresTestCase):
         self.assertIsInstance(full_smartsheet_run.call_args.args[0], runner.SmartsheetApi)
 
     def test_cycle_with_ok_full_runs_cleanup(self):
-        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run"), \
+        with FakeRemote() as remote, mock.patch.object(runner.full_jira, "run", return_value=None), \
                 mock.patch.object(runner.cleanup, "cleanup") as cleanup:
             remote.queue("/2.0/users", reply(500))
             runs = runner.run_once(NOW)

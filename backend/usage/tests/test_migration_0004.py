@@ -15,6 +15,12 @@ def migrate_to(target):
     return executor.loader.project_state(target).apps
 
 
+def migrate_to_latest():
+    executor = MigrationExecutor(connection)
+    executor.loader.build_graph()
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 def insert_event(apps, user_key, kind):
     AccountEvent = apps.get_model("usage", "AccountEvent")
     AccountEvent.objects.create(
@@ -24,7 +30,7 @@ def insert_event(apps, user_key, kind):
 
 class Migration0004Tests(TransactionTestCase):
     def tearDown(self):
-        migrate_to(AFTER)
+        migrate_to_latest()
 
     def test_backward_deletes_changed_and_restores_check(self):
         apps = migrate_to(AFTER)

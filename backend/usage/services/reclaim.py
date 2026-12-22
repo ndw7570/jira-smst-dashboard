@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime, timedelta
 
-from django.db.models import Min
+from django.db.models import Exists, Min, OuterRef, Q, QuerySet
 
 from usage.models import AccountDay, AccountEvent, Activity, JiraUser, SsUser
 from usage.services import accounts
@@ -11,6 +11,8 @@ NOTE_BEFORE_SAVED = "계정 목록 저장 전"
 NOTE_NO_HISTORY = "활동 기록 수집 전"
 TOTAL_FIELDS = ("target", "reclaimed", "new", "remaining")
 KIND = AccountEvent.Kind
+REASON = AccountEvent.Reason
+LEAVE_REASONS = (REASON.INACTIVE, REASON.UNASSIGNED, REASON.DECLINED, REASON.OTHER)
 
 
 def blank(remaining: int, note: str) -> dict:
@@ -36,9 +38,26 @@ def people(tool: str, keys: set[str]) -> dict[str, tuple[str, str]]:
     return {key: (name or key, (email or "").lower()) for key, name, email in rows}
 
 
-def latest_events(tool: str, keys: set[str], after: date, end: date) -> dict[tuple[str, str], AccountEvent]:
-    events = AccountEvent.objects.filter(tool=tool, user_key__in=keys, day__gt=after, day__lte=end).order_by("day")
-    return {(event.user_key, event.kind): event for event in events}
+def leaving(events: QuerySet) -> QuerySet:
+    kept = Exists(AccountDay.objects.filter(day=OuterRef("day"), tool=OuterRef("tool"), user_key=OuterRef("user_key")))
+    return events.annotate(kept=kept).filter(
+        Q(kind=KIND.REMOVED)
+        | Q(kind=KIND.CHANGED, reason__in=LEAVE_REASONS)
+        | Q(kind=KIND.CHANGED, reason=REASON.SEAT_CHANGED, kept=False)
+    )
+
+
+def entering(events: QuerySet) -> QuerySet:
+    return events.filter(Q(kind=KIND.ADDED) | Q(kind=KIND.CHANGED, reason=REASON.REACTIVATED))
+
+
+def latest_by_key(events: QuerySet) -> dict[str, AccountEvent]:
+    return {event.user_key: event for event in events.order_by("day", "id")}
+
+
+def actor_names(events: list[AccountEvent]) -> dict[str, str]:
+    keys = {event.actor_key for event in events if event.actor_key and event.tool == "jira"}
+    return {key: name for key, (name, _) in people("jira", keys).items()} if keys else {}
 
 
 def by_day_then_name(entry: dict) -> tuple:
@@ -68,25 +87,34 @@ def tool_reclaim(tool: str, p: Period, facts: ToolFacts) -> dict:
     reclaimed = target - facts.accounts
     new = facts.accounts - compare_keys
     names = people(tool, reclaimed | new)
-    events = latest_events(tool, reclaimed | new, compare_day, p.end)
+    window = AccountEvent.objects.filter(tool=tool, day__gt=compare_day, day__lte=p.end)
+    left = latest_by_key(window.filter(user_key__in=reclaimed).filter(
+        Q(kind=KIND.REMOVED) | Q(kind=KIND.CHANGED, reason__in=(*LEAVE_REASONS, REASON.SEAT_CHANGED))
+    ))
+    entered = latest_by_key(entering(window.filter(user_key__in=new)))
+    actors = actor_names(list(left.values()))
 
     reclaimed_list = []
     for key in reclaimed:
         name, email = names.get(key, (key, ""))
-        event = events.get((key, KIND.REMOVED))
+        event = left.get(key)
         reclaimed_list.append({
             "name": name,
             "email": email,
             "day": iso_day(event.day) if event else None,
             "prev_day": iso_day(event.prev_day) if event else None,
+            "kind": event.kind if event else None,
             "reason": event.reason if event else None,
             "changed_at": iso_utc(event.changed_at) if event else None,
+            "detail": event.detail if event else None,
+            "source": event.source if event else None,
+            "actor": actors.get(event.actor_key, event.actor_key) if event and event.actor_key else None,
             "last": iso_day(facts.last_by_key.get(key)),
         })
     new_list = []
     for key in new:
         name, email = names.get(key, (key, ""))
-        event = events.get((key, KIND.ADDED))
+        event = entered.get(key)
         new_list.append({"name": name, "email": email, "day": iso_day(event.day) if event else None})
 
     return {

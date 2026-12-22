@@ -4,6 +4,7 @@ from rest_framework import serializers
 from usage.serializers.dashboard import TOOL_FIELDS
 
 KINDS = ("added", "changed", "removed")
+CHANGE_REASONS = ("inactive", "reactivated", "unassigned", "declined", "seat_changed", "permission", "other")
 SINCE_SLOTS = {
     "months": "월별 그림: from = 계정 목록 저장 시작일(두 도구 중 늦은 것), since = from 다음 달 1일",
     "events": "변동: from = 계정 목록 저장 시작일, since = from + 1일",
@@ -38,10 +39,15 @@ TvResponse = inline_serializer("UsageTv", {
     "total": serializers.JSONField(allow_null=True),
     "events": inline_serializer("UsageTvEvents", {
         "totals": inline_serializer("UsageTvEventCounts", {kind: serializers.IntegerField() for kind in KINDS}),
+        "changed_by_reason": inline_serializer(
+            "UsageTvChangedByReason", {reason: serializers.IntegerField() for reason in CHANGE_REASONS},
+        ),
         "by_tool": serializers.JSONField(),
-        "prev": serializers.JSONField(),
+        "prev": serializers.JSONField(help_text="직전 기간 added, changed, removed 와 changed_by_reason"),
         "daily": serializers.JSONField(),
-        "recent": serializers.JSONField(),
+        "recent": serializers.JSONField(
+            help_text="day, prev_day, tool, kind, name(가림), reason, detail, source, changed_at, actor(가림)",
+        ),
     }),
     "persons": inline_serializer("UsageTvPersons", {
         "used": serializers.IntegerField(),
@@ -53,7 +59,7 @@ TvResponse = inline_serializer("UsageTv", {
     }),
     "reclaim_total": serializers.JSONField(),
     "reclaimed_list": serializers.JSONField(),
-    "seats": serializers.JSONField(),
+    "seats": serializers.JSONField(help_text="도구별 계정 숫자, Jira 는 bought, remaining(가장 최근 metric_day, 없으면 null)"),
     "money": serializers.JSONField(allow_null=True),
     "login": inline_serializer("UsageTvLogin", {
         "last": inline_serializer("UsageTvLoginLast", {

@@ -233,3 +233,32 @@ v0.0.5.2(`users` 0002 `login_event`), v0.0.5.3(`usage` 0005) 처럼 마이그레
 4. **설정.** `LOGIN_LOG_KEEP_DAYS` 는 CPIO 가 보관 일수를 정하기 전에는 `0`(기록 안 함). 정해지면 그 수를 넣고 `docker compose up -d web collector`.
 
 되돌릴 때는 `docker compose down -v` 를 쓰지 않는다. 1 의 백업을 `pg_restore` 로 되살리고 앞 zip 으로 바꾼다.
+
+### v0.0.5.4 이관 확인
+
+v0.0.5.4 는 `usage` 0006(새 표 `account_state`, `jira_audit`, `account_event` 칸 `detail`, `source`, `actor_key`)과 0007(데이터 이관: `removed` 중 사유가 `deleted` 가 아닌 줄 → `changed`, 사유 없는 `changed` → `seat_changed`)을 돌린다. 마이그레이션은 바꾸기 전 줄 수를 경고로 찍는다(`docker compose logs web`).
+
+SQL 은 `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "<SQL>"'` 로 친다.
+
+1. **올리기 전(1 의 백업 뒤) 숫자 적어 두기.**
+   ```sql
+   SELECT kind, reason, count(*) FROM account_event GROUP BY 1, 2 ORDER BY 1, 2;
+   ```
+2. **올린 뒤 이관 확인.** 둘 다 `0` 이어야 하고, 전체 줄 수는 1 과 같아야 한다(이관은 줄을 지우지 않는다).
+   ```sql
+   SELECT count(*) FROM account_event WHERE kind = 'removed' AND reason <> 'deleted';
+   SELECT count(*) FROM account_event WHERE kind = 'changed' AND reason IS NULL;
+   SELECT kind, reason, source, count(*) FROM account_event GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
+   ```
+3. **다음 전체 수집 뒤.** 오늘 날짜 상태 줄이 도구마다 있고, 감사 로그가 쌓였는지 본다. 감사 로그를 못 받으면 수집은 성공으로 끝나고 Jira 회차 `error` 에 「감사 로그 받기 실패」 가 남는다(Smartsheet 그룹을 못 받으면 「그룹 구성원 받기 실패」).
+   ```sql
+   SELECT tool, day, count(*) FROM account_state GROUP BY 1, 2 ORDER BY 2 DESC LIMIT 4;
+   SELECT count(*), min(created), max(created) FROM jira_audit;
+   SELECT tool, started_at, status, error FROM collect_run WHERE kind = 'full' ORDER BY started_at DESC LIMIT 4;
+   ```
+4. **되돌리기.** v0.0.5.4 코드가 떠 있는 동안 수집기를 멈추고 0005 로 거꾸로 돌린 뒤 v0.0.5.3 zip 으로 바꾼다. 0007 역방향은 `permission` 줄(날마다 비교와 감사 로그 모두)을 지우고, `reactivated` 를 `added` 로, 목록에서 빠진 `changed` 를 `removed` 로, 목록에 남은 `seat_changed` 를 사유 없는 `changed` 로 돌린다. 0006 역방향은 `account_state`, `jira_audit` 표와 세 칸을 지운다. 지우는 줄 수는 이 명령을 친 터미널에 경고로 찍힌다.
+   ```sh
+   docker compose stop collector
+   docker compose exec web python manage.py migrate usage 0005
+   ```
+   감사 로그 원본(`jira_audit`)은 Jira 쪽에 약 90일만 남으므로, 지우기 전에 1 의 백업이 있는지 먼저 본다.

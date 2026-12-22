@@ -1,6 +1,7 @@
 import time
 from datetime import date, timedelta
 
+from django.db.models import Exists, OuterRef
 from django.test import override_settings
 
 from usage.models import AccountDay, AccountEvent, Activity, JiraIssue, JiraProject, JiraUser, SsRow, SsSheet
@@ -74,9 +75,12 @@ class BigSetIntegrityTest(ApiCase):
             saved = set(AccountDay.objects.filter(tool=tool).values_list("day", flat=True).distinct())
             self.assertEqual(len(year - saved), 7, tool)
             self.assertEqual(saved - year, set(), tool)
-        change_days = set(AccountEvent.objects.exclude(kind="changed").values_list("day", flat=True).distinct())
+        kept = Exists(AccountDay.objects.filter(day=OuterRef("day"), tool=OuterRef("tool"), user_key=OuterRef("user_key")))
+        events = AccountEvent.objects.annotate(kept=kept)
+        kept_seat = events.filter(kind="changed", reason="seat_changed", kept=True)
+        change_days = set(events.exclude(id__in=kept_seat.values("id")).values_list("day", flat=True).distinct())
         self.assertEqual(len(change_days), 20)
-        self.assertEqual(AccountEvent.objects.filter(kind="changed", tool="smartsheet").count(), 5)
+        self.assertEqual(kept_seat.filter(tool="smartsheet").count(), 5)
         jira_emails = set(JiraUser.objects.filter(email__isnull=False).values_list("email", flat=True))
         pairs = {key.lower() for key in accounts.account_list("smartsheet")} & jira_emails
         self.assertEqual(len(pairs), 30)

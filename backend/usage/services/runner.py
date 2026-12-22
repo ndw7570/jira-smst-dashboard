@@ -100,9 +100,8 @@ def collect(tool, kind, http, config, now):
     if tool == CollectRun.Tool.JIRA:
         api = JiraApi(http)
         if kind == CollectRun.Kind.FULL:
-            full_jira.run(api, now)
-        else:
-            incremental.run_jira(api, base_time(tool), now)
+            return full_jira.run(api, now)
+        incremental.run_jira(api, base_time(tool), now)
         return None
     api = SmartsheetApi(http)
     if kind == CollectRun.Kind.FULL:

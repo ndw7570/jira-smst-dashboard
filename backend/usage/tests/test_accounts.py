@@ -115,7 +115,7 @@ class WriteDayTests(TestCase):
         self.assertEqual(keys("jira", TODAY), {"A", "C", "D"})
         events = {(e.user_key, e.kind, e.reason, e.prev_day, e.day) for e in AccountEvent.objects.all()}
         self.assertEqual(events, {
-            ("B", "removed", "inactive", YESTERDAY, TODAY),
+            ("B", "changed", "inactive", YESTERDAY, TODAY),
             ("D", "added", None, YESTERDAY, TODAY),
         })
         accounts.write_day("jira", NOW)
@@ -150,7 +150,9 @@ class WriteDayTests(TestCase):
         make_account_days("smartsheet", [YESTERDAY], ["a@x.test", "g@x.test"])
         accounts.write_day("smartsheet", NOW)
         event = AccountEvent.objects.get()
-        self.assertEqual((event.user_key, event.reason, event.changed_at), ("g@x.test", "seat_changed", changed))
+        self.assertEqual(
+            (event.user_key, event.kind, event.reason, event.changed_at), ("g@x.test", "changed", "seat_changed", changed),
+        )
 
     def test_write_day_query_count_independent_of_people(self):
         def count(size):
@@ -209,7 +211,7 @@ class ChangedKindTests(TestCase):
         event = AccountEvent.objects.get()
         self.assertEqual(
             (event.user_key, event.kind, event.reason, event.prev_day, event.changed_at),
-            ("a@x.test", "changed", None, YESTERDAY, changed),
+            ("a@x.test", "changed", "seat_changed", YESTERDAY, changed),
         )
 
     def test_smartsheet_seat_changed_on_or_before_prev_day_is_not_changed(self):
@@ -241,14 +243,15 @@ class ChangedKindTests(TestCase):
         make_account_days("smartsheet", [YESTERDAY], ["gone@x.test"])
         accounts.write_day("smartsheet", NOW)
         kinds = sorted(AccountEvent.objects.values_list("user_key", "kind"))
-        self.assertEqual(kinds, [("gone@x.test", "removed"), ("new@x.test", "added")])
+        self.assertEqual(kinds, [("gone@x.test", "changed"), ("new@x.test", "added")])
 
     def test_board_criterion_one_of_each_kind(self):
         mark_plan_known()
         changed = datetime(2026, 12, 18, 1, 0, tzinfo=timezone.utc)
         make_ss_user("stay@x.test", "s", seat_type="PROVISIONAL_MEMBER", seat_changed_at=changed)
         make_ss_user("new@x.test", "n")
-        make_ss_user("gone@x.test", "g", status="DEACTIVATED")
+        make_ss_user("gone@x.test", "g")
+        SsUser.objects.filter(email="gone@x.test").update(is_deleted=True)
         make_account_days("smartsheet", [YESTERDAY], ["stay@x.test", "gone@x.test"])
         accounts.write_day("smartsheet", NOW)
         counts = {kind: AccountEvent.objects.filter(kind=kind).count() for kind in ("added", "changed", "removed")}

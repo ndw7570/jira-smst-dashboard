@@ -75,6 +75,7 @@ class FullRemote(FakeRemote):
         self.counts = {}
         self.risk_issues = []
         self.app_roles = [{"key": "jira-software", "numberOfSeats": 10, "remainingSeats": 2}]
+        self.audit = []
 
     def handle(self, method, url, headers=None, params=None, json=None, timeout=None):
         self.requests.append((method, url, copy.deepcopy(params), copy.deepcopy(json)))
@@ -95,6 +96,10 @@ class FullRemote(FakeRemote):
             if project[1] in self.leads:
                 body["lead"] = copy.deepcopy(self.leads[project[1]])
             return reply(200, body)
+        if path == "/rest/api/3/auditing/record":
+            start = params["offset"]
+            page = self.audit[start:start + params["limit"]]
+            return reply(200, {"offset": start, "limit": params["limit"], "total": len(self.audit), "records": copy.deepcopy(page)})
         if path == "/rest/api/3/applicationrole":
             return reply(200, copy.deepcopy(self.app_roles))
         if path == "/rest/api/3/search/jql":

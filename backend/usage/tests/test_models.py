@@ -98,7 +98,7 @@ class ConstraintTests(PostgresTestCase):
         self.assertEqual(set(AccountEvent.Kind.values), {"removed", "added", "changed"})
         self.assertEqual(
             set(AccountEvent.Reason.values),
-            {"deleted", "inactive", "unassigned", "declined", "seat_changed", "other"},
+            {"deleted", "inactive", "reactivated", "unassigned", "declined", "seat_changed", "permission", "other"},
         )
 
     def test_sheet_workspace_set_null(self):

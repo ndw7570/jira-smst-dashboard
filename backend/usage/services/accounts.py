@@ -4,7 +4,8 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Min
 
-from usage.models import AccountDay, AccountEvent, CollectRun, JiraUser, SsUser
+from usage.models import AccountDay, AccountEvent, CollectRun, JiraAudit, JiraUser, SsUser
+from usage.services import account_state
 from usage.services.api_time import KST, kst_day
 
 USERS_FALLBACK = "users 권한 없음, 대체 사용"
@@ -12,6 +13,8 @@ SS_SEATS = ("MEMBER", "PROVISIONAL_MEMBER")
 SS_STATUSES = ("ACTIVE", "PENDING")
 REASON = AccountEvent.Reason
 KIND = AccountEvent.Kind
+SOURCE = AccountEvent.Source
+USER_CREATED = "User created"
 
 
 def check_tool(tool: str) -> None:
@@ -120,42 +123,96 @@ def changed_keys(tool: str, kept: set[str], previous_day: date, now: datetime) -
     return {key: moment for key, moment in rows if since < moment <= now}
 
 
-def write_day(tool: str, now: datetime, ss_plan_known: bool | None = None) -> None:
+def ever_listed(tool: str, keys: set[str], before: date) -> set[str]:
+    if not keys:
+        return set()
+    return set(
+        AccountDay.objects.filter(tool=tool, day__lt=before, user_key__in=keys).values_list("user_key", flat=True)
+    )
+
+
+def created_times(tool: str, keys: set[str]) -> dict[str, datetime]:
+    if tool != "jira" or not keys:
+        return {}
+    rows = (
+        JiraAudit.objects.filter(summary=USER_CREATED, object_id__in=keys)
+        .order_by("created").values_list("object_id", "created")
+    )
+    found = {}
+    for key, created in rows:
+        found.setdefault(key, created)
+    return found
+
+
+def lifecycle_events(
+    tool: str, today: date, previous_day: date, previous: set[str], current: set[str], now: datetime,
+) -> list[AccountEvent]:
+    def event(key, kind, reason=None, changed_at=None):
+        return AccountEvent(
+            day=today, tool=tool, user_key=key, kind=kind, prev_day=previous_day, reason=reason, changed_at=changed_at,
+        )
+
+    entered = current - previous
+    seen_before = ever_listed(tool, entered, today)
+    created = created_times(tool, entered - seen_before)
+    events = [
+        event(key, KIND.CHANGED, REASON.REACTIVATED)
+        if key in seen_before
+        else event(key, KIND.ADDED, None, created.get(key))
+        for key in sorted(entered)
+    ]
+    left = previous - current
+    reasons = removed_reasons(tool, left) if left else {}
+    for key in sorted(left):
+        reason, changed_at = reasons[key]
+        events.append(event(key, KIND.REMOVED if reason == REASON.DELETED else KIND.CHANGED, reason, changed_at))
+    seat = changed_keys(tool, current & previous, previous_day, now)
+    events += [event(key, KIND.CHANGED, REASON.SEAT_CHANGED, seat[key]) for key in sorted(seat)]
+    return events
+
+
+def permission_events(
+    tool: str, today: date, previous_day: date, states: dict[str, dict] | None, taken: set[str],
+    group_names: dict[int, str],
+) -> list[AccountEvent]:
+    if states is None:
+        return []
+    changes = account_state.permission_changes(tool, account_state.previous_states(tool, today), states, group_names)
+    audited = set(
+        AccountEvent.objects.filter(tool=tool, day=today, source=SOURCE.AUDIT).values_list("user_key", flat=True)
+    )
+    return [
+        AccountEvent(
+            day=today, tool=tool, user_key=key, kind=KIND.CHANGED, prev_day=previous_day,
+            reason=REASON.PERMISSION, detail=detail,
+        )
+        for key, detail in changes.items()
+        if key not in taken and key not in audited
+    ]
+
+
+def write_day(
+    tool: str, now: datetime, ss_plan_known: bool | None = None, states: dict[str, dict] | None = None,
+    group_names: dict[int, str] | None = None,
+) -> None:
     check_tool(tool)
     today = kst_day(now)
     current = account_list(tool, ss_plan_known)
+    if states is None and tool == "jira":
+        states = account_state.jira_states()
     with transaction.atomic():
         AccountDay.objects.filter(tool=tool, day=today).delete()
-        AccountEvent.objects.filter(tool=tool, day=today).delete()
+        AccountEvent.objects.filter(tool=tool, day=today, source=SOURCE.SNAPSHOT).delete()
         previous_day = (
             AccountDay.objects.filter(tool=tool, day__lt=today).order_by("-day").values_list("day", flat=True).first()
         )
-        previous = (
-            set(AccountDay.objects.filter(tool=tool, day=previous_day).values_list("user_key", flat=True))
-            if previous_day is not None
-            else None
-        )
         AccountDay.objects.bulk_create([AccountDay(day=today, tool=tool, user_key=key) for key in sorted(current)])
-        if previous is None:
-            return
-        removed = previous - current
-        reasons = removed_reasons(tool, removed) if removed else {}
-        events = [
-            AccountEvent(
-                day=today, tool=tool, user_key=key, kind=KIND.REMOVED, prev_day=previous_day,
-                reason=reasons[key][0], changed_at=reasons[key][1],
-            )
-            for key in sorted(removed)
-        ]
-        events += [
-            AccountEvent(day=today, tool=tool, user_key=key, kind=KIND.ADDED, prev_day=previous_day)
-            for key in sorted(current - previous)
-        ]
-        changed = changed_keys(tool, current & previous, previous_day, now)
-        events += [
-            AccountEvent(
-                day=today, tool=tool, user_key=key, kind=KIND.CHANGED, prev_day=previous_day, changed_at=changed[key],
-            )
-            for key in sorted(changed)
-        ]
-        AccountEvent.objects.bulk_create(events)
+        if previous_day is not None:
+            previous = set(AccountDay.objects.filter(tool=tool, day=previous_day).values_list("user_key", flat=True))
+            events = lifecycle_events(tool, today, previous_day, previous, current, now)
+            taken = {event.user_key for event in events}
+            AccountEvent.objects.filter(tool=tool, day=today, source=SOURCE.AUDIT, user_key__in=taken).delete()
+            events += permission_events(tool, today, previous_day, states, taken, group_names or {})
+            AccountEvent.objects.bulk_create(events)
+        if states is not None:
+            account_state.save_states(tool, today, states)

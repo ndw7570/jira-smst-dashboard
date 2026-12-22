@@ -6,6 +6,7 @@ USERS_PAGE_SIZE = 100
 SHARES_PAGE_SIZE = 100
 CHILDREN_PAGE_SIZE = 100
 SHEETS_PAGE_SIZE = 50
+GROUPS_PAGE_SIZE = 100
 
 
 def smartsheet_http(config):
@@ -69,6 +70,20 @@ class SmartsheetApi:
             if page_number >= page["totalPages"]:
                 return
             page_number += 1
+
+    def groups(self):
+        page_number = 1
+        while True:
+            page = self.http.get("/groups", {"page": page_number, "pageSize": GROUPS_PAGE_SIZE})
+            if "totalPages" not in page:
+                raise ApiCallError(None, "GET", "/groups", kind="BAD_RESPONSE")
+            yield from page.get("data", [])
+            if page_number >= page["totalPages"]:
+                return
+            page_number += 1
+
+    def group(self, group_id):
+        return self.http.get(f"/groups/{group_id}", {})
 
     def workspace_shares(self, workspace_id):
         params = {"assetType": "workspace", "assetId": workspace_id, "maxItems": SHARES_PAGE_SIZE}

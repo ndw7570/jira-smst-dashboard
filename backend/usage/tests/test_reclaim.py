@@ -46,7 +46,8 @@ class JiraReclaimTableTests(TestCase):
         self.assertIsNone(result["note"])
         self.assertEqual(result["reclaimed_list"], [{
             "name": "user B", "email": "b@x.test", "day": "2026-12-13", "prev_day": "2026-12-12",
-            "reason": "inactive", "changed_at": None, "last": None,
+            "kind": "changed", "reason": "inactive", "changed_at": None, "detail": None, "source": "snapshot",
+            "actor": None, "last": None,
         }])
         self.assertEqual(result["new_list"], [{"name": "user D", "email": "d@x.test", "day": "2026-12-15"}])
         for entry in result["reclaimed_list"] + result["new_list"]:
@@ -104,6 +105,27 @@ class JiraReclaimTableTests(TestCase):
         self.assertEqual(result["reclaimed_list"][0]["reason"], "inactive")
         self.assertEqual(result["new_list"][0]["day"], "2026-12-15")
 
+    def test_reactivated_counts_as_entering_and_permission_is_not_leaving(self):
+        AccountEvent.objects.filter(user_key="D").delete()
+        AccountEvent.objects.create(
+            day=date(2026, 12, 15), tool="jira", user_key="D", kind="changed", prev_day=date(2026, 12, 14),
+            reason="reactivated",
+        )
+        AccountEvent.objects.create(
+            day=date(2026, 12, 14), tool="jira", user_key="B", kind="changed", prev_day=date(2026, 12, 13),
+            reason="permission", source="audit", actor_key="acc-g",
+        )
+        result = reclaim_of("jira", LAST_7)
+        self.assertEqual(result["new_list"][0]["day"], "2026-12-15")
+        self.assertEqual((result["reclaimed_list"][0]["day"], result["reclaimed_list"][0]["reason"]),
+                         ("2026-12-13", "inactive"))
+
+    def test_actor_is_real_name(self):
+        make_jira_user("acc-g", "홍길동")
+        AccountEvent.objects.filter(user_key="B").update(source="audit", actor_key="acc-g", detail="User updated")
+        entry = reclaim_of("jira", LAST_7)["reclaimed_list"][0]
+        self.assertEqual((entry["actor"], entry["source"], entry["detail"]), ("홍길동", "audit", "User updated"))
+
     def test_event_before_compare_day_is_ignored(self):
         AccountEvent.objects.filter(user_key="B").delete()
         removed("B", date(2026, 12, 10))
@@ -124,16 +146,16 @@ class JiraReclaimTableTests(TestCase):
         self.assertEqual([e["name"] for e in result["reclaimed_list"]], ["user H", "user F", "user G", "user B"])
         self.assertEqual(result["reclaimed_list"][1]["email"], "f@x.test")
         self.assertEqual(result["reclaimed_list"][3], {
-            "name": "user B", "email": "b@x.test", "day": None, "prev_day": None, "reason": None,
-            "changed_at": None, "last": None,
+            "name": "user B", "email": "b@x.test", "day": None, "prev_day": None, "kind": None, "reason": None,
+            "changed_at": None, "detail": None, "source": None, "actor": None, "last": None,
         })
 
     def test_unknown_user_named_by_key(self):
         make_account_days("jira", days_between(date(2026, 12, 1), date(2026, 12, 12)), ["Z"])
         result = reclaim_of("jira", LAST_7)
         self.assertIn({
-            "name": "Z", "email": "", "day": None, "prev_day": None, "reason": None, "changed_at": None,
-            "last": None,
+            "name": "Z", "email": "", "day": None, "prev_day": None, "kind": None, "reason": None,
+            "changed_at": None, "detail": None, "source": None, "actor": None, "last": None,
         }, result["reclaimed_list"])
 
 
@@ -155,7 +177,8 @@ class SmartsheetReclaimTableTests(TestCase):
         self.assertIsNone(result["note"])
         self.assertEqual(result["reclaimed_list"], [{
             "name": "user d", "email": "d@x.test", "day": "2026-12-14", "prev_day": "2026-12-13",
-            "reason": "seat_changed", "changed_at": "2026-12-14T02:30:00Z", "last": "2026-12-03",
+            "kind": "changed", "reason": "seat_changed", "changed_at": "2026-12-14T02:30:00Z", "detail": None,
+            "source": "snapshot", "actor": None, "last": "2026-12-03",
         }])
         self.assertEqual(result["new_list"], [{"name": "user c", "email": "c@x.test", "day": "2026-12-16"}])
 

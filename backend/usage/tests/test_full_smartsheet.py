@@ -3,7 +3,7 @@ from unittest import mock
 
 from django.test import override_settings
 
-from usage.models import AccountDay, AccountEvent, SsRow, SsSheet, SsUser, SsWorkspace
+from usage.models import AccountDay, AccountEvent, AccountState, SsRow, SsSheet, SsUser, SsWorkspace
 from usage.services import full_smartsheet, runner
 from usage.services.http import Http
 from usage.services.smartsheet_api import SmartsheetApi
@@ -20,7 +20,7 @@ def run_full(remote, now=NOW):
 
 
 def run_cycle(remote, now=NOW):
-    with remote, mock.patch.object(runner.full_jira, "run"):
+    with remote, mock.patch.object(runner.full_jira, "run", return_value=None):
         runs = runner.run_once(now)
     return next(run for run in runs if run.tool == "smartsheet")
 
@@ -252,7 +252,7 @@ class AccountDayTests(PostgresTestCase):
         remote.plan_user_pages[0]["data"][0]["seatTypeLastChangedAt"] = "2026-12-10T05:00:00Z"
         run_full(remote)
         event = AccountEvent.objects.get(tool="smartsheet", user_key="hong@example.com")
-        self.assertEqual((event.kind, event.reason), ("removed", "seat_changed"))
+        self.assertEqual((event.kind, event.reason), ("changed", "seat_changed"))
         self.assertEqual(event.changed_at, datetime(2026, 12, 10, 5, 0, tzinfo=timezone.utc))
 
     def test_plan_403_no_account_day(self):
@@ -268,3 +268,53 @@ class AccountDayTests(PostgresTestCase):
         run_full(FakeRemote())
         keys = set(AccountDay.objects.filter(tool="smartsheet", day=NOW.date()).values_list("user_key", flat=True))
         self.assertEqual(keys, {"hong@example.com", "kim@example.com", "lee@example.com"})
+
+
+@collect_settings
+class AccountStateTests(PostgresTestCase):
+    def remote_with_groups(self):
+        remote = FakeRemote()
+        remote.plan_user_pages[0]["data"][0].update({"admin": True, "licensedSheetCreator": True})
+        remote.groups = [
+            {"id": 7, "name": "운영", "members": [{"email": "HONG@example.com"}, {"email": "kim@example.com"}]},
+            {"id": 3, "name": "개발", "members": [{"email": "hong@example.com"}]},
+        ]
+        return remote
+
+    def test_state_saved_with_permission_fields_and_groups(self):
+        self.assertIsNone(run_full(self.remote_with_groups()))
+        saved = dict(AccountState.objects.filter(tool="smartsheet", day=NOW.date()).values_list("user_key", "state"))
+        self.assertEqual(set(saved), {"hong@example.com", "kim@example.com", "lee@example.com"})
+        self.assertEqual(saved["hong@example.com"], {
+            "status": "ACTIVE", "seat_type": "MEMBER", "admin": True, "licensed_sheet_creator": True,
+            "group_admin": False, "resource_viewer": False, "groups": [3, 7],
+        })
+        self.assertEqual(saved["lee@example.com"]["groups"], [])
+
+    def test_group_change_from_yesterday_is_permission_event(self):
+        yesterday = NOW.date() - timedelta(days=1)
+        make_account_days("smartsheet", [yesterday], ["hong@example.com", "kim@example.com", "lee@example.com"])
+        AccountState.objects.create(
+            day=yesterday, tool="smartsheet", user_key="kim@example.com",
+            state={"admin": False, "licensed_sheet_creator": False, "group_admin": False, "resource_viewer": False,
+                   "groups": []},
+        )
+        run_full(self.remote_with_groups())
+        event = AccountEvent.objects.get(tool="smartsheet", user_key="kim@example.com")
+        self.assertEqual((event.kind, event.reason, event.detail), ("changed", "permission", "그룹 추가 운영"))
+
+    def test_groups_failure_keeps_run_and_skips_group_compare(self):
+        remote = FakeRemote()
+        remote.queue("/2.0/groups", reply(403))
+        with self.assertLogs("usage.services.full_smartsheet", level="ERROR"):
+            notice = run_full(remote)
+        self.assertEqual(notice, "그룹 구성원 받기 실패, 그룹 비교 건너뜀")
+        saved = AccountState.objects.get(tool="smartsheet", day=NOW.date(), user_key="hong@example.com").state
+        self.assertNotIn("groups", saved)
+        self.assertEqual(AccountDay.objects.filter(tool="smartsheet", day=NOW.date()).count(), 3)
+
+    def test_plan_403_writes_no_state(self):
+        remote = FakeRemote()
+        remote.queue("/2.0/users", reply(403))
+        run_full(remote)
+        self.assertFalse(AccountState.objects.exists())

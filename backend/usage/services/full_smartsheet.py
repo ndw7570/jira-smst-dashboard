@@ -1,12 +1,17 @@
+import logging
 from datetime import timedelta
 
 from usage.models import SsRow, SsSheet, SsUser, SsWorkspace
-from usage.services import accounts, incremental
+from usage.services import account_state, accounts, incremental
 from usage.services.accounts import USERS_FALLBACK
 from usage.services.api_time import parse_optional_time
 from usage.services.http import ApiCallError
 from usage.services.settings_view import collect_config
 from usage.services.upsert_smartsheet import ensure_ss_user
+
+GROUPS_FAILED = "그룹 구성원 받기 실패, 그룹 비교 건너뜀"
+
+logger = logging.getLogger(__name__)
 
 
 def sync_plan_users(api, plan_id):
@@ -16,7 +21,7 @@ def sync_plan_users(api, plan_id):
         if error.status == 403:
             return None
         raise
-    emails = set()
+    emails = {}
     for raw in listed:
         email = raw["email"].lower()
         SsUser.objects.update_or_create(
@@ -30,9 +35,31 @@ def sync_plan_users(api, plan_id):
                 "is_deleted": False,
             },
         )
-        emails.add(email)
+        emails[email] = raw
     SsUser.objects.exclude(email__in=emails).update(seat_type=None, status=None)
     return emails
+
+
+def read_groups(api):
+    try:
+        names = {int(group["id"]): group.get("name") or str(group["id"]) for group in api.groups()}
+        members = {}
+        for group_id in sorted(names):
+            for member in api.group(group_id).get("members", []):
+                email = (member.get("email") or "").lower()
+                if email:
+                    members.setdefault(email, []).append(group_id)
+    except ApiCallError as error:
+        logger.error("Smartsheet 그룹을 받지 못해 오늘은 그룹 비교를 건너뜁니다: %s", error)
+        return None, {}
+    return members, names
+
+
+def plan_states(listed, members):
+    return {
+        email: account_state.smartsheet_state(raw, None if members is None else sorted(members.get(email, [])))
+        for email, raw in listed.items()
+    }
 
 
 def sync_share_names(api, workspace_ids):
@@ -132,6 +159,9 @@ def run(api, now):
     sync_sheet_info(api)
     if listed is None:
         return USERS_FALLBACK
-    mark_gone_people(listed, now)
-    accounts.write_day("smartsheet", now, ss_plan_known=True)
-    return None
+    mark_gone_people(set(listed), now)
+    members, group_names = read_groups(api)
+    accounts.write_day(
+        "smartsheet", now, ss_plan_known=True, states=plan_states(listed, members), group_names=group_names,
+    )
+    return GROUPS_FAILED if members is None else None

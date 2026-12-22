@@ -63,6 +63,7 @@ class FakeRemote:
         self.workspace_names = {}
         self.children = {}
         self.sheet_pages = [{"pageNumber": 1, "totalPages": 1, "data": []}]
+        self.groups = []
         self.queued = {}
         self.requests = []
         self.patcher = mock.patch.object(http_module.requests, "request", side_effect=self.handle)
@@ -95,6 +96,12 @@ class FakeRemote:
             return reply(200, copy.deepcopy(self.plan_user_pages[params["page"] - 1]))
         if url == f"{SS_BASE}/sheets":
             return reply(200, copy.deepcopy(self.sheet_pages[params["page"] - 1]))
+        if url == f"{SS_BASE}/groups":
+            listed = [{"id": group["id"], "name": group["name"]} for group in self.groups]
+            return reply(200, {"pageNumber": params["page"], "totalPages": 1, "data": listed})
+        if url.startswith(f"{SS_BASE}/groups/"):
+            group_id = int(url.rsplit("/", 1)[1])
+            return reply(200, copy.deepcopy(next(group for group in self.groups if group["id"] == group_id)))
         if url == f"{SS_BASE}/shares":
             return reply(200, copy.deepcopy(self.shares[params["assetId"]][params.get("lastKey")]))
         if url.startswith(f"{SS_BASE}/workspaces/") and url.endswith("/metadata"):

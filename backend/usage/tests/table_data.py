@@ -34,7 +34,7 @@ def make_jira_table(first_run_day=date(2026, 12, 1), list_from=date(2026, 12, 1)
     make_account_days("jira", days_between(date(2026, 12, 13), date(2026, 12, 14)), ["A", "C"])
     make_account_days("jira", days_between(date(2026, 12, 15), TODAY), ["A", "C", "D"])
     AccountEvent.objects.create(
-        day=date(2026, 12, 13), tool="jira", user_key="B", kind="removed", prev_day=date(2026, 12, 12),
+        day=date(2026, 12, 13), tool="jira", user_key="B", kind="changed", prev_day=date(2026, 12, 12),
         reason="inactive",
     )
     AccountEvent.objects.create(
@@ -74,7 +74,7 @@ def make_ss_table():
     make_account_days("smartsheet", [date(2026, 12, 14), date(2026, 12, 15)], ["a@x.test", "b@x.test"])
     make_account_days("smartsheet", days_between(date(2026, 12, 16), TODAY), ["a@x.test", "b@x.test", "c@x.test"])
     AccountEvent.objects.create(
-        day=date(2026, 12, 14), tool="smartsheet", user_key="d@x.test", kind="removed",
+        day=date(2026, 12, 14), tool="smartsheet", user_key="d@x.test", kind="changed",
         prev_day=date(2026, 12, 13), reason="seat_changed", changed_at=SS_SEAT_CHANGED_AT,
     )
     AccountEvent.objects.create(
