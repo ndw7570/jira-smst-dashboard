@@ -90,6 +90,23 @@ def sync_workspaces(api, workspace_ids):
             SsSheet.objects.filter(id=sheet_id).update(**values)
 
 
+def owner_email(raw_sheet):
+    email = (raw_sheet.get("owner") or "").lower() or None
+    if email is not None and not SsUser.objects.filter(email=email).exists():
+        SsUser.objects.create(email=email, name=email, is_deleted=True)
+    return email
+
+
+def sync_sheet_info(api):
+    known = set(SsSheet.objects.values_list("id", flat=True))
+    for raw in api.sheets():
+        if raw["id"] not in known:
+            continue
+        SsSheet.objects.filter(id=raw["id"]).update(
+            owner_id=owner_email(raw), created_at=parse_optional_time(raw.get("createdAt")),
+        )
+
+
 def recent_people(now):
     recent = SsRow.objects.filter(is_deleted=False, modified_at__gte=now - timedelta(days=30))
     people = set(recent.values_list("modifier_id", flat=True)) | set(recent.values_list("creator_id", flat=True))
@@ -112,6 +129,7 @@ def run(api, now):
     sync_share_names(api, config.ss_workspaces)
     sync_workspaces(api, config.ss_workspaces)
     incremental.apply_reports(api, config, None, now)
+    sync_sheet_info(api)
     if listed is None:
         return USERS_FALLBACK
     mark_gone_people(listed, now)

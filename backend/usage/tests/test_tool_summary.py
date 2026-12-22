@@ -85,7 +85,7 @@ class JiraTableTests(TestCase):
             {"key": "project", "total": 2, "active": 1},
             {"key": "ticket", "total": None, "active": 2},
         ])
-        self.assertEqual(result["tree"], [node(f"j:{ALPHA}", "Alpha", 2, 3, 0, [
+        self.assertEqual(bare(result["tree"]), [node(f"j:{ALPHA}", "Alpha", 2, 3, 0, [
             node(f"j:{ALPHA}:done", "완료", 1, 2, None),
             node(f"j:{ALPHA}:indeterminate", "진행 중", 1, 1, None),
         ])])
@@ -95,7 +95,7 @@ class JiraTableTests(TestCase):
             {"day": "2026-12-17", "value": 1},
         ])
         self.assertEqual(result["top"], [{"id": f"j:{ALPHA}", "name": "Alpha", "value": 2}])
-        self.assertEqual(result["quiet"], [{"id": f"j:{BETA}", "name": "Beta", "last_day": None, "workspace": None}])
+        self.assertEqual(bare(result["quiet"]), [{"id": f"j:{BETA}", "name": "Beta", "last_day": None, "workspace": None}])
 
     def test_case_2_past_period(self):
         result, facts = summarize_tool("jira", Period(date(2026, 12, 4), date(2026, 12, 10), TODAY))
@@ -156,7 +156,7 @@ class JiraTableTests(TestCase):
         make_activity("jira", "C", date(2026, 12, 12), 3, BETA)
         make_activity("jira", "A", date(2026, 12, 15), 3, ALPHA)
         result, _ = summarize_tool("jira", LAST_7)
-        self.assertEqual(result["quiet"], [])
+        self.assertEqual(bare(result["quiet"]), [])
         self.assertEqual(result["top"], [{"id": f"j:{ALPHA}", "name": "Alpha", "value": 3}])
         self.assertEqual(result["levels"][0], {"key": "space", "total": 2, "active": 1})
 
@@ -214,7 +214,7 @@ class JiraTableTests(TestCase):
         make_activity("jira", "A", date(2026, 11, 1), 50, 106)
         make_activity("jira", "A", date(2026, 11, 20), 51, 107)
         result, _ = summarize_tool("jira", LAST_7)
-        self.assertEqual(result["quiet"], [
+        self.assertEqual(bare(result["quiet"]), [
             {"id": f"j:{BETA}", "name": "Beta", "last_day": None, "workspace": None},
             {"id": "j:105", "name": "Echo", "last_day": None, "workspace": None},
             {"id": "j:106", "name": "Gamma", "last_day": "2026-11-01", "workspace": None},
@@ -266,7 +266,7 @@ class SmartsheetTableTests(TestCase):
             {"key": "sheet", "total": 3, "active": 2},
             {"key": "row", "total": None, "active": 4},
         ])
-        self.assertEqual(result["tree"], [
+        self.assertEqual(bare(result["tree"]), [
             node("w:1", "개발", 2, 2, 1, [node("s:11", "S1", 2, 2, 1, [
                 node("s:11:done", "완료", 1, 2, None), node("s:11:prog", "진행", 1, 1, None),
             ])]),
@@ -277,7 +277,7 @@ class SmartsheetTableTests(TestCase):
             {"id": "s:11", "name": "S1", "value": 2}, {"id": "s:12", "name": "S2", "value": 1},
             {"id": "s:13", "name": "S3", "value": 1},
         ])
-        self.assertEqual(result["quiet"], [{"id": "s:14", "name": "S4", "last_day": None, "workspace": "운영"}])
+        self.assertEqual(bare(result["quiet"]), [{"id": "s:14", "name": "S4", "last_day": None, "workspace": "운영"}])
         self.assertEqual([d["value"] for d in result["daily"]], [0, 0, 0, 0, 1, 2, 2])
         self.assertEqual(facts.units_by_key["a@x.test"], {11: 2, 13: 1})
         self.assertEqual(facts.unit_names, {11: "S1", 12: "S2", 13: "S3"})
@@ -307,7 +307,20 @@ class SmartsheetTableTests(TestCase):
         closed = SsWorkspace.objects.create(id=3, name="폐쇄", is_deleted=True)
         SsSheet.objects.create(id=16, workspace=closed, name="S6")
         result, _ = summarize_tool("smartsheet", LAST_7)
-        self.assertIn({"id": "s:16", "name": "S6", "last_day": None, "workspace": "폐쇄 (삭제됨)"}, result["quiet"])
+        self.assertIn({"id": "s:16", "name": "S6", "last_day": None, "workspace": "폐쇄 (삭제됨)"}, bare(result["quiet"]))
+
+
+INFO_KEYS = ("owner", "progress", "created", "first_activity")
+
+
+def bare(items):
+    return [
+        {
+            **{key: value for key, value in item.items() if key not in INFO_KEYS},
+            **({"children": bare(item["children"])} if "children" in item else {}),
+        }
+        for item in items
+    ]
 
 
 def grow(factor):

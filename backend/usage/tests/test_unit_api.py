@@ -16,7 +16,7 @@ DASHBOARD = "/api/usage/dashboard/"
 LAST_7 = "&from=2026-12-11&to=2026-12-17"
 UNIT_KEYS = {
     "id", "name", "tool", "kind", "parent", "period", "items", "people", "last_days", "persons", "outsiders",
-    "children", "last_day", "last_persons",
+    "children", "last_day", "last_persons", "owner", "progress", "created", "first_activity",
 }
 TREE_FIELDS = ("name", "people", "last_days", "children")
 

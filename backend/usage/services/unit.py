@@ -7,7 +7,7 @@ from usage.models import Activity, JiraProject, SsSheet, SsWorkspace
 from usage.services.judge import person_key
 from usage.services.period import Period
 from usage.services.persons import account_people, counted_people
-from usage.services.tool_summary import ToolFacts, labelled, summarize_tool
+from usage.services.tool_summary import ToolFacts, info_of, labelled, summarize_tool
 
 UNIT_ID = re.compile(r"([jws]):(\d{1,18}|other)")
 KINDS = {"j": ("jira", "space"), "w": ("smartsheet", "workspace"), "s": ("smartsheet", "sheet")}
@@ -130,4 +130,5 @@ def unit_detail(node_id: str, p: Period) -> dict:
         "children": node["children"],
         "last_day": last_day,
         "last_persons": last_persons,
+        **info_of(facts.unit_infos, node_id),
     }

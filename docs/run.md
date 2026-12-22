@@ -28,7 +28,7 @@ cp .env.example .env
 | 1) 데이터베이스 | `POSTGRES_PASSWORD` 는 DB 주소(URL)에 들어가므로 영문 · 숫자 · `-` `_` 만 쓴다. `@ : / ? # %` 는 연결을 깨뜨린다 |
 | 2) Django | `DJANGO_SECRET_KEY` 는 `python -c "import secrets; print(secrets.token_urlsafe(50))"` 로 만든다. `CSRF_TRUSTED_ORIGINS` 는 브라우저 주소(`http://localhost:<FRONTEND_PORT>`)와 같아야 한다 |
 | 3) 첫 시스템 관리자 | 4절 참고. 비워 두면 만들지 않는다 |
-| 4) Jira | 처음엔 비워 둔다(7절). `api.atlassian.com/ex/jira/<cloudId>` 주소를 쓰면 `JIRA_SITE_LABEL` 에 화면에 보일 사이트 이름을 꼭 적는다 |
+| 4) Jira | 처음엔 비워 둔다(7절). `api.atlassian.com/ex/jira/<cloudId>` 주소를 쓰면 `JIRA_SITE_LABEL` 에 화면에 보일 사이트 이름을 꼭 적는다. `JIRA_FLAGGED_FIELD` 는 깃발(Flagged) 칸의 ID(비우면 `customfield_10021`). 사이트마다 다를 수 있으니 Jira 관리 화면의 사용자 정의 필드에서 확인한다 |
 | 5) Smartsheet | 처음엔 비워 둔다(7절). `SMARTSHEET_WORKSPACES` 는 워크스페이스 ID 숫자를 쉼표로 잇는다(예: `111,222`). 시트 · 워크스페이스 이름 최신화와 단계별 비교의 워크스페이스 단계에 쓴다. 비우면 모든 시트가 「기타」 로 가서 시트 수가 0 으로 보인다 |
 | 6) Google 로그인 | 9절. 비우면 Google 버튼이 「준비 중」 으로 보인다 |
 | 7) 수집 | `COLLECT_INTERVAL_SEC` 는 양의 정수(초), `COLLECT_DAILY_AT` 은 `HH:MM` 두 자리(`03:00`, `3:00` 은 안 됨). `ACTIVITY_BACKFILL_DAYS` 는 첫 전체 수집 때 활동을 거슬러 채우는 일수(1 이상 정수, 비우면 30) |

@@ -1,5 +1,7 @@
 import base64
 
+from django.conf import settings
+
 from usage.services.http import ApiCallError, Http
 
 SEARCH_FIELDS = [
@@ -10,10 +12,21 @@ SEARCH_FIELDS = [
     "created",
     "status",
     "statuscategorychangedate",
+    "summary",
+    "duedate",
+    "priority",
 ]
 SEARCH_PAGE_SIZE = 100
 PROJECT_PAGE_SIZE = 50
 ASSIGNABLE_MAX = 1000
+
+
+def flagged_field():
+    return settings.JIRA_FLAGGED_FIELD
+
+
+def search_fields():
+    return [*SEARCH_FIELDS, flagged_field()]
 
 
 def jira_http(config):
@@ -30,7 +43,7 @@ class JiraApi:
         self.http = http
 
     def search_jql(self, jql):
-        body = {"jql": jql, "fields": SEARCH_FIELDS, "maxResults": SEARCH_PAGE_SIZE}
+        body = {"jql": jql, "fields": search_fields(), "maxResults": SEARCH_PAGE_SIZE}
         while True:
             page = self.http.post("/rest/api/3/search/jql", body)
             yield from page.get("issues", [])
@@ -54,6 +67,12 @@ class JiraApi:
             if page["isLast"] or not values:
                 return
             start += PROJECT_PAGE_SIZE
+
+    def project_lead(self, project_id):
+        return self.http.get(f"/rest/api/3/project/{project_id}", {"expand": "lead"}).get("lead")
+
+    def application_roles(self):
+        return self.http.get("/rest/api/3/applicationrole", {})
 
     def assignable(self, project_key):
         return self.http.get(

@@ -37,6 +37,11 @@ class SsSheet(models.Model):
         db_column="workspace_id", related_name="sheets",
     )
     name = models.CharField(max_length=255)
+    owner = models.ForeignKey(
+        SsUser, on_delete=models.SET_NULL, null=True, blank=True,
+        db_column="owner_email", related_name="owned_sheets",
+    )
+    created_at = models.DateTimeField(null=True, blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

@@ -149,7 +149,10 @@ class JiraApiTests(SimpleTestCase):
         self.assertEqual(first[2]["maxResults"], 100)
         self.assertEqual(
             first[2]["fields"],
-            ["assignee", "reporter", "project", "updated", "created", "status", "statuscategorychangedate"],
+            [
+                "assignee", "reporter", "project", "updated", "created", "status", "statuscategorychangedate",
+                "summary", "duedate", "priority", "customfield_10021",
+            ],
         )
         self.assertNotIn("nextPageToken", first[2])
         self.assertEqual(second[2]["nextPageToken"], "CAEaAggD")

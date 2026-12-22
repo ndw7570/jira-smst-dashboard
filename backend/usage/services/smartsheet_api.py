@@ -5,6 +5,7 @@ REPORT_PAGE_SIZE = 10000
 USERS_PAGE_SIZE = 100
 SHARES_PAGE_SIZE = 100
 CHILDREN_PAGE_SIZE = 100
+SHEETS_PAGE_SIZE = 50
 
 
 def smartsheet_http(config):
@@ -55,6 +56,17 @@ class SmartsheetApi:
             )
             yield from page.get("data", [])
             if page_number >= page.get("totalPages", 1):
+                return
+            page_number += 1
+
+    def sheets(self):
+        page_number = 1
+        while True:
+            page = self.http.get("/sheets", {"include": "ownerInfo", "page": page_number, "pageSize": SHEETS_PAGE_SIZE})
+            if "totalPages" not in page:
+                raise ApiCallError(None, "GET", "/sheets", kind="BAD_RESPONSE")
+            yield from page.get("data", [])
+            if page_number >= page["totalPages"]:
                 return
             page_number += 1
 

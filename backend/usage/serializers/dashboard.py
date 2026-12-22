@@ -52,6 +52,11 @@ DashboardResponse = inline_serializer("UsageDashboard", {
     }),
     "persons": serializers.JSONField(),
     "risk": serializers.JSONField(allow_null=True),
+    "risk_jira": serializers.JSONField(
+        allow_null=True,
+        help_text="[{key, project, summary, assignee, due, overdue_days, priority, flagged, status, updated, url}], 기한 오름차순",
+    ),
+    "risk_jira_total": serializers.JSONField(allow_null=True, help_text="{overdue_open, open_total, day}, metric_day 가장 최근 날"),
     "J": tool_state("UsageDashboardJira", True),
     "S": tool_state("UsageDashboardSmartsheet", True),
     "site": inline_serializer("UsageSite", {

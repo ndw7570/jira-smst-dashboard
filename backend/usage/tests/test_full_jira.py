@@ -13,6 +13,10 @@ from usage.tests.factories import make_issue, make_jira_user, make_project
 from usage.tests.fake_remote import JIRA_BASE, NOW, FakeRemote, collect_settings, reply
 
 THIRTY_DAYS_JQL = "updated >= -30d ORDER BY key ASC"
+RISK_JQL = (
+    "statusCategory != Done AND ((duedate < now() AND priority in (Highest, High)) OR flagged is not EMPTY)"
+)
+PROJECT_PATH = re.compile(r"^/rest/api/3/project/(\d+)$")
 UPDATED_BY = re.compile(r'^issue in updatedBy\("([^"]+)", "(\d{4}/\d{2}/\d{2})", "\2"\)$')
 INCREMENTAL_JQL = re.compile(r"^updated >= -\d+m ORDER BY updated ASC$")
 TODAY = date(2026, 12, 17)
@@ -67,6 +71,10 @@ class FullRemote(FakeRemote):
         self.issues_30d = []
         self.updated_by = {}
         self.failing = set()
+        self.leads = {}
+        self.counts = {}
+        self.risk_issues = []
+        self.app_roles = [{"key": "jira-software", "numberOfSeats": 10, "remainingSeats": 2}]
 
     def handle(self, method, url, headers=None, params=None, json=None, timeout=None):
         self.requests.append((method, url, copy.deepcopy(params), copy.deepcopy(json)))
@@ -79,7 +87,16 @@ class FullRemote(FakeRemote):
         if path == "/rest/api/3/user/assignable/search":
             return reply(200, copy.deepcopy(self.assignable_people.get(params["project"], [])))
         if path == "/rest/api/3/search/approximate-count":
-            return reply(200, {"count": len(self.issues_30d)})
+            default = len(self.issues_30d) if json["jql"] == THIRTY_DAYS_JQL else 0
+            return reply(200, {"count": self.counts.get(json["jql"], default)})
+        project = PROJECT_PATH.match(path)
+        if project:
+            body = {"id": project[1], "key": f"K{project[1]}"}
+            if project[1] in self.leads:
+                body["lead"] = copy.deepcopy(self.leads[project[1]])
+            return reply(200, body)
+        if path == "/rest/api/3/applicationrole":
+            return reply(200, copy.deepcopy(self.app_roles))
         if path == "/rest/api/3/search/jql":
             match = UPDATED_BY.match(json["jql"])
             if match and match.groups() in self.failing:
@@ -90,6 +107,8 @@ class FullRemote(FakeRemote):
     def search(self, jql):
         if jql == THIRTY_DAYS_JQL:
             return self.issues_30d
+        if jql == RISK_JQL:
+            return self.risk_issues
         if INCREMENTAL_JQL.match(jql):
             return []
         match = UPDATED_BY.match(jql)
@@ -123,6 +142,7 @@ class SpaceTests(PostgresTestCase):
         remote = FullRemote()
         remote.spaces.append(space(10003, "P03", archived=True))
         remote.spaces.append(space(10004, "P04", deleted=True))
+        remote.counts["project = 10001"] = 40
         run_full(remote)
         projects = {row["id"]: row for row in JiraProject.objects.values()}
         self.assertEqual(projects[10001]["name"], "샘플 P01")
@@ -188,7 +208,7 @@ class ThirtyDayTests(PostgresTestCase):
         self.assertLess(count_at, urls.index("/rest/api/3/search/jql"))
         self.assertEqual(remote.requests[count_at][3], {"jql": THIRTY_DAYS_JQL})
         self.assertEqual(remote.jql_requests()[0]["jql"], THIRTY_DAYS_JQL)
-        self.assertEqual(len(remote.jql_requests()[0]["fields"]), 7)
+        self.assertEqual(len(remote.jql_requests()[0]["fields"]), 11)
         self.assertEqual(JiraIssue.objects.get(id=901).assignee_id, "acc-hong")
 
     def test_issue_missing_from_thirty_days_is_deleted_and_restored(self):

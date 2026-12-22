@@ -6,7 +6,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.db.models import Max
 
 from usage.models import Activity, JiraIssue, JiraProject, SsRow, SsSheet, SsWorkspace
-from usage.services import accounts, fill_jira
+from usage.services import accounts, fill_jira, project_info
 from usage.services.judge import ss_cat
 from usage.services.period import Period
 
@@ -31,6 +31,7 @@ class ToolFacts:
     unit_names: dict[int, str]
     node_items: dict[str, set[int]] = field(default_factory=dict)
     item_last_by_key: dict[str, dict[int, date]] = field(default_factory=dict)
+    unit_infos: dict[str, dict] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -134,6 +135,16 @@ def finish_tree(level: dict, end: date) -> list[dict]:
     return sorted(nodes, key=lambda n: (-n["value"], n["name"]))
 
 
+def info_of(infos: dict[str, dict], node_id: str) -> dict:
+    return infos.get(node_id) or project_info.empty_info()
+
+
+def add_unit_infos(tool: str, tree: list[dict], quiet: list[dict], infos: dict[str, dict]) -> None:
+    units = tree if tool == "jira" else [*tree, *(sheet for workspace in tree for sheet in workspace["children"])]
+    for node in [*units, *quiet]:
+        node.update(info_of(infos, node["id"]))
+
+
 def fill_pending(tool: str, p: Period, first_day: date | None) -> int:
     if tool != "jira" or first_day is None:
         return 0
@@ -226,6 +237,8 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         for day in (p.start + timedelta(days=n) for n in range(p.days))
     ]
     first_day = accounts.history_from(tool)
+    infos = project_info.unit_infos(tool, first_day)
+    add_unit_infos(tool, tree, quiet, infos)
 
     result = {
         "accounts": len(account_keys),
@@ -255,5 +268,6 @@ def summarize_tool(tool: str, p: Period) -> tuple[dict, ToolFacts]:
         unit_names={unit_id: units[unit_id].name for unit_id in unit_values},
         node_items=dict(node_items),
         item_last_by_key=dict(item_last_by_key),
+        unit_infos=infos,
     )
     return result, facts

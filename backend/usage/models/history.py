@@ -88,6 +88,22 @@ class AccountEvent(models.Model):
         ]
 
 
+class MetricDay(models.Model):
+    Tool = Tool
+
+    day = models.DateField()
+    tool = models.CharField(max_length=10, choices=Tool.choices)
+    name = models.CharField(max_length=40)
+    value = models.IntegerField()
+
+    class Meta:
+        db_table = "metric_day"
+        constraints = [
+            models.UniqueConstraint(fields=["day", "tool", "name"], name="uq_metric_day_day_tool_name"),
+            models.CheckConstraint(condition=models.Q(tool__in=TOOLS), name="ck_metric_day_tool"),
+        ]
+
+
 class CollectRun(models.Model):
     class Kind(models.TextChoices):
         INCREMENTAL = "incremental", "증분"

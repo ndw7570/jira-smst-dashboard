@@ -1,5 +1,11 @@
+from datetime import date
+
 from usage.models import JiraIssue, JiraProject, JiraUser
 from usage.services.api_time import parse_optional_time, parse_time
+from usage.services.jira_api import flagged_field
+
+SUMMARY_MAX = 255
+PRIORITY_MAX = 20
 
 
 def lower_or_none(email):
@@ -40,6 +46,16 @@ def person_id(raw_user):
     return raw_user["accountId"]
 
 
+def optional_day(text):
+    return None if not text else date.fromisoformat(text)
+
+
+def priority_name(raw_priority):
+    if not raw_priority:
+        return None
+    return raw_priority["name"][:PRIORITY_MAX]
+
+
 def save_issue(raw):
     fields = raw["fields"]
     ensure_project(fields["project"])
@@ -51,6 +67,11 @@ def save_issue(raw):
         "created_at": parse_time(fields["created"]),
         "status_category": fields["status"]["statusCategory"]["key"],
         "status_changed_at": parse_optional_time(fields.get("statuscategorychangedate")),
+        "issue_key": raw.get("key"),
+        "summary": (fields.get("summary") or "")[:SUMMARY_MAX] or None,
+        "due_date": optional_day(fields.get("duedate")),
+        "priority": priority_name(fields.get("priority")),
+        "flagged": bool(fields.get(flagged_field())),
         "is_deleted": False,
     }
     issue_id = int(raw["id"])

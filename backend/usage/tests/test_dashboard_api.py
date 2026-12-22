@@ -23,7 +23,8 @@ from usage.tests.test_api import JIRA, NOW, SMARTSHEET, ApiCase, Tier, person, s
 DASHBOARD = "/api/usage/dashboard/"
 LAST_7 = "?from=2026-12-11&to=2026-12-17"
 TOP_KEYS = {
-    "today", "period", "prev", "max_days", "tools", "reclaim_total", "persons", "risk", "J", "S", "site", "tv_enabled",
+    "today", "period", "prev", "max_days", "tools", "reclaim_total", "persons", "risk", "risk_jira", "risk_jira_total",
+    "J", "S", "site", "tv_enabled",
 }
 
 

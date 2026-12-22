@@ -24,6 +24,13 @@ class JiraProject(models.Model):
     name = models.CharField(max_length=255)
     issue_total = models.IntegerField(null=True, blank=True)
     last_issue_update_at = models.DateTimeField(null=True, blank=True)
+    lead = models.ForeignKey(
+        JiraUser, on_delete=models.SET_NULL, null=True, blank=True,
+        db_column="lead_account_id", related_name="led_projects",
+    )
+    done_total = models.IntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(null=True, blank=True)
+    created_estimated = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
@@ -53,6 +60,12 @@ class JiraIssue(models.Model):
     created_at = models.DateTimeField()
     status_category = models.CharField(max_length=20)
     status_changed_at = models.DateTimeField(null=True, blank=True)
+    issue_key = models.CharField(max_length=50, null=True, blank=True)
+    summary = models.CharField(max_length=255, null=True, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+    priority = models.CharField(max_length=20, null=True, blank=True)
+    flagged = models.BooleanField(default=False)
+    is_risk = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
@@ -61,4 +74,5 @@ class JiraIssue(models.Model):
             models.Index(fields=["assignee", "updated_at"], name="ix_jira_issue_assignee"),
             models.Index(fields=["reporter", "updated_at"], name="ix_jira_issue_reporter"),
             models.Index(fields=["project", "updated_at"], name="ix_jira_issue_project"),
+            models.Index(fields=["is_risk"], condition=models.Q(is_risk=True), name="ix_jira_issue_risk"),
         ]
