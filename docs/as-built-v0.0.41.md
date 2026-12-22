@@ -1,6 +1,6 @@
 # v0.0.41 바뀐 점 (v0.0.4 대비, as-built)
 
-v0.0.4(앱 코드 `45ca81e`, 운영 zip `jira-smst-dashboard-v0.0.4-server.zip` 은 보관) 위에 [as-built-v0.0.4/5-known-limits.md](as-built-v0.0.4/5-known-limits.md) 의 (e) 증감 과장 · (f) `since.reclaim` 날짜 두 가지만 고쳤다. 나머지 (a) ~ (d) 와 그 밖의 동작은 [as-built-v0.0.4/](as-built-v0.0.4/0-index.md) 그대로다. 고침 방향은 기획 `plan/specs/v0.0.4-TV대시보드/design.md` 맨 위 「증감 과장 고침 방향(2026-12-22)」(e4 · 0c 합의)이다. 운영 zip: `jira-smst-dashboard-v0.0.41-server.zip`.
+v0.0.4(앱 코드 `45ca81e`, 운영 zip `jira-smst-dashboard-v0.0.4-server.zip` 은 보관) 위에 [as-built-v0.0.4/5-known-limits.md](as-built-v0.0.4/5-known-limits.md) 의 (e) 증감 과장 · (f) `since.reclaim` 날짜 두 가지만 고쳤다. 나머지 (a) ~ (d) 와 그 밖의 동작은 [as-built-v0.0.4/](as-built-v0.0.4/0-index.md) 그대로다. 고침 방향은 기획 `plan/specs/v0.0.4-TV대시보드/design.md` 맨 위 「증감 과장 고침 방향(2026-12-22)」(e4 · 0c 합의)이다. 운영 zip: `jira-smst-dashboard-v0.0.4.1-server.zip`.
 
 ## 1. 증감 숫자는 그대로, 직전 기간 실제 날수를 함께 보임
 
