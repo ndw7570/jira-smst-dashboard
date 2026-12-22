@@ -217,3 +217,19 @@ docker compose up -d --build
 ## 14. 숫자 정합성 검사 · 합성 데이터 (v0.0.4 검증)
 
 2026-12-21 롤백(`45ca81e` 앱 코드로)에서 `check_integrity` · `seed_synthetic` 명령과 `SEED_SYNTHETIC_ALLOWED` 설정을 뺐다. 불변식 검사는 시험으로만 돈다: `manage.py test usage.tests.test_integrity`(검사 코드 `usage/tests/integrity.py`, 합성 벌 `usage/tests/synthetic.py`). 운영에 올리는 판은 `45ca81e` zip(`jira-smst-dashboard-v0.0.4-server-45ca81e.zip`) 그대로다. 되돌리는 길은 13절.
+
+## 15. v0.0.5.2 부터 올리기 (마이그레이션 있음)
+
+v0.0.5.2(`users` 0002 `login_event`), v0.0.5.3(`usage` 0005) 처럼 마이그레이션이 든 zip 은 이 순서로 올린다. `web` 이 뜰 때 `migrate` 를 스스로 돌린다(`backend/docker/entrypoint.sh`).
+
+1. **백업.** 수집기를 멈추고 DB 를 파일로 받는다.
+   ```
+   docker compose stop collector
+   docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backup-$(date +%Y%m%d-%H%M).dump
+   ```
+   파일 크기가 0 이 아닌지 본다. 백업 파일에는 개인정보가 들어 있으니 서버 밖으로 옮기지 않고, 보관과 삭제는 보안 규정을 따른다.
+2. **교체와 마이그레이션.** 새 zip 을 풀어 코드만 바꾸고(`.env` 는 그대로) `docker compose up -d --build`. `docker compose logs web` 에 마이그레이션 오류가 없는지 본다.
+3. **확인.** `docker compose exec web python manage.py showmigrations users usage` 에서 새 번호에 `[X]` 가 붙었는지, 화면이 열리는지, `docker compose logs collector` 가 다시 도는지 본다.
+4. **설정.** `LOGIN_LOG_KEEP_DAYS` 는 CPIO 가 보관 일수를 정하기 전에는 `0`(기록 안 함). 정해지면 그 수를 넣고 `docker compose up -d web collector`.
+
+되돌릴 때는 `docker compose down -v` 를 쓰지 않는다. 1 의 백업을 `pg_restore` 로 되살리고 앞 zip 으로 바꾼다.
