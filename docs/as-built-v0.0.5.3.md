@@ -17,8 +17,8 @@ v0.0.5 2차 3/4. 프로젝트 오너, 진행율, 생성일과 Jira 리스크. �
 | PDF 보고서 | - | 활용 현황에 Jira 리스크 10줄, 프로젝트 현황에 오너와 진행율, 오너와 담당자 이름 가림 |
 
 ## 남은 것
-- `jira_issue.issue_key`(varchar 50), `summary`(varchar 255) 는 erd.md 에 없다(리스크 표의 티켓 키와 요약에 필요, 기능 문서 > erd 순위로 더함). 기획 erd 에 더할 것.
-- `JIRA_FLAGGED_FIELD` 운영 값은 실제 Jira 에서 확인해야 한다.
+- `jira_issue.issue_key`(varchar 50), `summary`(varchar 255) 는 리스크 표의 티켓 키와 요약에 필요해 더했고, 기획이 erd.md 에 같은 두 칸을 더했다(2026-12-22).
+- `JIRA_FLAGGED_FIELD` 기본 `customfield_10021` 은 기획이 실제 Jira `/rest/api/3/field` 로 확인했다.
 - 추정 생성일은 우리가 가진 티켓(최근 30일 갱신분, 증분, 리스크)으로만 정해 실제보다 늦을 수 있다. 5.4 감사 로그로 확정한다.
 - 프로젝트 표의 「상태 띠」 열(f5 2차 2)은 design 표가 두 열만 말해 넣지 않았다.
 - 나비 배치 보조 줄 이름 칸의 「계정 n개」 는 넣지 않았다(응답에 사람별 계정 수가 없음, 서버를 안 건드리는 후속이라). 막대 배치의 건수 머리글은 72px 에 맞춰 「건수」(화면 읽기는 「Jira 건수」).
@@ -29,4 +29,4 @@ v0.0.5 2차 3/4. 프로젝트 오너, 진행율, 생성일과 Jira 리스크. �
 ## 결과
 백엔드 912 통과, 실패 0(5.2 위에 얹은 뒤 Postgres). 규칙 검사 위반 0, `makemigrations --check` 변경 없음. 화면 503 중 502 통과(후속 뒤)(실패 1 = 알려진 1101px), lint, tsc, build 통과. 옛 보드 이름 0.
 
-R12 대조: `jira_project` 4칸, `jira_issue` 4칸, `ss_sheet` 2칸, `metric_day` 5칸이 erd.md 와 같다. 다른 것은 위 `issue_key`, `summary` 두 칸(스키마에만)과, ERD 에 표시가 없는 `is_risk` 부분 인덱스.
+R12 대조: `jira_project` 4칸, `jira_issue` 4칸, `ss_sheet` 2칸, `metric_day` 5칸이 erd.md 와 같다. `issue_key`, `summary` 두 칸은 처음에 스키마에만 있었고 기획이 erd.md 에 더해 맞췄다. ERD 에 표시가 없는 것은 `is_risk` 부분 인덱스 하나.
