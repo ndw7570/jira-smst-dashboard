@@ -55,15 +55,30 @@ export interface TreeNode extends Partial<UnitInfo> {
   children: TreeNode[];
 }
 
-export type ReclaimReason = "deleted" | "inactive" | "unassigned" | "declined" | "seat_changed" | "other";
+export type ReclaimReason =
+  | "deleted"
+  | "inactive"
+  | "reactivated"
+  | "unassigned"
+  | "declined"
+  | "seat_changed"
+  | "permission"
+  | "other";
+
+export type EventKind = "added" | "changed" | "removed";
+export type EventSource = "snapshot" | "audit";
 
 export interface ReclaimedAccount {
   name: string;
   email: string;
   day: string | null;
   prev_day: string | null;
+  kind: EventKind | null;
   reason: ReclaimReason | null;
   changed_at: string | null;
+  detail: string | null;
+  source: EventSource | null;
+  actor: string | null;
   last: string | null;
 }
 

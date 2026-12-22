@@ -1,9 +1,25 @@
-import type { KindCounts, TvToolKey } from "../../api/tv";
+import type { ChangeReason, KindCounts, ReasonCounts, TvToolKey } from "../../api/tv";
 import { KINDS, KIND_COLOR, KIND_LABEL } from "../parts";
 import { C, TOOL_LABEL, TOOLS, fmt } from "../theme";
 
 const ARROW_GAP = 12;
 const ARROW_HEAD = 14;
+const REASON_ORDER: ChangeReason[] = ["inactive", "reactivated", "unassigned", "declined", "seat_changed", "permission", "other"];
+export const REASON_SHORT: Record<ChangeReason, string> = {
+  inactive: "비활성화",
+  reactivated: "다시 활성",
+  unassigned: "배정 해제",
+  declined: "초대 거절",
+  seat_changed: "종류 변경",
+  permission: "권한",
+  other: "기타",
+};
+
+export function reasonLine(reasons: ReasonCounts): string {
+  return REASON_ORDER.filter((reason) => reasons[reason] > 0)
+    .map((reason) => `${REASON_SHORT[reason]} ${fmt(reasons[reason])}`)
+    .join(" ");
+}
 
 function Arrow({ from, to, y }: { from: number; to: number; y: number }) {
   return (
@@ -17,20 +33,25 @@ function Arrow({ from, to, y }: { from: number; to: number; y: number }) {
 export function EventLine({
   totals,
   byTool,
+  reasons,
   pool,
   width,
-  height,
+  height: fullHeight,
   font,
   small,
 }: {
   totals: KindCounts;
   byTool: Record<TvToolKey, KindCounts> | null;
+  reasons: ReasonCounts | null;
   pool: number | null;
   width: number;
   height: number;
   font: number;
   small: number;
 }) {
+  const reasonText = reasons ? reasonLine(reasons) : "";
+  const reasonH = reasonText ? small + 16 : 0;
+  const height = fullHeight - reasonH;
   const column = width / 4;
   const stepW = Math.round(column * 0.5);
   const poolW = Math.round(column * 0.8);
@@ -47,8 +68,11 @@ export function EventLine({
   const poolX = center(3) - poolW / 2;
   const rights = [...steps.map((step) => step.x + stepW), poolX + poolW];
   const lefts = [...steps.map((step) => step.x), poolX];
+  const reasonX = steps[1].x;
+  const reasonRoom = width - reasonX - 8;
+  const reasonGuess = Array.from(reasonText).length * small * 0.92;
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} data-testid="event-line" style={{ flex: "none" }}>
+    <svg width={width} height={fullHeight} viewBox={`0 0 ${width} ${fullHeight}`} data-testid="event-line" style={{ flex: "none" }}>
       {steps.map((step, i) => (
         <g key={step.kind}>
           <rect data-box={step.kind} x={step.x} y={step.y} width={stepW} height={step.h} rx={8} fill={KIND_COLOR[step.kind].bar} />
@@ -74,6 +98,18 @@ export function EventLine({
       {[0, 1, 2].map((i) => (
         <Arrow key={i} from={rights[i] + ARROW_GAP} to={lefts[i + 1] - ARROW_GAP} y={mid} />
       ))}
+      {reasonText ? (
+        <text
+          data-testid="change-reasons"
+          x={reasonX}
+          y={fullHeight - 8}
+          fontSize={small}
+          fill={KIND_COLOR.changed.fg}
+          {...(reasonGuess > reasonRoom ? { textLength: reasonRoom, lengthAdjust: "spacingAndGlyphs" } : {})}
+        >
+          {reasonText}
+        </text>
+      ) : null}
     </svg>
   );
 }

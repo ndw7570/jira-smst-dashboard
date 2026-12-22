@@ -89,11 +89,15 @@ function ToolReclaim({ tool, reclaim, error, end }: { tool: ToolKey; reclaim: Re
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <ListTable
               title="회수 계정"
-              heads={["이름", "회수일", "사유", "최근 활동"]}
+              heads={["이름", "회수일", "이유", "바꾼 사람", "최근 활동"]}
               rows={reclaim.reclaimed_list.map((item) => [
                 item.name,
                 <span className="num">{reclaimDay(item)}</span>,
-                reasonKo(item.reason),
+                <>
+                  {reasonKo(item.reason)}
+                  {item.detail ? <span className="block text-xs text-ink-3">{item.detail}</span> : null}
+                </>,
+                item.actor ?? "-",
                 daysAgo(item.last, end),
               ])}
             />

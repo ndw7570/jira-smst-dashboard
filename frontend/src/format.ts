@@ -56,10 +56,12 @@ export function reclaimDay(item: ReclaimedAccount): string {
 
 const REASON_KO: Record<ReclaimReason, string> = {
   deleted: "삭제",
-  inactive: "비활성",
+  inactive: "비활성화",
+  reactivated: "다시 활성",
   unassigned: "배정 해제",
   declined: "초대 거절",
   seat_changed: "계정 종류 변경",
+  permission: "권한 변경",
   other: "기타",
 };
 

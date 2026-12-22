@@ -34,6 +34,8 @@ export function maskName(name: string | null | undefined): string {
 
 const maskPerson = <T extends { name: string; email: string }>(item: T): T => ({ ...item, name: maskName(item.name), email: "" });
 
+const maskActor = <T extends { actor?: string | null }>(item: T): T => (item.actor ? { ...item, actor: maskName(item.actor) } : item);
+
 const maskOwner = <T extends { owner?: UnitOwner | null }>(item: T): T =>
   item.owner ? { ...item, owner: { name: maskName(item.owner.name), email: "" } } : item;
 
@@ -46,7 +48,7 @@ function maskTool(tool: Tool | null): Tool | null {
     ...tool,
     tree: tool.tree.map(maskNode),
     quiet: tool.quiet.map(maskOwner),
-    reclaim: { ...reclaim, reclaimed_list: reclaim.reclaimed_list.map(maskPerson), new_list: reclaim.new_list.map(maskPerson) },
+    reclaim: { ...reclaim, reclaimed_list: reclaim.reclaimed_list.map((item) => maskActor(maskPerson(item))), new_list: reclaim.new_list.map(maskPerson) },
   };
 }
 

@@ -117,6 +117,25 @@ export function seatSteps(seats: TvSeats): Step[] {
   ];
 }
 
+const chip = { marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, fontWeight: 600 } as const;
+
+export function boughtText(tv: Tv): string | null {
+  const jira = tv.seats.jira;
+  if (!jira || jira.bought === null) return null;
+  return jira.remaining === null
+    ? `Jira 산 계정 ${fmt(jira.bought)}`
+    : `Jira 산 계정 ${fmt(jira.bought)}, 남은 계정 ${fmt(jira.remaining)}`;
+}
+
+function Bought({ tv }: { tv: Tv }) {
+  const text = boughtText(tv);
+  return text ? (
+    <span data-testid="seats-bought" style={{ ...chip, background: C.track, color: C.ink2 }}>
+      {text}
+    </span>
+  ) : null;
+}
+
 function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
   const since = tv.since.reclaim;
   const kpi = (label: string, value: number | null, delta: string) => {
@@ -126,9 +145,10 @@ function MoneyView({ tv, money }: { tv: Tv; money: TvMoney }) {
   return (
     <section style={boardStyle} aria-label="돈">
       <BoardHead n={4} title="돈" note="새는 돈, 아낀 돈, 새로 안 산 돈">
-        <span style={{ marginLeft: 14, borderRadius: 999, padding: "2px 16px", fontSize: 28, background: C.warnSoft, color: C.warnInk, fontWeight: 600 }}>
+        <span style={{ ...chip, background: C.warnSoft, color: C.warnInk }}>
           단가 = 계정 1개를 한 달 쓴 비용
         </span>
+        <Bought tv={tv} />
       </BoardHead>
       <div style={kpiRow(4)}>
         {kpi("지금 새는 돈 / 월", money.leaking, "미사용 계정 × 단가")}
@@ -157,7 +177,9 @@ function SeatView({ tv }: { tv: Tv }) {
   const months = monthTotals(tv, "seat_months");
   return (
     <section style={boardStyle} aria-label="계정 정리">
-      <BoardHead n={4} title="계정 정리" note="미사용 계정, 해제한 계정, 새로 안 산 계정" />
+      <BoardHead n={4} title="계정 정리" note="미사용 계정, 해제한 계정, 새로 안 산 계정">
+        <Bought tv={tv} />
+      </BoardHead>
       <div style={kpiRow(4)}>
         <Kpi label="미사용 계정" value={fmt(seats?.unused ?? null)} unit="개" delta={`${periodWord(tv)} 활동 없음`} />
         <Kpi label="해제한 계정 누적" value={fmt(seats?.freed_total ?? null)} unit="개" delta="기록이 쌓인 뒤 전체" />

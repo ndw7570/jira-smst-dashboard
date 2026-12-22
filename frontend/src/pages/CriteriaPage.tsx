@@ -21,6 +21,73 @@ const JIRA_RISK_WORDS: [string, string][] = [
   ["기한 지난 미완료", "미완료이고 기한이 지난 티켓 전부(우선순위 무관). 숫자만 보인다"],
 ];
 
+const PROJECT_WORDS: [string, string][] = [
+  [
+    "프로젝트 생성일",
+    "Jira 는 감사 로그의 프로젝트 생성 시각, 시트는 Smartsheet 생성일. 감사 로그에 없는 옛 프로젝트는 첫 티켓 날짜로 추정",
+  ],
+];
+
+const MAPPING_HEADS = ["분류", "이유", "Jira 판정", "Smartsheet 판정", "지금 계정 수"];
+
+const MAPPING: [string, string, string, string, string][] = [
+  [
+    "생성",
+    "새 계정",
+    "계정 목록에 처음 나타남(예전 목록 어디에도 없던 키). 감사 로그 「User created」 가 있으면 그 시각",
+    "사용자 목록에 처음 나타남(예전 목록에 없던 이메일)",
+    "+1",
+  ],
+  ["수정", "비활성화", "active 참 → 거짓", "status ACTIVE 또는 PENDING → DEACTIVATED", "−1"],
+  ["", "다시 활성", "active 거짓 → 참, 예전 목록에 있던 키", "status DEACTIVATED → ACTIVE, 예전 목록에 있던 이메일", "+1"],
+  ["", "배정 해제", "assignable 참 → 거짓", "해당 없음", "−1"],
+  ["", "초대 거절", "해당 없음", "status → DECLINED", "−1"],
+  ["", "계정 종류 변경", "해당 없음", "seatType 바뀜. 유료와 무료 사이면 ±1, 아니면 0", "±1 또는 0"],
+  [
+    "",
+    "권한 변경",
+    "감사 로그 「Project roles changed」, 「User added to group」, 그룹에서 빠짐",
+    "권한 칸 4개(admin, licensedSheetCreator, groupAdmin, resourceViewer) 바뀜, 그룹 구성원 바뀜",
+    "0",
+  ],
+  ["삭제", "실제 삭제", "Jira 에서 사용자가 사라짐", "사용자 목록에서 사라짐", "−1"],
+];
+
+function Mapping() {
+  return (
+    <section aria-labelledby="criteria-mapping" className="flex flex-col gap-2">
+      <h3 id="criteria-mapping" className="text-xs font-semibold text-ink-3">
+        계정 변동 매핑
+      </h3>
+      <TableRoot>
+        <Table aria-labelledby="criteria-mapping">
+          <TableHead>
+            <TableRow>
+              {MAPPING_HEADS.map((head) => (
+                <TableHeaderCell key={head}>{head}</TableHeaderCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {MAPPING.map((row) => (
+              <TableRow key={row[1]}>
+                {row.map((cell, index) => (
+                  <TableCell key={index} className={index === 0 ? "font-semibold" : "whitespace-normal text-ink-2"}>
+                    {cell}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableRoot>
+      <p className="text-xs text-ink-3">
+        Jira 감사 로그 항목은 시각과 바꾼 사람까지, 나머지는 날짜 단위. 이름이나 이메일만 바뀐 것은 세지 않습니다.
+      </p>
+    </section>
+  );
+}
+
 function Shortcuts() {
   return (
     <section aria-labelledby="criteria-shortcuts" className="flex flex-col gap-2">
@@ -73,6 +140,8 @@ export function CriteriaPage() {
         <Shortcuts />
         <Words title="계정과 이용자" words={WORDS} />
         <Words title="Jira 리스크" words={JIRA_RISK_WORDS} />
+        <Words title="프로젝트" words={PROJECT_WORDS} />
+        <Mapping />
       </Card>
       <Card>
         <Criteria />

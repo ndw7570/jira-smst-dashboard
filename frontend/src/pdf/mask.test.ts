@@ -85,3 +85,21 @@ describe("report mask of owners and Jira risk [f5-2차-9]", () => {
     expect(maskDashboard(buildDashboard(period, { risk_jira: null })).risk_jira).toBeNull();
   });
 });
+
+describe("report mask of who changed an account [v0.0.5.4 f5-2차-1]", () => {
+  it("masks the actor of a reclaimed row and leaves an empty actor alone", () => {
+    const period = { from: "2026-12-01", to: "2026-12-10" };
+    const base = jiraTool(period);
+    const [first] = base.reclaim.reclaimed_list;
+    const data = buildDashboard(period, {
+      tools: {
+        jira: jiraTool(period, {
+          reclaim: { ...base.reclaim, reclaimed_list: [{ ...first, actor: "홍길동" }, { ...first, actor: null }] },
+        }),
+        smartsheet: smartsheetTool(period),
+      },
+    });
+    const rows = maskDashboard(data).tools.jira?.reclaim.reclaimed_list ?? [];
+    expect(rows.map((row) => row.actor)).toEqual(["홍○동", null]);
+  });
+});

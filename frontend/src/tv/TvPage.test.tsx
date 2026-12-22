@@ -5,7 +5,7 @@ import { http } from "msw";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routes } from "../router";
-import { buildTv, serveTv, shortHistoryTv, syntheticMoney } from "../test/fixtures/tv";
+import { buildTv, noReasons, serveTv, shortHistoryTv, syntheticMoney } from "../test/fixtures/tv";
 import { fail, ok, server } from "../test/server";
 import { setViewport } from "../test/viewport";
 import { parseTvParams } from "./params";
@@ -1234,5 +1234,72 @@ describe("v0.0.5.2 board names [f7-29]", () => {
       expect(document.querySelector('[aria-label="계정 현황"], [aria-label="개인별 현황"]')).toBeNull();
       press("ArrowRight");
     }
+  });
+});
+
+describe("v0.0.5.4 change reasons and bought seats [f7-26, f7-28]", () => {
+  const withReasons = () => {
+    const base = buildTv();
+    return {
+      ...base,
+      events: {
+        ...base.events,
+        totals: { added: 1, changed: 11, removed: 1 },
+        changed_by_reason: { ...noReasons, inactive: 5, reactivated: 1, seat_changed: 2, permission: 3 },
+        recent: [
+          { ...base.events.recent[1], kind: "changed" as const, name: "김○수", reason: "inactive" as const },
+          ...base.events.recent.slice(1),
+        ],
+      },
+    };
+  };
+
+  it("puts the reason numbers under the 수정 box and drops zeros", async () => {
+    serveTv(withReasons);
+    openTv("/tv?board=3");
+    const line = await screen.findByTestId("event-line");
+    const reasons = within(line).getByTestId("change-reasons");
+    expect(reasons).toHaveTextContent("비활성화 5 다시 활성 1 종류 변경 2 권한 3");
+    expect(reasons.textContent).not.toMatch(/배정 해제|초대 거절|기타/);
+    const changedBox = line.querySelector('[data-box="changed"]');
+    expect(Number(reasons.getAttribute("x"))).toBe(Number(changedBox?.getAttribute("x")));
+    expect(Number(reasons.getAttribute("font-size"))).toBeGreaterThanOrEqual(28);
+  });
+
+  it("has no reason line when every reason is zero", async () => {
+    const base = buildTv();
+    serveTv(() => ({ ...base, events: { ...base.events, changed_by_reason: noReasons } }));
+    openTv("/tv?board=3");
+    const line = await screen.findByTestId("event-line");
+    expect(within(line).queryByTestId("change-reasons")).not.toBeInTheDocument();
+  });
+
+  it("reads a recent line as day, name, 수정, reason", async () => {
+    serveTv(withReasons);
+    openTv("/tv?board=3");
+    const board = await screen.findByRole("region", { name: "변동 현황" });
+    const row = within(board).getAllByRole("row")[0];
+    expect(row.textContent).toMatch(/김○수수정비활성화$/);
+  });
+
+  it("the combined view also shows the reason numbers", async () => {
+    serveTv(withReasons);
+    openTv("/tv?view=all");
+    const all = await screen.findByTestId("tv-all");
+    expect(within(all).getByTestId("change-reasons")).toHaveTextContent("비활성화 5");
+  });
+
+  it("shows bought seats on board 4 only when the server gives them", async () => {
+    const base = buildTv();
+    serveTv(() => ({ ...base, seats: { ...base.seats, jira: { ...base.seats.jira!, bought: 300, remaining: 40 } } }));
+    openTv("/tv?board=4");
+    expect(await screen.findByTestId("seats-bought")).toHaveTextContent("Jira 산 계정 300, 남은 계정 40");
+  });
+
+  it("has no bought seats line without the numbers", async () => {
+    serveTv();
+    openTv("/tv?board=4");
+    await screen.findByRole("heading", { name: "계정 정리" });
+    expect(screen.queryByTestId("seats-bought")).not.toBeInTheDocument();
   });
 });

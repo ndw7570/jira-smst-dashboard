@@ -30,7 +30,7 @@ export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height:
 }
 
 export function EventsBoard({ tv }: { tv: Tv }) {
-  const { totals, prev, by_tool, recent } = tv.events;
+  const { totals, changed_by_reason, prev, by_tool, recent } = tv.events;
   const pending = eventsPending(tv);
   return (
     <section style={boardStyle} aria-label="변동 현황">
@@ -49,7 +49,7 @@ export function EventsBoard({ tv }: { tv: Tv }) {
       <div style={midRow("1.45fr 1fr")}>
         <Card title="계정 업무 흐름" note={pending ? sinceText(pending) : "칸 높이 = 건수"}>
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <EventLine totals={totals} byTool={by_tool} pool={overall(tv)?.accounts ?? null} width={1000} height={440} font={32} small={28} />
+            <EventLine totals={totals} byTool={by_tool} reasons={changed_by_reason} pool={overall(tv)?.accounts ?? null} width={1000} height={440} font={32} small={28} />
           </div>
         </Card>
         <Card title="최근 변동" note="이름은 가림">
@@ -62,10 +62,10 @@ export function EventsBoard({ tv }: { tv: Tv }) {
                     <td style={cellPad}>
                       <ToolTag tool={row.tool} font={28} />
                     </td>
+                    <td style={cellPad}>{row.name}</td>
                     <td style={cellPad}>
                       <KindTag kind={row.kind} font={28} />
                     </td>
-                    <td style={cellPad}>{row.name}</td>
                     <td style={{ ...cellPad, color: C.ink3, width: "100%", maxWidth: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
                       {row.reason ? reasonText(row.reason) : ""}
                     </td>

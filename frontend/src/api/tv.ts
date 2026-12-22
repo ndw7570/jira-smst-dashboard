@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Covered } from "../format";
-import type { ReclaimReason, ToolState } from "./dashboard";
+import type { EventSource, ReclaimReason, ToolState } from "./dashboard";
 import { ApiError, networkFailureMessage, unwrap } from "./envelope";
 
 export type TvToolKey = "jira" | "smartsheet";
@@ -47,6 +47,23 @@ export type TvSinceKey = "months" | "events" | "reclaim" | "review";
 
 export type KindCounts = Record<TvKind, number>;
 
+export type ChangeReason = Exclude<ReclaimReason, "deleted">;
+
+export type ReasonCounts = Record<ChangeReason, number>;
+
+export interface TvEventRow {
+  day: string;
+  prev_day: string;
+  tool: TvToolKey;
+  kind: TvKind;
+  name: string;
+  reason: ReclaimReason | null;
+  detail: string | null;
+  source: EventSource;
+  changed_at: string | null;
+  actor: string | null;
+}
+
 export interface TvCell {
   used: boolean;
   last: string | null;
@@ -60,6 +77,11 @@ export interface TvSeats {
   freed: number | null;
   reused: number | null;
   freed_total: number;
+}
+
+export interface TvToolSeats extends TvSeats {
+  bought: number | null;
+  remaining: number | null;
 }
 
 export interface TvMoney {
@@ -81,10 +103,11 @@ export interface Tv {
   total: (TvHeadline & { prev: TvHeadline }) | null;
   events: {
     totals: KindCounts;
+    changed_by_reason: ReasonCounts;
     by_tool: Record<TvToolKey, KindCounts>;
-    prev: KindCounts;
+    prev: KindCounts & { changed_by_reason: ReasonCounts };
     daily: ({ day: string } & KindCounts)[];
-    recent: { day: string; tool: TvToolKey; kind: TvKind; name: string; reason: ReclaimReason | null }[];
+    recent: TvEventRow[];
   };
   persons: {
     used: number;
@@ -101,8 +124,8 @@ export interface Tv {
     remaining: number | null;
     rate: number | null;
   };
-  reclaimed_list: { day: string | null; tool: TvToolKey; name: string; reason: ReclaimReason | null }[];
-  seats: Record<TvToolKey | "total", TvSeats | null>;
+  reclaimed_list: { day: string | null; tool: TvToolKey; name: string; kind: TvKind | null; reason: ReclaimReason | null }[];
+  seats: Record<TvToolKey, TvToolSeats | null> & { total: TvSeats | null };
   money: TvMoney | null;
   J: ToolState;
   S: ToolState;

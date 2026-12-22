@@ -23,8 +23,12 @@ const removed = (name: string, overrides: Partial<ReclaimedAccount>): ReclaimedA
   email: `${name}@example.test`,
   day: "2026-12-08",
   prev_day: "2026-12-07",
+  kind: "changed",
   reason: "inactive",
   changed_at: null,
+  detail: null,
+  source: "snapshot",
+  actor: null,
   last: null,
   ...overrides,
 });
@@ -433,16 +437,41 @@ describe("overview #6 reclaim detail", () => {
     const jira = within(card).getByRole("region", { name: "Jira 회수" });
     const [reclaimed, added] = within(jira).getAllByRole("table");
     expect(within(reclaimed).getAllByRole("row").map((row) => row.textContent)).toEqual([
-      "이름회수일사유최근 활동",
-      "사용자 0112-08비활성활동 없음",
-      "사용자 0212-06 ~ 12-09 사이-오늘",
-      "사용자 03--15일 전",
+      "이름회수일이유바꾼 사람최근 활동",
+      "사용자 0112-08비활성화-활동 없음",
+      "사용자 0212-06 ~ 12-09 사이--오늘",
+      "사용자 03---15일 전",
     ]);
     expect(within(added).getAllByRole("row").map((row) => row.textContent)).toEqual(["이름들어온 날", "사용자 1112-09"]);
     const ss = within(card).getByRole("region", { name: "Smartsheet 회수" });
     const [ssReclaimed, ssAdded] = within(ss).getAllByRole("table");
-    expect(within(ssReclaimed).getAllByRole("row")[1]).toHaveTextContent("사용자 0812-06 11:30계정 종류 변경12일 전");
+    expect(within(ssReclaimed).getAllByRole("row")[1]).toHaveTextContent("사용자 0812-06 11:30계정 종류 변경-12일 전");
     expect(ssAdded).toHaveTextContent("없음");
+  });
+
+  it("splits 비활성화 and 삭제 rows and shows detail and who changed it [f5-2차-1]", async () => {
+    open((period) =>
+      buildDashboard(period, {
+        tools: {
+          jira: jiraTool(period, {
+            reclaim: {
+              ...jiraTool(period).reclaim,
+              reclaimed_list: [
+                removed("사용자 01", { detail: "User updated", source: "audit", actor: "관리자 김" }),
+                removed("사용자 02", { kind: "removed", reason: "deleted" }),
+              ],
+            },
+          }),
+          smartsheet: smartsheetTool(period),
+        },
+      }),
+    );
+    const card = await region("계정 회수 상세");
+    const jira = within(card).getByRole("region", { name: "Jira 회수" });
+    const [reclaimed] = within(jira).getAllByRole("table");
+    const rows = within(reclaimed).getAllByRole("row").map((row) => row.textContent);
+    expect(rows[1]).toBe("사용자 0112-08비활성화User updated관리자 김활동 없음");
+    expect(rows[2]).toBe("사용자 0212-08삭제-활동 없음");
   });
 
   it("shows 5 rows and 전체 보기 (n) / 접기 for the rest [A4-7]", async () => {

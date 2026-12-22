@@ -247,7 +247,7 @@ function Events({ tv }: { tv: Tv }) {
   return (
     <Cell span={5} n={3} title="변동 현황" note="칸 높이 = 건수">
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <EventLine totals={tv.events.totals} byTool={null} pool={overall(tv)?.accounts ?? null} width={700} height={310} font={24} small={22} />
+        <EventLine totals={tv.events.totals} byTool={null} reasons={tv.events.changed_by_reason} pool={overall(tv)?.accounts ?? null} width={700} height={310} font={24} small={22} />
       </div>
       {pending ? <div style={{ ...LAB, textAlign: "center" }}>{sinceText(pending)}</div> : null}
     </Cell>

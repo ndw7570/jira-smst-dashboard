@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { KindCounts, Tv, TvHeadline, TvKind, TvRange, TvSeats, TvSinceSlot, TvToolKey } from "../api/tv";
+import type { KindCounts, Tv, TvHeadline, TvKind, TvRange, TvSeats, TvSinceSlot, TvToolKey, TvToolSeats } from "../api/tv";
 import { prevTag, reasonKo, shortestCovered } from "../format";
 import { C, TOOL_LABEL, TOOLS, fmt, monthLabel } from "./theme";
 
@@ -75,7 +75,7 @@ export function prevWord(tv: Tv): string {
 
 export function seatSum(tv: Tv): TvSeats | null {
   if (tv.seats.total) return tv.seats.total;
-  const present = TOOLS.map((key) => tv.seats[key]).filter((s): s is TvSeats => s !== null);
+  const present = TOOLS.map((key) => tv.seats[key]).filter((s): s is TvToolSeats => s !== null);
   if (present.length === 0) return null;
   const nullable = (pick: (s: TvSeats) => number | null) =>
     present.some((s) => pick(s) === null) ? null : present.reduce((sum, s) => sum + (pick(s) ?? 0), 0);

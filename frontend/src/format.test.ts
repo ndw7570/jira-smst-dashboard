@@ -7,8 +7,12 @@ const removed = (overrides: Partial<ReclaimedAccount>): ReclaimedAccount => ({
   email: "user01@example.test",
   day: null,
   prev_day: null,
+  kind: null,
   reason: null,
   changed_at: null,
+  detail: null,
+  source: null,
+  actor: null,
   last: null,
   ...overrides,
 });
@@ -67,7 +71,9 @@ describe("reclaimDay", () => {
 describe("reasonKo", () => {
   it("names every reason in Korean and - for none", () => {
     expect(reasonKo("deleted")).toBe("삭제");
-    expect(reasonKo("inactive")).toBe("비활성");
+    expect(reasonKo("inactive")).toBe("비활성화");
+    expect(reasonKo("reactivated")).toBe("다시 활성");
+    expect(reasonKo("permission")).toBe("권한 변경");
     expect(reasonKo("unassigned")).toBe("배정 해제");
     expect(reasonKo("declined")).toBe("초대 거절");
     expect(reasonKo("seat_changed")).toBe("계정 종류 변경");

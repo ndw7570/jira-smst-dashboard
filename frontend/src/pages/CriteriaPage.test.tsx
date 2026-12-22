@@ -95,6 +95,38 @@ describe("criteria page #15", () => {
     expect(overdue).toHaveTextContent("미완료이고 기한이 지난 티켓 전부(우선순위 무관)");
   });
 
+  it("says old projects without an audit record get the first ticket day as an estimate [v0.0.5.4]", async () => {
+    renderApp("/criteria");
+    await screen.findByRole("heading", { name: "판단 기준" });
+    const project = screen.getByRole("region", { name: "프로젝트" });
+    expect(within(project).getByRole("term")).toHaveTextContent("프로젝트 생성일");
+    expect(within(project).getByRole("definition")).toHaveTextContent("감사 로그에 없는 옛 프로젝트는 첫 티켓 날짜로 추정");
+  });
+
+  it("shows the account change mapping table with eight reasons [f5-2차-1]", async () => {
+    renderApp("/criteria");
+    await screen.findByRole("heading", { name: "판단 기준" });
+    const table = screen.getByRole("table", { name: "계정 변동 매핑" });
+    const rows = within(table).getAllByRole("row");
+    expect(within(rows[0]).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "분류",
+      "이유",
+      "Jira 판정",
+      "Smartsheet 판정",
+      "지금 계정 수",
+    ]);
+    expect(rows.slice(1).map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual([
+      "새 계정",
+      "비활성화",
+      "다시 활성",
+      "배정 해제",
+      "초대 거절",
+      "계정 종류 변경",
+      "권한 변경",
+      "실제 삭제",
+    ]);
+  });
+
   it("opens a detail when its line is pressed", async () => {
     renderApp("/criteria");
     await screen.findByRole("heading", { name: "판단 기준" });

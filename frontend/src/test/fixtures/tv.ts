@@ -1,5 +1,5 @@
 import { http } from "msw";
-import type { KindCounts, Tv, TvMoney, TvTool } from "../../api/tv";
+import type { KindCounts, ReasonCounts, Tv, TvEventRow, TvMoney, TvSeats, TvTool } from "../../api/tv";
 import { ok, server } from "../server";
 
 const TODAY = "2026-12-17";
@@ -37,6 +37,25 @@ function tool(prefix: "j" | "s", base: number): TvTool {
 
 const kinds = (added: number, changed: number, removed: number): KindCounts => ({ added, changed, removed });
 
+export const noReasons: ReasonCounts = {
+  inactive: 0,
+  reactivated: 0,
+  unassigned: 0,
+  declined: 0,
+  seat_changed: 0,
+  permission: 0,
+  other: 0,
+};
+
+const line = (row: Pick<TvEventRow, "day" | "tool" | "kind" | "name" | "reason">): TvEventRow => ({
+  ...row,
+  prev_day: row.day,
+  detail: null,
+  source: "snapshot",
+  changed_at: null,
+  actor: null,
+});
+
 export const syntheticMoney: TvMoney = {
   seat_cost: 900_000,
   leaking: 120_000,
@@ -65,13 +84,14 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
     },
     events: {
       totals: kinds(1, 1, 1),
+      changed_by_reason: { ...noReasons, seat_changed: 1 },
       by_tool: { jira: kinds(1, 0, 0), smartsheet: kinds(0, 1, 1) },
-      prev: kinds(0, 0, 2),
+      prev: { ...kinds(0, 0, 2), changed_by_reason: noReasons },
       daily: DAYS.map((day, i) => ({ day, ...kinds(i === 3 ? 1 : 0, i === 10 ? 1 : 0, i === 20 ? 1 : 0) })),
       recent: [
-        { day: DAYS[20], tool: "smartsheet", kind: "removed", name: "가○수", reason: "seat_changed" },
-        { day: DAYS[10], tool: "smartsheet", kind: "changed", name: "BO***b", reason: null },
-        { day: DAYS[3], tool: "jira", kind: "added", name: "나○희", reason: null },
+        line({ day: DAYS[20], tool: "smartsheet", kind: "removed", name: "가○수", reason: "deleted" }),
+        line({ day: DAYS[10], tool: "smartsheet", kind: "changed", name: "BO***b", reason: "seat_changed" }),
+        line({ day: DAYS[3], tool: "jira", kind: "added", name: "나○희", reason: null }),
       ],
     },
     persons: {
@@ -86,10 +106,10 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
       ],
     },
     reclaim_total: { target: 10, reclaimed: 4, new: 2, remaining: 6, rate: 40 },
-    reclaimed_list: [{ day: DAYS[25], tool: "jira", name: "라○희", reason: "inactive" }],
+    reclaimed_list: [{ day: DAYS[25], tool: "jira", name: "라○희", kind: "changed", reason: "inactive" }],
     seats: {
-      jira: { seats: 12, unused: 4, freed: 2, reused: 1, freed_total: 5 },
-      smartsheet: { seats: 10, unused: 4, freed: 2, reused: 0, freed_total: 3 },
+      jira: { seats: 12, unused: 4, freed: 2, reused: 1, freed_total: 5, bought: null, remaining: null },
+      smartsheet: { seats: 10, unused: 4, freed: 2, reused: 0, freed_total: 3, bought: null, remaining: null },
       total: { seats: 22, unused: 8, freed: 4, reused: 1, freed_total: 8 },
     },
     money: null,
@@ -127,14 +147,15 @@ export function shortHistoryTv(): Tv {
     reclaimed_months: source.reclaimed_months.map((m) => ({ month: m.month, value: 0 })),
     reclaim: pending,
   });
-  const seats = (s: NonNullable<Tv["seats"]["jira"]>) => ({ ...s, freed: null, reused: null, freed_total: 0 });
+  const seats = <T extends TvSeats>(s: T): T => ({ ...s, freed: null, reused: null, freed_total: 0 });
   return {
     ...base,
     tools: { jira: young(base.tools.jira!), smartsheet: young(base.tools.smartsheet!) },
     events: {
       totals: kinds(0, 0, 0),
+      changed_by_reason: noReasons,
       by_tool: { jira: kinds(0, 0, 0), smartsheet: kinds(0, 0, 0) },
-      prev: kinds(0, 0, 0),
+      prev: { ...kinds(0, 0, 0), changed_by_reason: noReasons },
       daily: base.events.daily.map((d) => ({ day: d.day, ...kinds(0, 0, 0) })),
       recent: [],
     },
