@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
@@ -17,6 +18,7 @@ SS_TOKEN = "ss-SECRET-token-456"
 JIRA_BASE = "https://site.example.test"
 SS_BASE = "https://api.smartsheet.com/2.0"
 REPORT_IDS = {"30d": "301", "risk": "302", "90d": "303"}
+SHEET_PATH = re.compile(r"/sheets/(\d+)(/columns)?")
 BASE_TIME = datetime(2026, 12, 17, 1, 0, tzinfo=timezone.utc)
 NOW = datetime(2026, 12, 17, 1, 30, tzinfo=timezone.utc)
 
@@ -64,6 +66,8 @@ class FakeRemote:
         self.children = {}
         self.sheet_pages = [{"pageNumber": 1, "totalPages": 1, "data": []}]
         self.groups = []
+        self.sheet_columns = {}
+        self.sheet_rows = {}
         self.queued = {}
         self.requests = []
         self.patcher = mock.patch.object(http_module.requests, "request", side_effect=self.handle)
@@ -96,6 +100,12 @@ class FakeRemote:
             return reply(200, copy.deepcopy(self.plan_user_pages[params["page"] - 1]))
         if url == f"{SS_BASE}/sheets":
             return reply(200, copy.deepcopy(self.sheet_pages[params["page"] - 1]))
+        sheet = SHEET_PATH.fullmatch(url[len(SS_BASE):]) if url.startswith(SS_BASE) else None
+        if sheet and sheet[2]:
+            return reply(200, {"pageNumber": 1, "totalPages": 1,
+                               "data": copy.deepcopy(self.sheet_columns.get(int(sheet[1]), []))})
+        if sheet:
+            return self.sheet_reply(int(sheet[1]), params)
         if url == f"{SS_BASE}/groups":
             listed = [{"id": group["id"], "name": group["name"]} for group in self.groups]
             return reply(200, {"pageNumber": params["page"], "totalPages": 1, "data": listed})
@@ -111,6 +121,15 @@ class FakeRemote:
             path = url[len(SS_BASE):]
             return reply(200, copy.deepcopy(self.children[path][(params or {}).get("lastKey")]))
         raise AssertionError(f"예상 밖 요청 {method} {url}")
+
+    def sheet_reply(self, sheet_id, params):
+        wanted = {int(column_id) for column_id in params["columnIds"].split(",")}
+        columns = [column for column in self.sheet_columns.get(sheet_id, []) if column["id"] in wanted]
+        rows = [
+            {**row, "cells": [cell for cell in row["cells"] if cell["columnId"] in wanted]}
+            for row in self.sheet_rows.get(sheet_id, [])
+        ]
+        return reply(200, copy.deepcopy({"id": sheet_id, "columns": columns, "rows": rows}))
 
     def jql_requests(self):
         return [body for method, url, _, body in self.requests if url.endswith("/search/jql")]

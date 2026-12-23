@@ -6,16 +6,15 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.db.models import Min
 
-from usage.models import AccountDay, AccountEvent, Activity, JiraProject, MetricDay, SsSheet
+from usage.models import AccountDay, AccountEvent, JiraProject, MetricDay, SsSheet
 from usage.services import accounts, reclaim, summary
 from usage.services.api_time import kst_day
 from usage.services.day import unit_nodes
+from usage.services.months import TV_DAYS, month_series, next_month
 from usage.services.period import Period
 from usage.services.persons import TOOL_CELLS, build_persons
 from usage.services.tool_summary import ToolFacts, last_days_by, per_person, summarize_tool
 
-TV_DAYS = 30
-MONTHS = 6
 TOP_SIZE = 5
 LIST_SIZE = 5
 PERSON_ROWS = 7
@@ -100,53 +99,6 @@ def total_headline(parts: list[tuple[dict, ToolFacts]]) -> dict | None:
     }
 
 
-def month_ends(today: date) -> list[tuple[date, date]]:
-    ends = []
-    this_month = first = today.replace(day=1)
-    for _ in range(MONTHS):
-        end = today if first == this_month else next_month(first) - timedelta(days=1)
-        ends.append((first, end))
-        first = (first - timedelta(days=1)).replace(day=1)
-    return list(reversed(ends))
-
-
-def next_month(first: date) -> date:
-    return (first + timedelta(days=32)).replace(day=1)
-
-
-def month_list(tool: str, first: date, end: date, today: date) -> frozenset[str] | None:
-    if end == today:
-        return frozenset(accounts.account_list(tool))
-    day = (
-        AccountDay.objects.filter(tool=tool, day__gte=first, day__lte=end)
-        .order_by("-day").values_list("day", flat=True).first()
-    )
-    if day is None:
-        return None
-    return frozenset(AccountDay.objects.filter(tool=tool, day=day).values_list("user_key", flat=True))
-
-
-def month_series(tool: str, today: date) -> dict:
-    seats, unused, reclaimed = [], [], []
-    for first, end in month_ends(today):
-        month = f"{first:%Y-%m}"
-        keys = month_list(tool, first, end, today)
-        if keys is None:
-            seats.append({"month": month, "value": None})
-            unused.append({"month": month, "value": None})
-        else:
-            active = set(
-                Activity.objects.filter(
-                    tool=tool, user_key__in=keys, day__gte=end - timedelta(days=TV_DAYS - 1), day__lte=end,
-                ).values_list("user_key", flat=True).distinct()
-            )
-            seats.append({"month": month, "value": len(keys)})
-            unused.append({"month": month, "value": len(keys - active)})
-        left = reclaim.leaving(AccountEvent.objects.filter(tool=tool, day__gte=first, day__lte=end)).count()
-        reclaimed.append({"month": month, "value": left})
-    return {"seat_months": seats, "unused_months": unused, "reclaimed_months": reclaimed}
-
-
 def tool_reclaim_view(block: dict) -> dict:
     view = {field: block[field] for field in RECLAIM_FIELDS}
     view["rate"] = percent(block["reclaimed"], block["target"])
@@ -157,20 +109,27 @@ def unit_id(node_id: str) -> int:
     return int(node_id.split(":")[1])
 
 
-def units_view(tool: str, result: dict) -> dict:
-    ids = [unit_id(node["id"]) for node in unit_nodes(tool, result["tree"])]
-    active = UNIT_MODELS[tool].objects.filter(id__in=ids, is_deleted=False).count()
+def alive_unit_nodes(tool: str, result: dict) -> list[dict]:
+    nodes = unit_nodes(tool, result["tree"])
+    ids = [unit_id(node["id"]) for node in nodes]
+    alive = set(UNIT_MODELS[tool].objects.filter(id__in=ids, is_deleted=False).values_list("id", flat=True))
+    return [node for node in nodes if unit_id(node["id"]) in alive]
+
+
+def units_view(alive_nodes: list[dict], result: dict) -> dict:
+    active = len(alive_nodes)
     return {"total": active + len(result["quiet"]), "active": active}
 
 
 def tool_view(tool: str, result: dict, prev: dict, p: Period) -> dict:
+    alive_nodes = alive_unit_nodes(tool, result)
     return {
         **headline(result),
-        "units": units_view(tool, result),
+        "units": units_view(alive_nodes, result),
         "accounts_note": result["accounts_note"],
         "prev": headline(prev),
         "daily": result["daily"],
-        "top": [{"id": t["id"], "name": t["name"], "value": t["value"]} for t in result["top"][:TOP_SIZE]],
+        "top": [{"id": t["id"], "name": t["name"], "value": t["value"]} for t in alive_nodes[:TOP_SIZE]],
         **month_series(tool, p.today),
         "reclaim": tool_reclaim_view(result["reclaim"]),
     }

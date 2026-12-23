@@ -64,14 +64,20 @@ class SmartsheetInfoApiTest(ApiCase):
     def setUp(self):
         super().setUp()
         make_ss_table()
-        SsSheet.objects.filter(id=11).update(owner_id="b@x.test", created_at=datetime(2026, 5, 1, 1, tzinfo=UTC))
+        SsSheet.objects.filter(id=11).update(
+            owner_id="b@x.test", created_at=datetime(2026, 5, 1, 1, tzinfo=UTC), row_total=8, done_total=3,
+        )
+        SsSheet.objects.filter(id=12).update(row_total=0, done_total=0)
+        SsSheet.objects.filter(id=14).update(row_total=5, done_total=0)
 
-    def test_sheet_has_owner_and_created_but_no_progress(self):
+    def test_sheet_has_owner_created_and_progress(self):
         tree = self.results(DASHBOARD)["tools"]["smartsheet"]["tree"]
         workspace = top_node(tree, "w:1")
         sheet = top_node(workspace["children"], "s:11")
         self.assertEqual(sheet["owner"], {"name": "user b", "email": "b@x.test"})
-        self.assertIsNone(sheet["progress"])
+        self.assertEqual(sheet["progress"], {"done": 3, "total": 8})
+        self.assertIsNone(top_node(top_node(tree, "w:2")["children"], "s:12")["progress"])
+        self.assertIsNone(top_node(top_node(tree, "w:other")["children"], "s:13")["progress"])
         self.assertEqual(sheet["created"], {"day": "2026-05-01", "estimated": False})
         self.assertEqual(sheet["first_activity"], {"day": "2026-12-08", "before_history": False})
         self.assertEqual((workspace["owner"], workspace["progress"], workspace["created"]), (None, None, None))
@@ -80,9 +86,14 @@ class SmartsheetInfoApiTest(ApiCase):
     def test_unit_sheet_and_workspace(self):
         sheet = self.results(UNIT + "s:11")
         self.assertEqual(sheet["owner"], {"name": "user b", "email": "b@x.test"})
+        self.assertEqual(sheet["progress"], {"done": 3, "total": 8})
         quiet_sheet = self.results(UNIT + "s:14")
         self.assertEqual((quiet_sheet["owner"], quiet_sheet["first_activity"]), (None, None))
+        self.assertEqual(quiet_sheet["progress"], {"done": 0, "total": 5})
+        self.assertIsNone(self.results(UNIT + "s:12")["progress"])
+        self.assertIsNone(self.results(UNIT + "w:1")["progress"])
         other = self.results(UNIT + "w:other")
+        self.assertIsNone(other["progress"])
         self.assertEqual(other["first_activity"], {"day": "2026-12-03", "before_history": False})
 
 

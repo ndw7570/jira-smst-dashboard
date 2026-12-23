@@ -450,6 +450,29 @@ class TvUnitsTest(TvCase):
         self.assertEqual(tools["jira"]["units"], {"total": 2, "active": 1})
         self.assertEqual(tools["smartsheet"]["units"], {"total": 4, "active": 3})
 
+    def test_top_lists_leave_out_deleted_units_and_fill_from_next_ranks(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        JiraProject.objects.create(id=103, key="GONE", name="Gone", is_deleted=True)
+        for item in range(900, 904):
+            make_activity("jira", "A", date(2026, 12, 16), item, 103)
+        for n in range(6):
+            JiraProject.objects.create(id=200 + n, key=f"K{n}", name=f"K{n}")
+            make_activity("jira", "A", date(2026, 12, 16), 800 + n, 200 + n)
+        SsSheet.objects.create(id=15, workspace_id=1, name="S5", is_deleted=True)
+        for item in range(150, 154):
+            make_activity("smartsheet", "a@x.test", date(2026, 12, 16), item, 15)
+        tv = self.tv_results()
+        board = self.results(DASHBOARD)
+        for tool, gone in (("jira", "j:103"), ("smartsheet", "s:15")):
+            self.assertEqual(board["tools"][tool]["top"][0]["id"], gone)
+            kept = [row for row in board["tools"][tool]["top"] if row["id"] != gone]
+            self.assertEqual(tv["tools"][tool]["top"], kept[:5], tool)
+        self.assertEqual(len(tv["tools"]["jira"]["top"]), 5)
+        tops = [tv["tools"][tool]["top"] for tool in ("jira", "smartsheet")]
+        self.assertNotIn("(삭제됨)", json.dumps(tops, ensure_ascii=False))
+
     def test_units_follow_the_chosen_period(self):
         succeed(JIRA, SMARTSHEET)
         make_jira_table()

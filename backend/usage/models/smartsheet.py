@@ -42,6 +42,8 @@ class SsSheet(models.Model):
         db_column="owner_email", related_name="owned_sheets",
     )
     created_at = models.DateTimeField(null=True, blank=True)
+    row_total = models.IntegerField(null=True, blank=True)
+    done_total = models.IntegerField(null=True, blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

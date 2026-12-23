@@ -66,12 +66,14 @@ def smartsheet_info(history_from: date | None) -> dict[str, dict]:
     sheet_workspace = {}
     infos = {f"s:{unit_id}": {**empty_info(), "first_activity": first_activity_view(first, history_from)}
              for unit_id, first in firsts.items()}
-    sheets = SsSheet.objects.values_list("id", "workspace_id", "owner__name", "owner_id", "created_at")
-    for sheet_id, workspace_id, name, email, created_at in sheets:
+    sheets = SsSheet.objects.values_list(
+        "id", "workspace_id", "owner__name", "owner_id", "created_at", "done_total", "row_total",
+    )
+    for sheet_id, workspace_id, name, email, created_at, done, total in sheets:
         sheet_workspace[sheet_id] = workspace_id
         infos[f"s:{sheet_id}"] = {
-            **empty_info(),
             "owner": owner_view(name, email),
+            "progress": progress_view(done, total),
             "created": created_view(created_at, False),
             "first_activity": first_activity_view(firsts.get(sheet_id), history_from),
         }

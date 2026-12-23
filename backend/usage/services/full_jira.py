@@ -14,6 +14,7 @@ RISK_JQL = (
 )
 OPEN_JQL = "statusCategory != Done"
 OVERDUE_OPEN_JQL = "duedate < now() AND statusCategory != Done"
+NO_SUBTASKS = "issuetype not in subTaskIssueTypes()"
 SOFTWARE_ROLE = "jira-software"
 DISAPPEAR_MARGIN = timedelta(hours=1)
 
@@ -99,8 +100,8 @@ def sync_project_info(api):
     first_tickets = first_ticket_times()
     for project in JiraProject.objects.filter(is_deleted=False).order_by("id"):
         project.lead_id = lead_id(api.project_lead(project.id))
-        project.issue_total = api.approximate_count(f"project = {project.id}")
-        project.done_total = api.approximate_count(f"project = {project.id} AND statusCategory = Done")
+        project.issue_total = api.approximate_count(f"project = {project.id} AND {NO_SUBTASKS}")
+        project.done_total = api.approximate_count(f"project = {project.id} AND {NO_SUBTASKS} AND statusCategory = Done")
         first = first_tickets.get(project.id)
         if first is not None and (project.created_at is None or project.created_estimated):
             project.created_at = first if project.created_at is None else min(project.created_at, first)

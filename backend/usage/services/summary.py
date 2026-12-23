@@ -4,6 +4,7 @@ from django.conf import settings
 
 from usage.models import CollectRun
 from usage.services import reclaim, status
+from usage.services.months import month_keys, seat_months
 from usage.services.period import Period
 from usage.services.persons import build_persons
 from usage.services.risk import jira_risk_rows, jira_risk_total, risk_rows
@@ -33,6 +34,7 @@ def summarize_with_facts(p: Period, now: datetime) -> tuple[dict, dict[str, Tool
             continue
         result, facts[tool] = summarize_tool(tool, p)
         result["reclaim"] = reclaim.tool_reclaim(tool, p, facts[tool])
+        result["seat_months"] = seat_months(month_keys(tool, p.today))
         tools[tool] = result
     return {
         "today": p.today.isoformat(),

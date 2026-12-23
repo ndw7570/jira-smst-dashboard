@@ -6,10 +6,13 @@ from usage.services import account_state, accounts, incremental
 from usage.services.accounts import USERS_FALLBACK
 from usage.services.api_time import parse_optional_time
 from usage.services.http import ApiCallError
+from usage.services.judge import js_trim, ss_cat
 from usage.services.settings_view import collect_config
-from usage.services.upsert_smartsheet import ensure_ss_user
+from usage.services.upsert_smartsheet import cell_text, ensure_ss_user, roles_of
 
 GROUPS_FAILED = "그룹 구성원 받기 실패, 그룹 비교 건너뜀"
+PROGRESS_FAILED = "시트 완료율 받기 실패"
+STATUS_ROLE = "status"
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +137,43 @@ def sync_sheet_info(api):
         )
 
 
+def status_column_id(columns):
+    return next((column["id"] for column in columns if STATUS_ROLE in roles_of(column)), None)
+
+
+def status_texts(rows, column_id):
+    for row in rows:
+        cell = next((cell for cell in row.get("cells", []) if cell.get("columnId") == column_id), None)
+        text = js_trim(cell_text(cell) or "")
+        if text:
+            yield text
+
+
+def sheet_progress(api, sheet_id):
+    column_id = status_column_id(api.sheet_columns(sheet_id))
+    if column_id is None:
+        return None, None
+    texts = list(status_texts(api.sheet_column_rows(sheet_id, column_id), column_id))
+    if not texts:
+        return None, None
+    return len(texts), sum(1 for text in texts if ss_cat(text) == "done")
+
+
+def sync_sheet_progress(api):
+    failures = []
+    for sheet_id in SsSheet.objects.filter(is_deleted=False).order_by("id").values_list("id", flat=True):
+        try:
+            row_total, done_total = sheet_progress(api, sheet_id)
+        except ApiCallError as error:
+            logger.error("시트 %s 완료율을 받지 못해 건너뜁니다: %s", sheet_id, error)
+            failures.append(error)
+            continue
+        SsSheet.objects.filter(id=sheet_id).update(row_total=row_total, done_total=done_total)
+    if not failures:
+        return None
+    return f"{PROGRESS_FAILED} {len(failures)}개: {failures[0]}"
+
+
 def recent_people(now):
     recent = SsRow.objects.filter(is_deleted=False, modified_at__gte=now - timedelta(days=30))
     people = set(recent.values_list("modifier_id", flat=True)) | set(recent.values_list("creator_id", flat=True))
@@ -157,6 +197,7 @@ def run(api, now):
     sync_workspaces(api, config.ss_workspaces)
     incremental.apply_reports(api, config, None, now)
     sync_sheet_info(api)
+    progress_notice = sync_sheet_progress(api)
     if listed is None:
         return USERS_FALLBACK
     mark_gone_people(set(listed), now)
@@ -164,4 +205,5 @@ def run(api, now):
     accounts.write_day(
         "smartsheet", now, ss_plan_known=True, states=plan_states(listed, members), group_names=group_names,
     )
-    return GROUPS_FAILED if members is None else None
+    notices = [GROUPS_FAILED if members is None else None, progress_notice]
+    return "; ".join(notice for notice in notices if notice) or None

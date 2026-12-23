@@ -4,6 +4,7 @@ from django.test import override_settings
 
 from usage.models import JiraIssue, JiraProject, JiraUser, MetricDay, SsSheet, SsUser
 from usage.services import full_jira, full_smartsheet
+from usage.services.accounts import USERS_FALLBACK
 from usage.services.http import ApiCallError, Http
 from usage.services.jira_api import JiraApi
 from usage.services.smartsheet_api import SmartsheetApi
@@ -17,6 +18,7 @@ RISK_JQL = (
     "statusCategory != Done AND ((duedate < now() AND priority in (Highest, High)) OR flagged is not EMPTY)"
 )
 FLAG_FIELD = "customfield_10021"
+NO_SUBTASKS = "issuetype not in subTaskIssueTypes()"
 TODAY = date(2026, 12, 17)
 
 
@@ -47,12 +49,13 @@ def counts_paths(remote):
 
 @collect_settings
 class JiraProjectInfoTests(PostgresTestCase):
-    def test_lead_and_counts_from_jira(self):
+    def test_lead_and_counts_without_subtasks_from_jira(self):
         remote = FullRemote()
         remote.leads = {"10001": person("acc-kim"), "10002": person("acc-new-lead", active=False)}
         remote.counts.update({
-            "project = 10001": 40, "project = 10001 AND statusCategory = Done": 25,
-            "project = 10002": 0, "project = 10002 AND statusCategory = Done": 0,
+            f"project = 10001 AND {NO_SUBTASKS}": 40, f"project = 10001 AND {NO_SUBTASKS} AND statusCategory = Done": 25,
+            "project = 10001": 55, "project = 10001 AND statusCategory = Done": 33,
+            f"project = 10002 AND {NO_SUBTASKS}": 0, f"project = 10002 AND {NO_SUBTASKS} AND statusCategory = Done": 0,
         })
         run_jira(remote)
         first = JiraProject.objects.get(id=10001)
@@ -66,7 +69,8 @@ class JiraProjectInfoTests(PostgresTestCase):
             ("/rest/api/3/project/10001", {"expand": "lead"}),
             ("/rest/api/3/project/10002", {"expand": "lead"}),
         ])
-        self.assertIn("project = 10001 AND statusCategory = Done", counts_paths(remote))
+        self.assertIn(f"project = 10001 AND {NO_SUBTASKS} AND statusCategory = Done", counts_paths(remote))
+        self.assertNotIn("project = 10001", counts_paths(remote))
 
     def test_known_lead_is_not_marked_deleted(self):
         make_jira_user("acc-kim", "김", assignable=True)
@@ -220,6 +224,85 @@ class SmartsheetSheetInfoTests(PostgresTestCase):
         remote.queue(f"{SS_BASE}/sheets", reply(500))
         with self.assertRaises(ApiCallError):
             run_smartsheet(remote)
+
+
+def status_cell(column_id, value):
+    return {"columnId": column_id, "value": value, "displayValue": value}
+
+
+def sheet_rows(column_id, *values):
+    return [{"id": 5000 + n, "cells": [] if value is None else [status_cell(column_id, value)]}
+            for n, value in enumerate(values)]
+
+
+def sheet_reads(remote, sheet_id):
+    return [(url.removeprefix(SS_BASE), params) for _, url, params, _ in remote.requests
+            if url.startswith(f"{SS_BASE}/sheets/{sheet_id}")]
+
+
+@collect_settings
+class SmartsheetProgressTests(PostgresTestCase):
+    def setUp(self):
+        self.workspace = make_workspace(1, "개발")
+        SsSheet.objects.create(id=11, name="S1", workspace=self.workspace)
+
+    def test_status_column_counts_rows_with_value_and_done_rows(self):
+        remote = FakeRemote()
+        remote.sheet_columns[11] = [{"id": 1, "title": "작업", "primary": True}, {"id": 2, "title": " STATUS "}]
+        remote.sheet_rows[11] = sheet_rows(2, "완료", "Complete", "진행 중", "", None, "  ", "보류", "알 수 없음")
+        run_smartsheet(remote)
+        sheet = SsSheet.objects.get(id=11)
+        self.assertEqual((sheet.row_total, sheet.done_total), (5, 2))
+        self.assertEqual(sheet_reads(remote, 11), [
+            ("/sheets/11/columns", {"includeAll": "true"}),
+            ("/sheets/11", {"columnIds": "2"}),
+        ])
+
+    def test_sheet_without_status_column_gets_nulls_with_one_call(self):
+        SsSheet.objects.filter(id=11).update(row_total=4, done_total=1)
+        remote = FakeRemote()
+        remote.sheet_columns[11] = [{"id": 1, "title": "Status 메모"}, {"id": 3, "title": "상태"}]
+        run_smartsheet(remote)
+        sheet = SsSheet.objects.get(id=11)
+        self.assertEqual((sheet.row_total, sheet.done_total), (None, None))
+        self.assertEqual(sheet_reads(remote, 11), [("/sheets/11/columns", {"includeAll": "true"})])
+
+    def test_status_column_without_values_gets_nulls(self):
+        remote = FakeRemote()
+        remote.sheet_columns[11] = [{"id": 2, "title": "Status"}]
+        remote.sheet_rows[11] = sheet_rows(2, None, "", " ")
+        run_smartsheet(remote)
+        sheet = SsSheet.objects.get(id=11)
+        self.assertEqual((sheet.row_total, sheet.done_total), (None, None))
+
+    def test_one_failing_sheet_is_skipped_and_reported(self):
+        SsSheet.objects.create(id=12, name="S2", workspace=self.workspace, row_total=9, done_total=3)
+        remote = FakeRemote()
+        remote.sheet_columns[11] = [{"id": 2, "title": "Status"}]
+        remote.sheet_rows[11] = sheet_rows(2, "완료", "대기")
+        remote.queue(f"{SS_BASE}/sheets/12/columns", reply(404))
+        with self.assertLogs("usage.services.full_smartsheet", "ERROR") as logs:
+            notice = run_smartsheet(remote)
+        self.assertIn("HTTP 404 GET /sheets/{id}/columns", logs.output[0])
+        self.assertEqual(notice, "시트 완료율 받기 실패 1개: HTTP 404 GET /sheets/{id}/columns")
+        totals = dict(SsSheet.objects.filter(id__in=[11, 12]).values_list("id", "row_total"))
+        self.assertEqual(totals, {11: 2, 12: 9})
+        self.assertEqual(SsSheet.objects.get(id=12).done_total, 3)
+
+    def test_deleted_sheet_is_not_read(self):
+        SsSheet.objects.create(id=13, name="S3", workspace=self.workspace, is_deleted=True)
+        remote = FakeRemote()
+        run_smartsheet(remote)
+        self.assertEqual(sheet_reads(remote, 13), [])
+        self.assertEqual(sheet_reads(remote, 11), [("/sheets/11/columns", {"includeAll": "true"})])
+
+    def test_sheet_failure_keeps_users_fallback_notice_exact(self):
+        remote = FakeRemote()
+        remote.queue(f"{SS_BASE}/users", reply(403))
+        remote.queue(f"{SS_BASE}/sheets/11/columns", reply(500))
+        with self.assertLogs("usage.services.full_smartsheet", "ERROR"):
+            notice = run_smartsheet(remote)
+        self.assertEqual(notice, USERS_FALLBACK)
 
 
 @override_settings(JIRA_FLAGGED_FIELD="customfield_19999")

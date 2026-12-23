@@ -93,6 +93,11 @@ def alive_units(tool: str) -> set[str]:
     }
 
 
+def undeleted_units(tool: str) -> set[str]:
+    model, prefix = (JiraProject, "j") if tool == "jira" else (SsSheet, "s")
+    return {f"{prefix}:{pk}" for pk in model.objects.filter(is_deleted=False).values_list("id", flat=True)}
+
+
 def ordered(values: list, key) -> bool:
     return all(key(a) <= key(b) for a, b in zip(values, values[1:]))
 
@@ -366,7 +371,12 @@ def check_tv(report: Report, label: str, now: datetime) -> None:
             continue
         for name in TV_FIELDS:
             report.expect("I15", mine[name] == theirs[name], where, f"{tool}.{name} 다름")
-        report.expect("I15", mine["top"] == theirs["top"][:5], where, f"{tool}.top 다름")
+        undeleted = undeleted_units(tool)
+        kept = [{"id": n["id"], "name": n["name"], "value": n["value"]}
+                for n in sorted(unit_nodes(tool, theirs["tree"]), key=lambda n: (-n["value"], n["name"]))
+                if n["id"] in undeleted]
+        report.expect("I15", mine["top"] == kept[:5], where, f"{tool}.top 다름")
+        report.expect("I15", mine["seat_months"] == theirs["seat_months"], where, f"{tool}.seat_months 다름")
         for name in TV_RECLAIM_FIELDS:
             report.expect("I15", mine["reclaim"][name] == theirs["reclaim"][name], where,
                           f"{tool}.reclaim.{name} tv={mine['reclaim'][name]} dashboard={theirs['reclaim'][name]}")

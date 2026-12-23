@@ -147,7 +147,7 @@ class SpaceTests(PostgresTestCase):
         remote = FullRemote()
         remote.spaces.append(space(10003, "P03", archived=True))
         remote.spaces.append(space(10004, "P04", deleted=True))
-        remote.counts["project = 10001"] = 40
+        remote.counts["project = 10001 AND issuetype not in subTaskIssueTypes()"] = 40
         run_full(remote)
         projects = {row["id"]: row for row in JiraProject.objects.values()}
         self.assertEqual(projects[10001]["name"], "샘플 P01")

@@ -16,7 +16,7 @@ from usage.services.api_time import KST
 from usage.services.period import Period
 from usage.services.reclaim import tool_reclaim
 from usage.services.tool_summary import summarize_tool
-from usage.tests.factories import make_row, make_run, make_sheet
+from usage.tests.factories import make_account_days, make_row, make_run, make_sheet
 from usage.tests.table_data import TODAY, make_jira_table, make_ss_table
 from usage.tests.test_api import JIRA, NOW, SMARTSHEET, ApiCase, Tier, person, succeed
 
@@ -111,6 +111,7 @@ class DashboardBodyTest(ApiCase):
         for tool in ("jira", "smartsheet"):
             expected, facts = summarize_tool(tool, period)
             expected["reclaim"] = tool_reclaim(tool, period, facts)
+            expected["seat_months"] = results["tools"][tool]["seat_months"]
             self.assertEqual(results["tools"][tool], expected)
         self.assertEqual(results["reclaim_total"], {"target": 4, "reclaimed": 2, "new": 2, "remaining": 2})
         self.assertIsNone(results["J"]["error"])
@@ -245,6 +246,28 @@ def grow(accounts, tickets, rows, lines):
 
 
 @override_settings(ACTIVITY_BACKFILL_DAYS=30)
+class DashboardSeatMonthsTest(ApiCase):
+    def test_seat_months_are_the_tv_six_month_counts(self):
+        make_jira_table()
+        make_ss_table()
+        make_account_days("jira", [date(2026, 11, 30)], ["A", "B", "C", "Z"])
+        make_account_days("jira", [date(2026, 10, 15)], ["A"])
+        tools = self.results(DASHBOARD + LAST_7)["tools"]
+        jira = tools["jira"]["seat_months"]
+        self.assertEqual([m["month"] for m in jira], ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"])
+        self.assertEqual([m["value"] for m in jira], [None, None, None, 1, 4, 3])
+        self.assertEqual([m["value"] for m in tools["smartsheet"]["seat_months"]], [None, None, None, None, None, 3])
+        tv_tools = self.results("/api/usage/tv/")["tools"]
+        for tool in ("jira", "smartsheet"):
+            self.assertEqual(tools[tool]["seat_months"], tv_tools[tool]["seat_months"], tool)
+
+    def test_seat_months_do_not_follow_the_chosen_period(self):
+        make_jira_table()
+        make_ss_table()
+        short = self.results(DASHBOARD + "?from=2026-12-01&to=2026-12-05")["tools"]["jira"]["seat_months"]
+        self.assertEqual(short, self.results(DASHBOARD + LAST_7)["tools"]["jira"]["seat_months"])
+
+
 class DashboardScaleTest(ApiCase):
     def measure(self, query):
         with CaptureQueriesContext(connection) as ctx:

@@ -71,6 +71,20 @@ class SmartsheetApi:
                 return
             page_number += 1
 
+    def sheet_columns(self, sheet_id):
+        path = f"/sheets/{sheet_id}/columns"
+        page = self.http.get(path, {"includeAll": "true"})
+        if "data" not in page:
+            raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
+        return page["data"]
+
+    def sheet_column_rows(self, sheet_id, column_id):
+        path = f"/sheets/{sheet_id}"
+        sheet = self.http.get(path, {"columnIds": str(column_id)})
+        if "rows" not in sheet:
+            raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
+        return sheet["rows"]
+
     def groups(self):
         page_number = 1
         while True:

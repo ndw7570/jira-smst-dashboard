@@ -34,7 +34,7 @@ UnitResponse = inline_serializer("UsageUnit", {
         "count": serializers.IntegerField(),
     }, many=True),
     "owner": serializers.JSONField(allow_null=True, help_text="{name, email}, 워크스페이스는 null"),
-    "progress": serializers.JSONField(allow_null=True, help_text="{done, total}, Jira 만, 티켓 0 이면 null"),
+    "progress": serializers.JSONField(allow_null=True, help_text="{done, total}, Jira 스페이스와 Smartsheet 시트, total 0 이나 없음이면 null"),
     "created": serializers.JSONField(allow_null=True, help_text="{day, estimated}"),
     "first_activity": serializers.JSONField(allow_null=True, help_text="{day, before_history}"),
 })
