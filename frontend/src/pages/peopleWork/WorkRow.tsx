@@ -44,7 +44,7 @@ function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkTool
                 <TableCell>
                   <StageBar stages={unit} tone={tool} rate={rateText(unit.rate)} />
                 </TableCell>
-                <TableCell className="num text-right">{`완료 ${unit.done}, 진행 중 ${unit.doing}, 할 일 ${unit.todo}`}</TableCell>
+                <TableCell className="text-right">{`완료 ${unit.done}, 진행 중 ${unit.doing}, 할 일 ${unit.todo}`}</TableCell>
                 <TableCell className="text-right">
                   <Overdue value={unit.overdue} />
                 </TableCell>
@@ -77,7 +77,7 @@ function Side({ person, days, last }: { person: WorkPerson; days: number; last: 
       {rows.map(([label, value]) => (
         <li key={label} className="flex justify-between border-b border-dashed border-line py-1.5 text-sm text-ink-2">
           <span>{label}</span>
-          <b className="num">{value}</b>
+          <b>{value}</b>
         </li>
       ))}
     </ul>
