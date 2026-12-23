@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useDashboard } from "../api/dashboard";
 import { ApiError } from "../api/envelope";
-import { useIsAdmin } from "../auth/useMe";
+import { useIsAdmin, useShowsPeopleWork } from "../auth/useMe";
 import { PeriodControl } from "../period/PeriodControl";
 import { periodSearch, usePeriod, usePresetFollowsToday } from "../period/usePeriod";
-import { accountsTab, mainTabs, showsPeriod, visibleTabs } from "../tabs";
+import { allTabs, showsPeriod, visibleTabs } from "../tabs";
 import { ownSearch, tabSearch, TabMemoryContext, type TabMemory } from "../tabMemory";
 import { UnitPanelProvider } from "../unit/UnitPanelProvider";
 import { TopBar } from "./TopBar";
@@ -39,14 +39,15 @@ function Main() {
 export function AppShell() {
   usePresetFollowsToday();
   const isAdmin = useIsAdmin();
+  const peopleWork = useShowsPeopleWork();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const search = periodSearch(params);
-  const tabs = visibleTabs(isAdmin);
+  const tabs = visibleTabs(isAdmin, peopleWork);
   const withPeriod = showsPeriod(pathname);
   const [memory, setMemory] = useState<TabMemory>({});
   const own = ownSearch(params);
-  const known = [...mainTabs, accountsTab].some((tab) => tab.to === pathname);
+  const known = allTabs.some((tab) => tab.to === pathname);
   if (known && (memory[pathname] ?? "") !== own) setMemory({ ...memory, [pathname]: own });
 
   return (

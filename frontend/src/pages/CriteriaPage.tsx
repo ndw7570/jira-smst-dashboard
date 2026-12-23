@@ -1,6 +1,11 @@
+import { useDashboard } from "../api/dashboard";
+import { usePeopleWork } from "../api/peopleWork";
+import { useShowsPeopleWork } from "../auth/useMe";
 import { Criteria } from "../components/Criteria";
 import { Card } from "../components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
+import { DEFAULT_MAX_DAYS } from "../period/PeriodControl";
+import { usePeriod } from "../period/usePeriod";
 
 const SHORTCUTS: [string, string][] = [
   ["A", "순환 ↔ 전체"],
@@ -28,6 +33,36 @@ const PROJECT_WORDS: [string, string][] = [
   ],
   ["완료율", "완료 상태 티켓(시트는 행) ÷ 전체(하위 작업 제외, 시트는 상태가 있는 행). 하루 1회, Jira 는 대략 개수"],
 ];
+
+const PEOPLE_WORK_WORDS: [string, string][] = [
+  ["맡은 작업", "담당자가 이 사람인 Jira 티켓(하위 작업 제외)과 Smartsheet 행. Jira 는 지금 미완료이거나 조회 기간 안에 완료된 티켓"],
+  ["진행 단계", "할 일, 진행 중, 완료. Jira 는 상태 범주, Smartsheet 는 상태 칸(할 일은 할 일, 완료는 완료, 진행과 보류와 기타는 진행 중)"],
+  ["완료율", "완료 ÷ 맡은 작업, 정수 %(0.5 는 올림). 맡은 작업이 없으면 -"],
+  ["기한 지남", "미완료이고 기한이 오늘 전. 기한 칸이 없는 Smartsheet 시트는 세지 않음"],
+  ["활동", "조회 기간에 티켓과 행에 남긴 기록 수(다른 탭과 같은 셈). 실제로 일한 시간이 아님"],
+  ["일한 사람", "조회 기간에 활동이 1건 이상인 사람"],
+  ["프로젝트", "맡은 작업이 있거나 조회 기간에 활동한 Jira 스페이스와 Smartsheet 시트. 삭제된 것은 빠짐"],
+];
+
+function sheetsLine(work: ReturnType<typeof usePeopleWork>): string {
+  if (work.data !== undefined) return `${work.data.ss_sheets_without_assignee}개. 이 시트의 행은 맡은 작업에 들어가지 않습니다`;
+  if (work.isError) return `불러오지 못했습니다. ${work.error instanceof Error ? work.error.message : String(work.error)}`;
+  return "불러오는 중";
+}
+
+function PeopleWorkWords() {
+  const period = usePeriod();
+  const maxDays = useDashboard(period).data?.max_days ?? DEFAULT_MAX_DAYS;
+  const work = usePeopleWork({ from: period.from, to: period.to, tool: "all" }, true);
+  const words: [string, string][] = [
+    ...PEOPLE_WORK_WORDS,
+    ["완료 티켓 범위", `최근 ${maxDays}일 안에 완료된 것만 받습니다`],
+    ["지금 미완료", "고른 기간과 상관없이 지금 기준"],
+    ["Smartsheet 기준", "조회 기간 기준이 아니라 마지막으로 읽은 날(하루 1회) 기준. 기한 지남도 읽은 날 기준"],
+    ["담당자 칸 없는 시트", sheetsLine(work)],
+  ];
+  return <Words title="사람별 업무" words={words} />;
+}
 
 const MAPPING_HEADS = ["분류", "이유", "Jira 판정", "Smartsheet 판정", "지금 계정 수"];
 
@@ -134,6 +169,7 @@ function Words({ title, words }: { title: string; words: [string, string][] }) {
 }
 
 export function CriteriaPage() {
+  const peopleWork = useShowsPeopleWork();
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-xl font-semibold">판단 기준</h2>
@@ -142,6 +178,7 @@ export function CriteriaPage() {
         <Words title="계정과 이용자" words={WORDS} />
         <Words title="Jira 주의 티켓" words={JIRA_RISK_WORDS} />
         <Words title="프로젝트" words={PROJECT_WORDS} />
+        {peopleWork ? <PeopleWorkWords /> : null}
         <Mapping />
       </Card>
       <Card>

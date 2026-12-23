@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard, Person } from "../api/dashboard";
 import { buildDashboard, jiraRisk, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
+import { serveMe, servePeopleWork, workAdmin, workPerson } from "../test/fixtures/peopleWork";
 import { renderApp } from "../test/renderApp";
 import { CHART_COLORS, echarts } from "../charts/echarts";
 import { palette } from "../styles/tokens";
@@ -153,6 +154,20 @@ describe("full print view [f5-2차-8 f5-16]", () => {
     }
     expect(screen.queryByRole("navigation", { name: "화면" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "보고서 PDF" })).not.toBeInTheDocument();
+  });
+
+  it.each([FULL, SUMMARY])("%s has no 사람별 업무 even for an administrator with the switch on [f8-5]", async (path) => {
+    serveMe(workAdmin);
+    const requests = servePeopleWork((days) => ({
+      summary: { people_active: 1, task_total: 4, done_total: 2, rate: 50, overdue: 0 },
+      people: [workPerson(days)],
+      ss_sheets_without_assignee: 0,
+    }));
+    const { root } = await openReport(path);
+    expect(root).not.toHaveTextContent("사람별 업무");
+    expect(root).not.toHaveTextContent("맡은 작업");
+    expect(root).not.toHaveTextContent("가나다");
+    expect(requests).toEqual([]);
   });
 
   it("puts the summary key numbers and sentences first", async () => {

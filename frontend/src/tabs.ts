@@ -14,11 +14,17 @@ export const mainTabs: TabItem[] = [
 
 export const accountsTab: TabItem = { to: "/accounts", label: "계정 관리", period: false };
 
-export function visibleTabs(isAdmin: boolean): TabItem[] {
+export const peopleWorkTab: TabItem = { to: "/people-work", label: "사람별 업무", period: true };
+
+export const allTabs: TabItem[] = [...mainTabs, peopleWorkTab, accountsTab];
+
+export function visibleTabs(isAdmin: boolean, peopleWork = false): TabItem[] {
   if (!isAdmin) return mainTabs;
-  return [...mainTabs.filter((tab) => tab.to !== "/criteria"), accountsTab, ...mainTabs.filter((tab) => tab.to === "/criteria")];
+  const work = peopleWork ? [peopleWorkTab] : [];
+  const withWork = mainTabs.flatMap((tab) => (tab.to === "/people" ? [tab, ...work] : [tab]));
+  return [...withWork.filter((tab) => tab.to !== "/criteria"), accountsTab, ...withWork.filter((tab) => tab.to === "/criteria")];
 }
 
 export function showsPeriod(pathname: string) {
-  return [...mainTabs, accountsTab].find((tab) => tab.to === pathname)?.period ?? true;
+  return allTabs.find((tab) => tab.to === pathname)?.period ?? true;
 }

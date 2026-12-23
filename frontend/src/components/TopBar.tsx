@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { DOT_TAG, dotState, referenceTime, useDashboard, useToolStates } from "../api/dashboard";
 import { dayRoot } from "../api/day";
+import { peopleWorkRoot } from "../api/peopleWork";
 import { unitRoot } from "../api/unit";
 import { useAuth } from "../auth/AuthProvider";
 import { useMe } from "../auth/useMe";
@@ -28,6 +29,7 @@ function RefreshButton() {
         refreshToday();
         queryClient.removeQueries({ queryKey: unitRoot });
         queryClient.removeQueries({ queryKey: dayRoot });
+        void queryClient.invalidateQueries({ queryKey: peopleWorkRoot });
         void dashboard.refetch();
       }}
     >

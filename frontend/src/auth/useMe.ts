@@ -10,6 +10,7 @@ export interface Me {
   tier: "user" | "operator" | "admin" | "master";
   grantable_roles: string[];
   must_change_password: boolean;
+  people_work_enabled?: boolean;
 }
 
 export const meKey = ["me"] as const;
@@ -35,4 +36,9 @@ export function useIsSystemAdmin() {
 export function useIsAdmin() {
   const me = useMe();
   return me.data !== undefined && adminTiers.includes(me.data.tier);
+}
+
+export function useShowsPeopleWork() {
+  const me = useMe().data;
+  return me !== undefined && adminTiers.includes(me.tier) && me.people_work_enabled === true;
 }

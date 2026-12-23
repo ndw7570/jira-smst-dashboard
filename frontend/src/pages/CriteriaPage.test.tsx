@@ -1,7 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { serveMe, servePeopleWork, workAdmin } from "../test/fixtures/peopleWork";
 import { renderApp } from "../test/renderApp";
+import { operator } from "../test/server";
 
 const EXPECTED: [string, string, string | null][] = [
   ["활동", "티켓이나 행을 만들거나 고친 것", "댓글, 상태 변경 포함. 티켓이나 행 1개 = 1건"],
@@ -154,5 +156,52 @@ describe("criteria page #15", () => {
     expect(
       within(screen.getByRole("navigation", { name: "화면" })).getByRole("link", { name: "판단 기준" }),
     ).toHaveAttribute("aria-current", "page");
+  });
+});
+
+describe("criteria 사람별 업무 group [f8-5 f8-8]", () => {
+  const work = () => ({
+    summary: { people_active: 0, task_total: 0, done_total: 0, rate: null, overdue: 0 },
+    people: [],
+    ss_sheets_without_assignee: 7,
+  });
+
+  it("defines the people work words, says Smartsheet is not by period and counts sheets without an assignee column", async () => {
+    serveMe(workAdmin);
+    const requests = servePeopleWork(work);
+    renderApp("/criteria");
+    const group = await screen.findByRole("region", { name: "사람별 업무" });
+    expect(within(group).getAllByRole("term").map((term) => term.textContent)).toEqual([
+      "맡은 작업",
+      "진행 단계",
+      "완료율",
+      "기한 지남",
+      "활동",
+      "일한 사람",
+      "프로젝트",
+      "완료 티켓 범위",
+      "지금 미완료",
+      "Smartsheet 기준",
+      "담당자 칸 없는 시트",
+    ]);
+    const lines = within(group).getAllByRole("definition").map((line) => line.textContent);
+    expect(lines[7]).toBe("최근 365일 안에 완료된 것만 받습니다");
+    expect(lines[8]).toBe("고른 기간과 상관없이 지금 기준");
+    expect(lines[9]).toBe("조회 기간 기준이 아니라 마지막으로 읽은 날(하루 1회) 기준. 기한 지남도 읽은 날 기준");
+    expect(await within(group).findByText("7개. 이 시트의 행은 맡은 작업에 들어가지 않습니다")).toBeInTheDocument();
+    expect(requests[0].tool).toBe("all");
+    expect(group.textContent).not.toContain("·");
+  });
+
+  it.each([
+    ["an operator", operator],
+    ["an administrator with the switch off", { ...operator, tier: "admin", people_work_enabled: false }],
+  ])("is not there for %s", async (_label, me) => {
+    serveMe(me);
+    const requests = servePeopleWork(work);
+    renderApp("/criteria");
+    await screen.findByRole("region", { name: "프로젝트" });
+    expect(screen.queryByRole("region", { name: "사람별 업무" })).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
   });
 });
