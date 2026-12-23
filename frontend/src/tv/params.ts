@@ -1,10 +1,12 @@
 import type { TvRange } from "../api/tv";
 
 export const BOARD_COUNT = 6;
+export const PEOPLE_BOARD = 7;
 export const DEFAULT_INTERVAL_S = 30;
 
 export interface TvParams {
   boards: number[];
+  listed: boolean;
   fixed: number | null;
   intervalMs: number;
   all: boolean;
@@ -15,7 +17,7 @@ export interface TvParams {
 
 function boardNumber(text: string): number | null {
   const value = Number(text.trim());
-  return Number.isInteger(value) && value >= 1 && value <= BOARD_COUNT ? value : null;
+  return Number.isInteger(value) && value >= 1 && value <= PEOPLE_BOARD ? value : null;
 }
 
 export function parseTvParams(search: URLSearchParams): TvParams {
@@ -23,19 +25,23 @@ export function parseTvParams(search: URLSearchParams): TvParams {
   const all = Array.from({ length: BOARD_COUNT }, (_, index) => index + 1);
 
   let boards = all;
+  let listed = false;
   const listText = search.get("boards");
   if (listText !== null) {
     const parsed = listText.split(",").map(boardNumber);
     const valid = parsed.filter((value): value is number => value !== null);
-    if (valid.length === 0 || valid.length !== parsed.length) warnings.push(`boards=${listText} 중 1~6 이 아닌 값은 뺐습니다`);
-    if (valid.length > 0) boards = valid;
+    if (valid.length === 0 || valid.length !== parsed.length) warnings.push(`boards=${listText} 중 1~${PEOPLE_BOARD} 이 아닌 값은 뺐습니다`);
+    if (valid.length > 0) {
+      boards = valid;
+      listed = true;
+    }
   }
 
   let fixed: number | null = null;
   const boardText = search.get("board");
   if (boardText !== null) {
     fixed = boardNumber(boardText);
-    if (fixed === null) warnings.push(`board=${boardText} 는 1~6 이 아니라 순환합니다`);
+    if (fixed === null) warnings.push(`board=${boardText} 는 1~${PEOPLE_BOARD} 이 아니라 순환합니다`);
   }
 
   let intervalMs = DEFAULT_INTERVAL_S * 1000;
@@ -48,6 +54,7 @@ export function parseTvParams(search: URLSearchParams): TvParams {
 
   return {
     boards,
+    listed,
     fixed,
     intervalMs,
     all: search.get("view") === "all",

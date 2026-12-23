@@ -5,32 +5,38 @@ import { TV_REFRESH_MS, rangeSearch, useTv, type Tv } from "../api/tv";
 import { AccountsBoard } from "./boards/AccountsBoard";
 import { AllView } from "./boards/AllView";
 import { EventsBoard } from "./boards/EventsBoard";
+import { PEOPLE_BOARD_TITLE, PeopleWorkBoard } from "./boards/PeopleWorkBoard";
 import { TopProjectsBoard } from "./boards/TopProjectsBoard";
 import { TrendBoard } from "./boards/TrendBoard";
 import { UnusedBoard } from "./boards/UnusedBoard";
 import { UsageBoard } from "./boards/UsageBoard";
 import { kstTime, useNow, useReducedMotion, useStageScale } from "./hooks";
-import { BOARD_COUNT, parseTvParams } from "./params";
+import { BOARD_COUNT, PEOPLE_BOARD, parseTvParams } from "./params";
 import { rangeText } from "./parts";
 import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, fmt, useMotion } from "./theme";
 import "./tv.css";
 
 export const HELP_SHOWN_MS = 5_000;
+export const PEOPLE_BOARD_MS = 40_000;
+export const PERSON_MS = 8_000;
 
-const BOARD_NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미사용자", "활동 상위 프로젝트", "계정 변동"];
+const BOARD_NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미사용자", "활동 상위 프로젝트", "계정 변동", PEOPLE_BOARD_TITLE];
 
 const BOARDS: ComponentType<{ tv: Tv }>[] = [AccountsBoard, UsageBoard, TrendBoard, UnusedBoard, TopProjectsBoard, EventsBoard];
 
 const ALL_STEP = 0;
 const ALL_STEP_SCALE = 1.5;
-const EVERY_BOARD = Array.from({ length: BOARD_COUNT }, (_, i) => i + 1);
 
-const BoardView = memo(function BoardView({ n, tv }: { n: number; tv: Tv }) {
+function boardsUpTo(count: number) {
+  return Array.from({ length: count }, (_, i) => i + 1);
+}
+
+const BoardView = memo(function BoardView({ n, tv, person }: { n: number; tv: Tv; person: number }) {
   const motion = useMotion();
-  const Board = BOARDS[n - 1];
+  const Board = n === PEOPLE_BOARD ? null : BOARDS[n - 1];
   return (
     <div data-testid="tv-board" data-board={n} style={{ flex: 1, display: "flex", minHeight: 0, ...fadeIn(motion) }}>
-      <Board tv={tv} />
+      {Board ? <Board tv={tv} /> : <PeopleWorkBoard tv={tv} person={person} />}
     </div>
   );
 });
@@ -259,31 +265,63 @@ export function TvPage() {
   const openWeb = useCallback(() => navigate(webPath), [navigate, webPath]);
   const { shown: helpShown, show: showHelp, hide: hideHelp } = useHelp();
 
-  const order = useMemo(() => [ALL_STEP, ...(params.fixed !== null ? EVERY_BOARD : params.boards)], [params.fixed, params.boards]);
+  const data = shutOut(tv.error) ? undefined : tv.data;
+  const peopleWork = data?.people_work ?? null;
+  const peopleCount = peopleWork?.people.length ?? 0;
+  const boardCount = peopleWork ? PEOPLE_BOARD : BOARD_COUNT;
+  const peopleMissing = data !== undefined && peopleWork === null;
+  const fixed = params.fixed === PEOPLE_BOARD && peopleMissing ? null : params.fixed;
+  const boards = useMemo(() => {
+    const every = boardsUpTo(boardCount);
+    if (!params.listed) return every;
+    const kept = params.boards.filter((n) => n <= boardCount);
+    return kept.length > 0 ? kept : every;
+  }, [params.listed, params.boards, boardCount]);
+
+  const order = useMemo(() => [ALL_STEP, ...(fixed !== null ? boardsUpTo(boardCount) : boards)], [fixed, boardCount, boards]);
   const [pos, setPos] = useState(params.fixed !== null ? params.fixed : 0);
   const [paused, setPaused] = useState(false);
   const [all, setAll] = useState(params.all);
   const [elapsed, setElapsed] = useState(0);
+  const [cursor, setCursor] = useState({ work: peopleWork, index: 0 });
+  const person = cursor.work === peopleWork ? cursor.index : 0;
   const startedAt = useRef(0);
   const elapsedRef = useRef(0);
+  const personAt = useRef(0);
+  const personSpent = useRef(0);
 
   useEffect(() => {
     params.warnings.forEach((warning) => console.warn(`TV 주소: ${warning}`));
   }, [params.warnings]);
 
+  const asksPeople = params.fixed === PEOPLE_BOARD || (params.listed && params.boards.includes(PEOPLE_BOARD));
+  useEffect(() => {
+    if (peopleMissing && asksPeople) console.warn("TV 주소: 사람별 업무가 꺼져 있어 보드 7 은 뺐습니다");
+  }, [peopleMissing, asksPeople]);
+
+  const restartPerson = useCallback(() => {
+    personAt.current = Date.now();
+    personSpent.current = 0;
+  }, []);
+
+  useEffect(() => {
+    restartPerson();
+  }, [peopleWork, restartPerson]);
+
   const restart = useCallback(() => {
     startedAt.current = Date.now();
     elapsedRef.current = 0;
     setElapsed(0);
-  }, []);
+    restartPerson();
+  }, [restartPerson]);
 
   const go = useCallback(
     (delta: number) => {
-      if (params.fixed !== null) return;
+      if (fixed !== null) return;
       setPos((p) => (p + delta + order.length) % order.length);
       restart();
     },
-    [params.fixed, order.length, restart],
+    [fixed, order.length, restart],
   );
 
   const togglePause = useCallback(() => setPaused((value) => !value), []);
@@ -297,25 +335,40 @@ export function TvPage() {
   );
 
   const step = order[pos] ?? order[0];
-  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : params.intervalMs;
-  const rotating = params.fixed === null && !paused && !all;
+  const onPeople = step === PEOPLE_BOARD && !all;
+  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : step === PEOPLE_BOARD ? PEOPLE_BOARD_MS : params.intervalMs;
+  const rotating = fixed === null && !paused && !all;
+  const ticking = rotating || (onPeople && !paused);
   useEffect(() => {
-    if (!rotating) return;
+    if (!ticking) return;
     startedAt.current = Date.now() - elapsedRef.current;
+    personAt.current = Date.now() - personSpent.current;
     const id = setInterval(() => {
-      const spent = Date.now() - startedAt.current;
+      const now = Date.now();
+      if (onPeople && peopleCount > 0) {
+        const steps = Math.floor((now - personAt.current) / PERSON_MS);
+        if (steps > 0) {
+          setCursor((c) => ({ work: peopleWork, index: ((c.work === peopleWork ? c.index : 0) + steps) % peopleCount }));
+          personAt.current += steps * PERSON_MS;
+        }
+        personSpent.current = now - personAt.current;
+      }
+      if (!rotating) return;
+      const spent = now - startedAt.current;
       if (spent >= stepMs) {
         setPos((p) => (p + 1) % order.length);
-        startedAt.current = Date.now();
+        startedAt.current = now;
         elapsedRef.current = 0;
         setElapsed(0);
+        personAt.current = now;
+        personSpent.current = 0;
       } else {
         elapsedRef.current = spent;
         setElapsed(spent);
       }
     }, 250);
     return () => clearInterval(id);
-  }, [rotating, stepMs, order.length]);
+  }, [ticking, rotating, onPeople, peopleWork, peopleCount, stepMs, order.length]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -333,21 +386,20 @@ export function TvPage() {
       else if (event.key === "ArrowLeft") go(-1);
       else if (event.key === " " || event.code === "Space") {
         event.preventDefault();
-        if (!all && params.fixed === null) togglePause();
+        if (!all && (fixed === null || fixed === PEOPLE_BOARD)) togglePause();
       } else if (isLetter(event, "f")) toggleFullscreen();
       else if (isLetter(event, "a")) switchMode(!all);
       else if (isLetter(event, "w")) openWeb();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause, params.fixed]);
+  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause, fixed]);
 
   const showingAll = all || step === ALL_STEP;
-  const data = shutOut(tv.error) ? undefined : tv.data;
   const hasData = data !== undefined;
 
   let body: ReactNode;
-  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} tv={data} />;
+  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} tv={data} person={person} />;
   else if (tv.isError) body = <Message {...failure(tv.error)} />;
   else body = <Message title="불러오는 중" lines={[]} />;
 
@@ -362,7 +414,7 @@ export function TvPage() {
           </h1>
           {blocked ? null : (
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 26, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
-              {all || params.fixed !== null ? null : <PauseButton paused={paused} onClick={togglePause} />}
+              {all || (fixed !== null && fixed !== PEOPLE_BOARD) ? null : <PauseButton paused={paused} onClick={togglePause} />}
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
@@ -383,6 +435,11 @@ export function TvPage() {
                 <i key={n} style={{ width: 13, height: 13, borderRadius: "50%", display: "block", background: i === pos - 1 ? C.ink : C.line }} />
               ))}
             </span>
+            {onPeople && peopleCount > 0 ? (
+              <span data-testid="tv-person">
+                사람 {(person % peopleCount) + 1} / {peopleCount}
+              </span>
+            ) : null}
             <span
               role="progressbar"
               aria-label="다음 보드까지"
@@ -396,7 +453,7 @@ export function TvPage() {
               <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / stepMs) * 100) : 0}%` }} />
             </span>
             <span data-testid="tv-board-name">
-              <b style={{ color: C.ink }}>순환</b> {step} / {BOARD_COUNT} {BOARD_NAMES[step - 1]}
+              <b style={{ color: C.ink }}>순환</b> {step} / {boardCount} {BOARD_NAMES[step - 1]}
             </span>
           </footer>
         )}

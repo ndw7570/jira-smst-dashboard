@@ -8,7 +8,7 @@ import { routes } from "../router";
 import { buildTv, noReasons, serveTv, shortHistoryTv, syntheticMoney } from "../test/fixtures/tv";
 import { fail, ok, server } from "../test/server";
 import { setViewport } from "../test/viewport";
-import { TV_REFRESH_MS } from "../api/tv";
+import { TV_REFRESH_MS, type TvPeopleWork, type TvPeopleWorkPerson, type TvPeopleWorkUnit } from "../api/tv";
 import { tv as tokens } from "../styles/tokens";
 import { parseTvParams } from "./params";
 import { C } from "./theme";
@@ -2290,5 +2290,353 @@ describe("v0.0.6.6 전체 in the rotation [f7-55]", () => {
     expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
     await advance(120_000);
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
+  });
+});
+
+describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
+  const PW_NAMES = ["가○나", "나○다", "다○라", "라○마", "마○바", "바○사", "사○아", "아○자", "자○차", "차○카"];
+  const TOKENS = new Set([88, 54, 36, 32, 28]);
+
+  function pwUnit(i: number, over: Partial<TvPeopleWorkUnit> = {}): TvPeopleWorkUnit {
+    return { tool: i % 2 === 0 ? "jira" : "smartsheet", name: `합성 단위 ${i + 1}`, todo: 2, doing: 3, done: 5, rate: 50, ...over };
+  }
+
+  function pwPerson(i: number, over: Partial<TvPeopleWorkPerson> = {}): TvPeopleWorkPerson {
+    return {
+      name: PW_NAMES[i],
+      activity: 120 - i * 10,
+      active_days: 20 - i,
+      unit_count: 7,
+      task_total: 12,
+      rate: 42,
+      overdue: 0,
+      units: Array.from({ length: 5 }, (_, k) => pwUnit(k)),
+      units_more: 2,
+      ...over,
+    };
+  }
+
+  function peopleWork(count = 10, over: Partial<TvPeopleWork> = {}): TvPeopleWork {
+    return { days: 30, people: Array.from({ length: count }, (_, i) => pwPerson(i)), ...over };
+  }
+
+  const withPeople =
+    (pw: TvPeopleWork = peopleWork()) =>
+    () =>
+      buildTv({ people_work: pw });
+
+  const focusName = () => screen.getByTestId("pw-focus-name").textContent;
+  const currentRow = () => Array.from(document.querySelectorAll("[data-pw-row]")).findIndex((row) => row.getAttribute("aria-current") === "true");
+
+  async function toBoardSeven() {
+    await screen.findByTestId("tv-all");
+    press("ArrowLeft");
+    expect(boardNumber()).toBe("7");
+  }
+
+  it("keeps six boards and no board 7 when people_work is missing [f8-1, 끝 기준 1]", async () => {
+    serveTv();
+    openTv();
+    await toBoardOne();
+    for (let n = 1; n <= 6; n += 1) {
+      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(new RegExp(`^순환 ${n} / 6 `));
+      await advance(30_000);
+    }
+    expect(stepShown()).toBe("전체");
+    expect(stage()).not.toHaveTextContent("사람별 업무");
+  });
+
+  it("ignores ?board=7 and ?boards=7 when people_work is missing", async () => {
+    serveTv();
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-all");
+    expect(screen.queryByText("사람별 업무")).toBeNull();
+    cleanup();
+    serveTv();
+    openTv("/tv?boards=7");
+    await toBoardOne();
+    expect(screen.getByRole("contentinfo").querySelectorAll("i")).toHaveLength(6);
+  });
+
+  it("rotates 전체, 1 ~ 6, 7, 전체 and stays 40 seconds on board 7 whatever the interval [f8-8 TV 순환]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?interval=10");
+    await toBoardOne();
+    const seen = [stepShown()];
+    for (let i = 0; i < 6; i += 1) {
+      await advance(10_000);
+      seen.push(stepShown());
+    }
+    expect(seen).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("사람별 업무");
+    await advance(39_000);
+    expect(stepShown()).toBe("7");
+    await advance(1_000);
+    expect(stepShown()).toBe("전체");
+  });
+
+  it("moves through eight steps with the arrow keys", async () => {
+    serveTv(withPeople());
+    openTv();
+    await screen.findByTestId("tv-all");
+    const seen: (string | null)[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      press("ArrowRight");
+      seen.push(stepShown());
+    }
+    expect(seen).toEqual(["1", "2", "3", "4", "5", "6", "7", "전체"]);
+    press("ArrowLeft");
+    expect(stepShown()).toBe("7");
+  });
+
+  it("shows n / 7, seven dots and 사람 n / m in the footer only on board 7", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toBoardOne();
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 1 \/ 7 계정 현황$/);
+    expect(screen.getByRole("contentinfo").querySelectorAll("i")).toHaveLength(7);
+    expect(screen.queryByTestId("tv-person")).toBeNull();
+    press("ArrowLeft");
+    press("ArrowLeft");
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 7 \/ 7 사람별 업무$/);
+    expect(screen.getByTestId("tv-person")).toHaveTextContent(/^사람 1 \/ 10$/);
+  });
+
+  it("moves to the next person every 8 seconds and lights the current row [f8-6, 끝 기준 TV]", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toBoardSeven();
+    expect(focusName()).toBe("가○나");
+    expect(currentRow()).toBe(0);
+    await advance(7_000);
+    expect(focusName()).toBe("가○나");
+    await advance(1_000);
+    expect(focusName()).toBe("나○다");
+    expect(currentRow()).toBe(1);
+    expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 2 / 10");
+  });
+
+  it("shows people 1 ~ 5 on one visit, 6 ~ 10 on the next and starts over after the last [f8-6]", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toBoardOne();
+    const toSeven = async (fromAll: boolean) => {
+      if (fromAll) await advance(45_000);
+      for (let n = 0; n < 6; n += 1) await advance(30_000);
+    };
+    const visit = async () => {
+      expect(stepShown()).toBe("7");
+      const names: (string | null)[] = [];
+      for (let k = 0; k < 5; k += 1) {
+        names.push(focusName());
+        await advance(8_000);
+      }
+      expect(stepShown()).toBe("전체");
+      return names;
+    };
+    await toSeven(false);
+    expect(await visit()).toEqual(PW_NAMES.slice(0, 5));
+    await toSeven(true);
+    expect(await visit()).toEqual(PW_NAMES.slice(5, 10));
+    await toSeven(true);
+    expect(await visit()).toEqual(PW_NAMES.slice(0, 5));
+  });
+
+  it("wraps to the first person when fewer than 10 people are sent", async () => {
+    serveTv(withPeople(peopleWork(7)));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    const names: (string | null)[] = [];
+    for (let k = 0; k < 9; k += 1) {
+      names.push(focusName());
+      await advance(8_000);
+    }
+    expect(names).toEqual([...PW_NAMES.slice(0, 7), PW_NAMES[0], PW_NAMES[1]]);
+    expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 3 / 7");
+  });
+
+  it("keeps ?board=7 fixed and still moves the people [f8-8]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    expect(boardNumber()).toBe("7");
+    await advance(56_000);
+    expect(boardNumber()).toBe("7");
+    expect(focusName()).toBe(PW_NAMES[7]);
+    press("ArrowRight");
+    expect(boardNumber()).toBe("7");
+  });
+
+  it("stops moving the people with the space key, in rotation and on ?board=7 [f8-8]", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toBoardSeven();
+    await advance(8_000);
+    press(" ");
+    await advance(50_000);
+    expect(stepShown()).toBe("7");
+    expect(focusName()).toBe("나○다");
+    press(" ");
+    await advance(8_000);
+    expect(focusName()).toBe("다○라");
+    cleanup();
+    serveTv(withPeople());
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    press(" ");
+    await advance(30_000);
+    expect(focusName()).toBe("가○나");
+    expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
+  });
+
+  it("rotates only the listed boards with ?boards=2,7", async () => {
+    serveTv(withPeople());
+    openTv("/tv?boards=2,7");
+    await screen.findByTestId("tv-all");
+    press("ArrowRight");
+    expect(stepShown()).toBe("2");
+    press("ArrowRight");
+    expect(stepShown()).toBe("7");
+    expect(screen.getByRole("contentinfo").querySelectorAll("i")).toHaveLength(2);
+    press("ArrowRight");
+    expect(stepShown()).toBe("전체");
+  });
+
+  it("keeps board 7 with a notice when nobody was active [f8-8]", async () => {
+    serveTv(withPeople(peopleWork(0, { days: 14 })));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    expect(within(stage()).getByText("최근 14일에 활동한 사람이 없습니다")).toBeInTheDocument();
+    expect(screen.queryByTestId("tv-person")).toBeNull();
+    await advance(16_000);
+    expect(boardNumber()).toBe("7");
+  });
+
+  it("goes back to the first person when a refresh brings new numbers, not when it brings the same [f8-8]", async () => {
+    let calls = 0;
+    serveTv(() => {
+      calls += 1;
+      const pw = peopleWork();
+      return buildTv({ people_work: calls >= 3 ? { ...pw, people: pw.people.map((p) => ({ ...p, activity: p.activity + 1 })) } : pw });
+    });
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    await advance(56_000);
+    expect(focusName()).toBe(PW_NAMES[7]);
+    await advance(4_000);
+    await waitFor(() => expect(calls).toBe(2));
+    expect(focusName()).toBe(PW_NAMES[7]);
+    await advance(60_000);
+    await waitFor(() => expect(calls).toBe(3));
+    await waitFor(() => expect(focusName()).toBe(PW_NAMES[0]));
+  });
+
+  it("lists the top 10 by activity on the left with rank, name, bar, count and rate [f8-6 왼쪽 카드]", async () => {
+    const pw = peopleWork();
+    pw.people[2] = pwPerson(2, { rate: null });
+    serveTv(withPeople(pw));
+    openTv("/tv?board=7");
+    const board = await screen.findByRole("region", { name: "사람별 업무" });
+    expect(within(board).getByText("활동 많은 순")).toBeInTheDocument();
+    const rows = Array.from(board.querySelectorAll("[data-pw-row]")) as HTMLElement[];
+    expect(rows).toHaveLength(10);
+    expect(rows[0].textContent).toBe("1가○나12042%");
+    expect(rows[2].textContent).toBe("3다○라100-");
+    const bars = rows.map((row) => (row.querySelector("[data-pw-bar]") as HTMLElement).style.width);
+    expect(bars[0]).toBe("100%");
+    expect(bars[9]).toBe("25%");
+    expect(rows[0].style.background).not.toBe("");
+    expect(rows[1].style.background).toBe("");
+  });
+
+  it("puts the masked name at 54px and four 88px numbers on the right, overdue red when 1 or more, rate - when null [f8-6 오른쪽 카드]", async () => {
+    const pw = peopleWork();
+    pw.people[0] = pwPerson(0, { overdue: 3, rate: null, unit_count: 4, task_total: 0, active_days: 9 });
+    serveTv(withPeople(pw));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    expect(screen.getByTestId("pw-focus-name").style.fontSize).toBe("54px");
+    expect(screen.getByTestId("pw-focus-line")).toHaveTextContent("활동 120건, 활동한 날 9 / 30일");
+    const value = (label: string) => screen.getByTestId(`pw-kpi-${label}`);
+    expect(value("프로젝트").textContent).toBe("4개");
+    expect(value("맡은 작업").textContent).toBe("0건");
+    expect(value("완료율").textContent).toBe("-");
+    expect(value("기한 지남").textContent).toBe("3건");
+    for (const label of ["프로젝트", "맡은 작업", "완료율", "기한 지남"]) expect(value(label).style.fontSize).toBe("88px");
+    expect(value("기한 지남").style.color).toBe(cssColor(C.bad));
+    expect(value("프로젝트").style.color).not.toBe(cssColor(C.bad));
+    await advance(8_000);
+    expect(value("기한 지남").textContent).toBe("0건");
+    expect(value("기한 지남").style.color).not.toBe(cssColor(C.bad));
+  });
+
+  it("shows - for overdue when the server sends null", async () => {
+    serveTv(withPeople(peopleWork(1, { people: [pwPerson(0, { overdue: null })] })));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    expect(screen.getByTestId("pw-kpi-기한 지남").textContent).toBe("-");
+  });
+
+  it("lists up to 5 units with tool dot, stage bar and rate, then 그 밖 n개 and the legend [f8-6]", async () => {
+    const pw = peopleWork();
+    pw.people[0] = pwPerson(0, { units: [pwUnit(0, { rate: null, todo: 0, doing: 0, done: 0 }), pwUnit(1)], units_more: 0 });
+    serveTv(withPeople(pw));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    let units = Array.from(document.querySelectorAll("[data-pw-unit]")) as HTMLElement[];
+    expect(units).toHaveLength(2);
+    expect(units[0].textContent).toBe("합성 단위 1-");
+    expect(units[1].textContent).toBe("합성 단위 250%");
+    expect(units[1].querySelector("[data-tool-dot]")).not.toBeNull();
+    const pieces = Array.from(units[1].querySelectorAll("[data-pw-stage]")) as HTMLElement[];
+    expect(pieces.map((piece) => [piece.dataset.pwStage, piece.style.width])).toEqual([
+      ["done", "50%"],
+      ["doing", "30%"],
+    ]);
+    expect(screen.queryByText(/그 밖/)).toBeNull();
+    await advance(8_000);
+    units = Array.from(document.querySelectorAll("[data-pw-unit]")) as HTMLElement[];
+    expect(units).toHaveLength(5);
+    expect(within(stage()).getByText("그 밖 2개")).toBeInTheDocument();
+    const legend = screen.getByTestId("pw-legend");
+    expect(legend).toHaveTextContent("Jira");
+    expect(legend).toHaveTextContent("Smartsheet");
+    expect(legend).toHaveTextContent("밝은 칸 완료, 어두운 칸 진행 중, 빈 칸 할 일");
+  });
+
+  it("uses only the 88, 54, 36, 32, 28 sizes, nothing under 28px and nothing outside the safe area [f8-6, 끝 기준 TV]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?board=7");
+    const board = await screen.findByTestId("tv-board");
+    expect(smallFonts(stage(), 28)).toEqual([]);
+    const sizes = Array.from(board.querySelectorAll("*"))
+      .map((element) => sizeOf(element))
+      .filter((size): size is number => size !== null);
+    expect(sizes.filter((size) => !TOKENS.has(size))).toEqual([]);
+    expect(screen.getByTestId("tv-safe").style.inset).toBe("48px");
+    const outside = Array.from(stage().children).filter((child) => child.getAttribute("data-testid") !== "tv-safe");
+    expect(outside).toEqual([]);
+  });
+
+  it("shows only the masked names and no email [f8-8, 끝 기준 TV]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    for (const name of PW_NAMES) expect(stage()).toHaveTextContent(name);
+    expect(stage().textContent).not.toMatch(/@/);
+  });
+
+  it("leaves the combined view without 사람별 업무 [f8-6]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    expect(stage()).not.toHaveTextContent("사람별 업무");
+  });
+
+  it("parses board 7 and boards with 7", () => {
+    expect(parseTvParams(new URLSearchParams("board=7&boards=2,7"))).toMatchObject({ fixed: 7, boards: [2, 7], warnings: [] });
+    const bad = parseTvParams(new URLSearchParams("board=8&boards=8"));
+    expect(bad.fixed).toBeNull();
+    expect(bad.warnings).toEqual(["boards=8 중 1~7 이 아닌 값은 뺐습니다", "board=8 는 1~7 이 아니라 순환합니다"]);
   });
 });

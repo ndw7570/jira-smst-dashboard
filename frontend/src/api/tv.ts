@@ -118,6 +118,32 @@ export interface TvPeople {
   longest_idle: TvIdlePerson[];
 }
 
+export interface TvPeopleWorkUnit {
+  tool: TvToolKey;
+  name: string;
+  todo: number;
+  doing: number;
+  done: number;
+  rate: number | null;
+}
+
+export interface TvPeopleWorkPerson {
+  name: string;
+  activity: number;
+  active_days: number;
+  unit_count: number;
+  task_total: number;
+  rate: number | null;
+  overdue: number | null;
+  units: TvPeopleWorkUnit[];
+  units_more: number;
+}
+
+export interface TvPeopleWork {
+  days: number;
+  people: TvPeopleWorkPerson[];
+}
+
 export interface Tv {
   today: string;
   period: { from: string; to: string; days: number };
@@ -141,6 +167,7 @@ export interface Tv {
     rows: { name: string; j: TvCell | null; s: TvCell | null }[];
   };
   people?: TvPeople | null;
+  people_work?: TvPeopleWork | null;
   reclaim_total: {
     target: number | null;
     reclaimed: number | null;

@@ -1,0 +1,152 @@
+import type { CSSProperties } from "react";
+import type { Tv, TvPeopleWork, TvPeopleWorkPerson, TvPeopleWorkUnit, TvToolKey } from "../../api/tv";
+import { Card, Legend, Waiting } from "../charts";
+import { BoardHead, ToolDot, boardStyle, midRow } from "../parts";
+import { C, ROTATION_SCALE, fmt } from "../theme";
+
+export const PEOPLE_BOARD_TITLE = "사람별 업무";
+
+const STAGE_COLOR: Record<TvToolKey, { done: string; doing: string }> = {
+  jira: { done: C.jira3, doing: C.jira1 },
+  smartsheet: { done: C.ss3, doing: C.ss1 },
+};
+
+const RANK_COLUMNS = "44px 150px 1fr 90px 110px";
+const rankGrid: CSSProperties = { display: "grid", gridTemplateColumns: RANK_COLUMNS, gap: 16, padding: "0 14px", alignItems: "center" };
+const right: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums" };
+
+function percent(rate: number | null) {
+  return rate === null ? "-" : `${rate}%`;
+}
+
+function Ranking({ people, current }: { people: TvPeopleWorkPerson[]; current: number }) {
+  const max = Math.max(0, ...people.map((person) => person.activity));
+  return (
+    <Card title="활동 많은 순">
+      <div style={{ ...rankGrid, fontSize: 28, color: C.ink3, marginBottom: 6 }}>
+        <span />
+        <span>이름</span>
+        <span>활동</span>
+        <span style={right}>건</span>
+        <span style={right}>완료율</span>
+      </div>
+      {people.map((person, i) => {
+        const on = i === current;
+        return (
+          <div
+            key={`${person.name}-${i}`}
+            data-pw-row
+            aria-current={on ? "true" : undefined}
+            style={{ ...rankGrid, height: 58, borderRadius: 12, fontSize: ROTATION_SCALE.body, background: on ? C.surface2 : undefined }}
+          >
+            <span style={{ color: C.ink3, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
+            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
+            <div style={{ height: 22, background: on ? C.lineStrong : C.track, borderRadius: 6, overflow: "hidden" }}>
+              <i data-pw-bar style={{ display: "block", height: "100%", width: `${max === 0 ? 0 : (person.activity / max) * 100}%`, background: C.act, borderRadius: 6 }} />
+            </div>
+            <span style={{ ...right, fontWeight: 700 }}>{fmt(person.activity)}</span>
+            <span style={{ ...right, color: C.ink2 }}>{percent(person.rate)}</span>
+          </div>
+        );
+      })}
+    </Card>
+  );
+}
+
+function PersonNumber({ label, value, unit, bad }: { label: string; value: number | null; unit: string; bad?: boolean }) {
+  return (
+    <div style={{ background: C.page, borderRadius: 14, padding: "14px 20px", minWidth: 0, overflow: "hidden" }}>
+      <div style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>{label}</div>
+      <div
+        data-testid={`pw-kpi-${label}`}
+        style={{ fontSize: ROTATION_SCALE.big, fontWeight: 700, lineHeight: 1.05, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: bad ? C.bad : C.ink }}
+      >
+        {value === null ? "-" : fmt(value)}
+        {value === null ? null : <small style={{ fontSize: ROTATION_SCALE.title, fontWeight: 600, color: C.ink2, marginLeft: 4 }}>{unit}</small>}
+      </div>
+    </div>
+  );
+}
+
+function StageBar({ unit }: { unit: TvPeopleWorkUnit }) {
+  const total = unit.todo + unit.doing + unit.done;
+  const pieces = (["done", "doing"] as const).filter((stage) => unit[stage] > 0);
+  return (
+    <div style={{ display: "flex", height: 26, gap: 3, borderRadius: 7, overflow: "hidden", background: C.track }}>
+      {total === 0
+        ? null
+        : pieces.map((stage) => (
+            <span key={stage} data-pw-stage={stage} style={{ display: "block", height: "100%", width: `${(unit[stage] / total) * 100}%`, background: STAGE_COLOR[unit.tool][stage] }} />
+          ))}
+    </div>
+  );
+}
+
+function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
+  return (
+    <Card>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 22, marginBottom: 18, minWidth: 0 }}>
+        <b data-testid="pw-focus-name" style={{ fontSize: 54, whiteSpace: "nowrap" }}>
+          {person.name}
+        </b>
+        <span data-testid="pw-focus-line" style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+          활동 {fmt(person.activity)}건, 활동한 날 {fmt(person.active_days)} / {fmt(days)}일
+        </span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18, marginBottom: 22 }}>
+        <PersonNumber label="프로젝트" value={person.unit_count} unit="개" />
+        <PersonNumber label="맡은 작업" value={person.task_total} unit="건" />
+        <PersonNumber label="완료율" value={person.rate} unit="%" />
+        <PersonNumber label="기한 지남" value={person.overdue} unit="건" bad={(person.overdue ?? 0) >= 1} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {person.units.map((unit, i) => (
+          <div
+            key={`${unit.tool}-${unit.name}-${i}`}
+            data-pw-unit
+            style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr) 420px 100px", alignItems: "center", gap: 18, height: 54, fontSize: ROTATION_SCALE.body }}
+          >
+            <ToolDot tool={unit.tool} size={20} />
+            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{unit.name}</span>
+            <StageBar unit={unit} />
+            <span style={{ ...right, fontWeight: 700 }}>{percent(unit.rate)}</span>
+          </div>
+        ))}
+      </div>
+      {person.units_more > 0 ? <div style={{ fontSize: 28, color: C.ink3, marginTop: 8 }}>그 밖 {fmt(person.units_more)}개</div> : null}
+      <div data-testid="pw-legend" style={{ marginTop: "auto", paddingTop: 12 }}>
+        <Legend
+          font={28}
+          items={[
+            { label: "Jira", color: C.jira },
+            { label: "Smartsheet", color: C.ss },
+          ]}
+        >
+          <span>밝은 칸 완료, 어두운 칸 진행 중, 빈 칸 할 일</span>
+        </Legend>
+      </div>
+    </Card>
+  );
+}
+
+function Body({ work, person }: { work: TvPeopleWork; person: number }) {
+  if (work.people.length === 0) return <Waiting font={ROTATION_SCALE.title}>최근 {fmt(work.days)}일에 활동한 사람이 없습니다</Waiting>;
+  const current = person % work.people.length;
+  return (
+    <div style={midRow("720px 1fr")}>
+      <Ranking people={work.people} current={current} />
+      <Focus person={work.people[current]} days={work.days} />
+    </div>
+  );
+}
+
+export function PeopleWorkBoard({ tv, person }: { tv: Tv; person: number }) {
+  const work = tv.people_work;
+  if (!work) throw new Error("people_work 가 없는데 보드 7 을 그리려 했습니다");
+  return (
+    <section style={boardStyle} aria-label={PEOPLE_BOARD_TITLE}>
+      <BoardHead n={7} title={PEOPLE_BOARD_TITLE} />
+      <Body work={work} person={person} />
+    </section>
+  );
+}
