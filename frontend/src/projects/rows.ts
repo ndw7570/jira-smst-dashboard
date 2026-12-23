@@ -58,8 +58,8 @@ export function nextProjectSort(current: ProjectSort | null, column: ProjectColu
   return current.direction === "asc" ? { column, direction: "desc" } : null;
 }
 
-function infoCells(kind: ProjectTool, info: Partial<UnitInfo>) {
-  const progress = kind === "j" && info.progress ? Math.round((info.progress.done / info.progress.total) * 100) : null;
+function infoCells(info: Partial<UnitInfo>) {
+  const progress = info.progress ? Math.round((info.progress.done / info.progress.total) * 100) : null;
   return { owner: info.owner?.name ?? null, progress };
 }
 
@@ -73,7 +73,7 @@ export function projectRows(tool: Tool, kind: ProjectTool, end: string): Project
       id: node.id,
       name: node.name,
       workspace,
-      ...infoCells(kind, node),
+      ...infoCells(node),
       people: node.people,
       items: node.value,
       lastDays: node.last_days,
@@ -83,7 +83,7 @@ export function projectRows(tool: Tool, kind: ProjectTool, end: string): Project
       id: unit.id,
       name: unit.name,
       workspace: unit.workspace,
-      ...infoCells(kind, unit),
+      ...infoCells(unit),
       people: 0,
       items: 0,
       lastDays: unit.last_day === null ? null : periodDays(unit.last_day, end) - 1,

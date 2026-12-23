@@ -18,7 +18,7 @@ const LABEL: Record<Exclude<ProjectColumn, "name">, string> = {
   owner: "오너",
   people: "참여자",
   items: "활동 건수",
-  progress: "진행율",
+  progress: "완료율",
   last: "최근 활동",
 };
 
@@ -31,7 +31,7 @@ function Progress({ percent }: { percent: number | null }) {
       <span className="num">{percent}%</span>
       <span
         role="meter"
-        aria-label={`진행율 ${percent}%`}
+        aria-label={`완료율 ${percent}%`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}

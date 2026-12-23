@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { buildDashboard, jiraTool, serveDashboard } from "../test/fixtures/dashboard";
+import { buildDashboard, jiraTool, serveDashboard, smartsheetTool } from "../test/fixtures/dashboard";
 import { serveUnit } from "../test/fixtures/unit";
 import { renderApp } from "../test/renderApp";
 
@@ -58,7 +58,7 @@ describe("projects tab #22", () => {
 
   it("Jira by default: tree spaces plus quiet spaces, 활동 건수 desc, quiet with 0 and 기록 없음 [A4-14 A5-22]", async () => {
     open();
-    expect(await headers()).toEqual(["스페이스", "오너", "참여자", "활동 건수", "진행율", "최근 활동"]);
+    expect(await headers()).toEqual(["스페이스", "오너", "참여자", "활동 건수", "완료율", "최근 활동"]);
     expect(within(toolGroup()).getAllByRole("button").map((button) => button.textContent)).toEqual([
       "Jira",
       "Smartsheet",
@@ -93,7 +93,7 @@ describe("projects tab #22", () => {
     expect(search).toContain("tool=s");
     expect(search).toContain("f=active");
     expect(screen.getByRole("searchbox", { name: "이름 검색" })).toHaveValue("시트");
-    expect(await headers()).toEqual(["시트", "워크스페이스", "오너", "참여자", "활동 건수", "진행율", "최근 활동"]);
+    expect(await headers()).toEqual(["시트", "워크스페이스", "오너", "참여자", "활동 건수", "완료율", "최근 활동"]);
     expect(await rowTexts()).toEqual([["시트 가", "워크스페이스 가", "사용자 04", "5명", "60", "-", "1일 전"]]);
     await userEvent.click(screen.getByRole("button", { name: "전체 2" }));
     expect((await rowTexts())[1]).toEqual(["시트 나", "워크스페이스 나", "-", "0명", "0", "-", "14일 전"]);
@@ -102,15 +102,38 @@ describe("projects tab #22", () => {
   it("shows the owner and a progress bar 48px wide, sorting by progress with 「-」 last [f5-2차-2]", async () => {
     const router = open();
     const [first] = await bodyRows();
-    const bar = within(first).getByRole("meter", { name: "진행율 63%" });
+    const bar = within(first).getByRole("meter", { name: "완료율 63%" });
     expect(bar).toHaveAttribute("aria-valuenow", "63");
     expect(bar).toHaveClass("w-12");
-    const header = () => screen.getByRole("columnheader", { name: /진행율/ });
+    const header = () => screen.getByRole("columnheader", { name: /완료율/ });
     await userEvent.click(within(header()).getByRole("button"));
     expect(router.state.location.search).toContain("sort=progress%3Aasc");
     expect(await firstCells()).toEqual(["스페이스 나", "스페이스 가", "스페이스 다"]);
     await userEvent.click(within(header()).getByRole("button"));
     expect(await firstCells()).toEqual(["스페이스 가", "스페이스 나", "스페이스 다"]);
+  });
+
+  it("shows the 완료율 of a sheet with a Status column and 「-」 without one [f5-14 f4-35]", async () => {
+    serveDashboard((period) =>
+      buildDashboard(period, {
+        tools: {
+          jira: jiraTool(period),
+          smartsheet: smartsheetTool(period, {
+            quiet: [
+              { id: "s:2", name: "시트 나", last_day: null, workspace: "워크스페이스 나", owner: null, progress: { done: 6, total: 8 } },
+              { id: "s:3", name: "시트 다", last_day: null, workspace: "워크스페이스 나", owner: null, progress: null },
+            ],
+          }),
+        },
+      }),
+    );
+    renderApp("/projects?from=2026-12-01&to=2026-12-10&tool=s&f=quiet");
+    expect(await rowTexts()).toEqual([
+      ["시트 나", "워크스페이스 나", "-", "0명", "0", "75%", "기록 없음"],
+      ["시트 다", "워크스페이스 나", "-", "0명", "0", "-", "기록 없음"],
+    ]);
+    expect(screen.getByRole("meter", { name: "완료율 75%" })).toBeInTheDocument();
+    expect(screen.getByRole("main").textContent).not.toContain("진행율");
   });
 
   it("searches by name and writes q", async () => {

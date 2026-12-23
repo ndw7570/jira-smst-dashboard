@@ -17,7 +17,7 @@ const WORDS: [string, string][] = [
 ];
 
 const JIRA_RISK_WORDS: [string, string][] = [
-  ["Jira 리스크", "미완료이고 기한이 지났고 우선순위가 Highest 또는 High 인 티켓, 또는 깃발 표시 티켓. 하루 1회 받는다"],
+  ["Jira 주의 티켓", "미완료이고 기한이 지났고 우선순위가 Highest 또는 High 인 티켓, 또는 깃발 표시 티켓. 하루 1회 받는다"],
   ["기한 지난 미완료", "미완료이고 기한이 지난 티켓 전부(우선순위 무관). 숫자만 보인다"],
 ];
 
@@ -26,6 +26,7 @@ const PROJECT_WORDS: [string, string][] = [
     "프로젝트 생성일",
     "Jira 는 감사 로그의 프로젝트 생성 시각, 시트는 Smartsheet 생성일. 감사 로그에 없는 옛 프로젝트는 첫 티켓 날짜로 추정",
   ],
+  ["완료율", "완료 상태 티켓(시트는 행) ÷ 전체(하위 작업 제외, 시트는 상태가 있는 행). 하루 1회, Jira 는 대략 개수"],
 ];
 
 const MAPPING_HEADS = ["분류", "이유", "Jira 판정", "Smartsheet 판정", "지금 계정 수"];
@@ -139,7 +140,7 @@ export function CriteriaPage() {
       <Card className="flex flex-col gap-4">
         <Shortcuts />
         <Words title="계정과 이용자" words={WORDS} />
-        <Words title="Jira 리스크" words={JIRA_RISK_WORDS} />
+        <Words title="Jira 주의 티켓" words={JIRA_RISK_WORDS} />
         <Words title="프로젝트" words={PROJECT_WORDS} />
         <Mapping />
       </Card>

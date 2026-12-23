@@ -85,11 +85,12 @@ describe("criteria page #15", () => {
     );
   });
 
-  it("defines Jira 리스크 and 기한 지난 미완료 in two lines [f5-2차-3]", async () => {
+  it("defines Jira 주의 티켓 and 기한 지난 미완료 in two lines [f5-2차-3 f5-17]", async () => {
     renderApp("/criteria");
     await screen.findByRole("heading", { name: "판단 기준" });
-    const risk = screen.getByRole("region", { name: "Jira 리스크" });
-    expect(within(risk).getAllByRole("term").map((term) => term.textContent)).toEqual(["Jira 리스크", "기한 지난 미완료"]);
+    const risk = screen.getByRole("region", { name: "Jira 주의 티켓" });
+    expect(within(risk).getAllByRole("term").map((term) => term.textContent)).toEqual(["Jira 주의 티켓", "기한 지난 미완료"]);
+    expect(screen.getByRole("main").textContent).not.toContain("Jira 리스크");
     const [line, overdue] = within(risk).getAllByRole("definition");
     expect(line).toHaveTextContent("미완료이고 기한이 지났고 우선순위가 Highest 또는 High 인 티켓, 또는 깃발 표시 티켓");
     expect(overdue).toHaveTextContent("미완료이고 기한이 지난 티켓 전부(우선순위 무관)");
@@ -99,8 +100,19 @@ describe("criteria page #15", () => {
     renderApp("/criteria");
     await screen.findByRole("heading", { name: "판단 기준" });
     const project = screen.getByRole("region", { name: "프로젝트" });
-    expect(within(project).getByRole("term")).toHaveTextContent("프로젝트 생성일");
-    expect(within(project).getByRole("definition")).toHaveTextContent("감사 로그에 없는 옛 프로젝트는 첫 티켓 날짜로 추정");
+    expect(within(project).getAllByRole("term")[0]).toHaveTextContent("프로젝트 생성일");
+    expect(within(project).getAllByRole("definition")[0]).toHaveTextContent("감사 로그에 없는 옛 프로젝트는 첫 티켓 날짜로 추정");
+  });
+
+  it("defines 완료율 in the 프로젝트 group [f5-14]", async () => {
+    renderApp("/criteria");
+    await screen.findByRole("heading", { name: "판단 기준" });
+    const project = screen.getByRole("region", { name: "프로젝트" });
+    expect(within(project).getAllByRole("term").map((term) => term.textContent)).toEqual(["프로젝트 생성일", "완료율"]);
+    expect(within(project).getAllByRole("definition")[1]).toHaveTextContent(
+      "완료 상태 티켓(시트는 행) ÷ 전체(하위 작업 제외, 시트는 상태가 있는 행). 하루 1회, Jira 는 대략 개수",
+    );
+    expect(screen.getByRole("main").textContent).not.toContain("진행율");
   });
 
   it("shows the account change mapping table with eight reasons [f5-2차-1]", async () => {

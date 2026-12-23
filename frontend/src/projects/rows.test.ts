@@ -102,7 +102,7 @@ describe("project rows", () => {
     expect(nextProjectSort(desc, "people")).toBeNull();
   });
 
-  it("takes the owner name and progress percent, Smartsheet never has progress [f5-2차-2]", () => {
+  it("takes the owner name and the 완료율 percent for both tools [f5-2차-2 f5-14]", () => {
     const withInfo = jiraTool(period, {
       tree: [{ ...node("j:1", "가", 25, 4, 0), owner: { name: "오너", email: "o@x.test" }, progress: { done: 1, total: 3 } }],
       quiet: [{ id: "j:3", name: "다", last_day: null, workspace: null, owner: null, progress: { done: 0, total: 5 } }],
@@ -115,9 +115,17 @@ describe("project rows", () => {
     expect(projectColumns("j")).toEqual(["name", "owner", "people", "items", "progress", "last"]);
     expect(projectColumns("s")).toEqual(["name", "ws", "owner", "people", "items", "progress", "last"]);
     const sheet = smartsheetTool(period, {
-      tree: [node("w:1", "워크", 1, 1, 0, [{ ...node("s:1", "시트", 1, 1, 0), progress: { done: 1, total: 2 } }])],
+      tree: [
+        node("w:1", "워크", 1, 1, 0, [
+          { ...node("s:1", "시트", 1, 1, 0), progress: { done: 6, total: 8 } },
+          { ...node("s:2", "상태 없는 시트", 1, 1, 0), progress: null },
+        ]),
+      ],
+      quiet: [],
     });
-    expect(projectRows(sheet, "s", period.to)[0].progress).toBeNull();
+    expect(projectRows(sheet, "s", period.to).map((row) => row.progress)).toEqual([75, null]);
+    const subtasksLeftOut = jiraTool(period, { tree: [{ ...node("j:1", "가", 25, 4, 0), progress: { done: 2, total: 4 } }], quiet: [] });
+    expect(projectRows(subtasksLeftOut, "j", period.to)[0].progress).toBe(50);
   });
 
   it("writes 기록 없음 for a quiet unit without any activity", () => {
