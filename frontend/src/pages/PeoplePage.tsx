@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDashboard, type Person } from "../api/dashboard";
 import { ErrorBox } from "../components/ErrorBox";
+import { SearchInput } from "../components/SearchInput";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
@@ -126,12 +127,11 @@ export function PeoplePage() {
             </SegmentedItem>
           ))}
         </SegmentedControl>
-        <input
-          type="search"
+        <SearchInput
           aria-label="이름, 이메일 검색"
           placeholder="이름, 이메일 검색"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onCommit={setQuery}
           className="min-w-48 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm"
         />
         <Button className="ml-auto" onClick={toggleAll} disabled={rows.length === 0}>
