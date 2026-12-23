@@ -96,6 +96,7 @@ export function jiraTool(period: Period, overrides: Partial<Tool> = {}): Tool {
     },
     history_from: "2026-01-01",
     fill_pending: 0,
+    seat_months: [],
     ...overrides,
   };
 }
@@ -166,6 +167,7 @@ export function smartsheetTool(period: Period, overrides: Partial<Tool> = {}): T
     },
     history_from: "2026-01-01",
     fill_pending: 0,
+    seat_months: [],
     ...overrides,
   };
 }

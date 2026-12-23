@@ -103,6 +103,11 @@ export interface DayValue {
   value: number;
 }
 
+export interface MonthValue {
+  month: string;
+  value: number | null;
+}
+
 export interface TopUnit {
   id: string;
   name: string;
@@ -133,6 +138,7 @@ export interface Tool {
   reclaim: Reclaim;
   history_from: string | null;
   fill_pending: number;
+  seat_months: MonthValue[];
 }
 
 export interface PersonTool {

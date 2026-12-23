@@ -1,5 +1,5 @@
 import { useIsFetching } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { dashboardRoot, referenceTime, useDashboard, type Dashboard, type Person, type Tool } from "../api/dashboard";
 import { useMe } from "../auth/useMe";
@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, Tab
 import { fmtNum } from "../format";
 import { cx } from "../lib/cx";
 import { kstStamp } from "../lib/format";
+import { ChartBox } from "../pages/activity/ChartBox";
+import { monthlyAccountsOption } from "../pages/activity/barOptions";
 import { OverviewBody } from "../pages/overview/OverviewBody";
 import { crossCounts, totalsOf } from "../pages/overview/overviewMath";
 import { ToolDot } from "../pages/overview/ToolDot";
@@ -20,7 +22,7 @@ import { columnOrder } from "../people/filter";
 import { usePeriod } from "../period/usePeriod";
 import { projectRows } from "../projects/rows";
 import { color, palette, type ColorToken } from "../styles/tokens";
-import { ForcedTheme } from "../theme";
+import { ForcedTheme, type Theme } from "../theme";
 import { UnitPanelContext } from "../unit/unitPanelContext";
 import { maskDashboard } from "./mask";
 import { parseReportKind } from "./reportKind";
@@ -355,7 +357,7 @@ function KeyNumbers({ data }: { data: Dashboard }) {
         items={[
           ["전체 계정 사용률", `${totals.rate}%`],
           ["미사용 계정", fmtNum(totals.unused)],
-          ["미사용자", `${fmtNum(idlePeople)}명`],
+          ["미사용자(조회 기간)", `${fmtNum(idlePeople)}명`],
           ["활동 건수", fmtNum(totals.items)],
           ["회수", fmtNum(data.reclaim_total.reclaimed)],
         ]}
@@ -368,6 +370,16 @@ function KeyNumbers({ data }: { data: Dashboard }) {
       </div>
     </>
   );
+}
+
+function MonthlyAccounts({ data }: { data: Dashboard }) {
+  const tools = useMemo(
+    () => toolsOf(data).flatMap(({ key, tool }) => (tool.seat_months.length ? [{ tool: key, months: tool.seat_months }] : [])),
+    [data],
+  );
+  const build = useCallback((theme: Theme) => monthlyAccountsOption(tools, theme), [tools]);
+  if (tools.length === 0) return <p className="py-6 text-center text-sm text-ink-3">해당 데이터 없음</p>;
+  return <ChartBox label="월별 계정 수 그림" build={build} height="h-64" />;
 }
 
 function TopProjects({ data }: { data: Dashboard }) {
@@ -458,6 +470,9 @@ function SummaryReport({ data, madeAt }: { data: Dashboard; madeAt: number }) {
       <Head data={data} madeAt={madeAt} username={null} title={SUMMARY_TITLE} />
       <Section id="key" title="핵심 숫자" summary={[]}>
         {bothFailed ? FAILURE : <KeyNumbers data={data} />}
+      </Section>
+      <Section id="months" title="월별 계정 수" summary={[]}>
+        {bothFailed ? FAILURE : <MonthlyAccounts data={data} />}
       </Section>
       <Section id="top" title="활동 상위 프로젝트" summary={[]}>
         {bothFailed ? FAILURE : <TopProjects data={data} />}

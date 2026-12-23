@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard, Person } from "../api/dashboard";
 import { buildDashboard, jiraRisk, jiraTool, serveDashboard, smartsheetTool, type Period } from "../test/fixtures/dashboard";
 import { renderApp } from "../test/renderApp";
+import { CHART_COLORS, echarts } from "../charts/echarts";
 import { palette } from "../styles/tokens";
 
 const PAST = "from=2026-11-01&to=2026-11-10";
@@ -161,7 +162,7 @@ describe("full print view [f5-2차-8 f5-16]", () => {
     expect(within(front).getAllByRole("term").map((term) => term.textContent)).toEqual([
       "전체 계정 사용률",
       "미사용 계정",
-      "미사용자",
+      "미사용자(조회 기간)",
       "활동 건수",
       "회수",
     ]);
@@ -317,6 +318,7 @@ describe("summary print view [f5-16]", () => {
     expect(head).not.toHaveTextContent("만든 ID");
     expect(within(root).getAllByRole("heading", { level: 2 }).map((node) => node.textContent)).toEqual([
       "핵심 숫자",
+      "월별 계정 수",
       "활동 상위 프로젝트",
       "리스크 건수",
     ]);
@@ -329,7 +331,7 @@ describe("summary print view [f5-16]", () => {
     expect(termPairs(front)).toEqual([
       ["전체 계정 사용률", "64%"],
       ["미사용 계정", "8"],
-      ["미사용자", "1명"],
+      ["미사용자(조회 기간)", "1명"],
       ["활동 건수", "100"],
       ["회수", "2"],
     ]);
@@ -339,6 +341,53 @@ describe("summary print view [f5-16]", () => {
       "Jira 티켓 40건, Smartsheet 행 60건이 활동했습니다.",
       "활동 없는 단위는 Jira 스페이스 1개, Smartsheet 시트 1개이고 Jira 주의 티켓은 1건, Smartsheet 리스크 표시 작업은 1건입니다.",
     ]);
+  });
+
+  it("draws one stacked monthly account chart from seat_months with gaps for missing months [f5-16 f4-36]", async () => {
+    const months = (values: (number | null)[]) =>
+      values.map((value, index) => ({ month: `2026-${String(index + 5).padStart(2, "0")}`, value }));
+    const { root } = await openReport(SUMMARY, (period) =>
+      report(period, {
+        tools: {
+          jira: jiraTool(period, { seat_months: months([10, 11, null, 12, 12, 13]) }),
+          smartsheet: smartsheetTool(period, { seat_months: months([5, 5, null, 6, 7, 7]) }),
+        },
+      }),
+    );
+    const section = sectionOf(root, "월별 계정 수");
+    const charts = within(section).getAllByRole("img");
+    expect(charts).toHaveLength(1);
+    expect(charts[0]).toHaveAccessibleName("월별 계정 수 그림");
+    const chart = echarts.getInstanceByDom(charts[0]);
+    if (!chart) throw new Error("chart missing");
+    const option = chart.getOption() as {
+      xAxis: { data: string[] }[];
+      series: { type: string; name: string; stack: string; data: (number | null)[]; itemStyle: { color: string } }[];
+    };
+    expect(option.xAxis[0].data).toEqual(["5월", "6월", "7월", "8월", "9월", "10월"]);
+    expect(option.series.map((series) => [series.type, series.name, series.stack])).toEqual([
+      ["bar", "Jira", "accounts"],
+      ["bar", "Smartsheet", "accounts"],
+    ]);
+    expect(option.series[0].data).toEqual([10, 11, null, 12, 12, 13]);
+    expect(option.series[1].data).toEqual([5, 5, null, 6, 7, 7]);
+    expect(option.series.map((series) => series.itemStyle.color)).toEqual([CHART_COLORS.light.jira, CHART_COLORS.light.ss]);
+  });
+
+  it("draws the chart with the tool that answered and says 해당 데이터 없음 without months", async () => {
+    const { root } = await openReport(SUMMARY, (period) =>
+      report(period, {
+        tools: { jira: null, smartsheet: smartsheetTool(period, { seat_months: [{ month: "2026-12", value: 7 }] }) },
+        J: { at: null, error: "Jira 인증 실패", stale: null, last_run: null, fill_error: null },
+      }),
+    );
+    const element = within(sectionOf(root, "월별 계정 수")).getByRole("img", { name: "월별 계정 수 그림" });
+    const option = echarts.getInstanceByDom(element)?.getOption() as { series: { name: string }[] };
+    expect(option.series.map((series) => series.name)).toEqual(["Smartsheet"]);
+    cleanup();
+    const empty = await openReport(SUMMARY);
+    expect(sectionOf(empty.root, "월별 계정 수")).toHaveTextContent("해당 데이터 없음");
+    expect(within(sectionOf(empty.root, "월별 계정 수")).queryByRole("img")).not.toBeInTheDocument();
   });
 
   it("lists the top 5 projects of each tool with name and count only", async () => {
