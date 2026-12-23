@@ -283,8 +283,8 @@ export function TvPage() {
   const [paused, setPaused] = useState(false);
   const [all, setAll] = useState(params.all);
   const [elapsed, setElapsed] = useState(0);
-  const [cursor, setCursor] = useState({ work: peopleWork, index: 0 });
-  const person = cursor.work === peopleWork ? cursor.index : 0;
+  const [cursor, setCursor] = useState(0);
+  const person = cursor < peopleCount ? cursor : 0;
   const startedAt = useRef(0);
   const elapsedRef = useRef(0);
   const personAt = useRef(0);
@@ -303,10 +303,6 @@ export function TvPage() {
     personAt.current = Date.now();
     personSpent.current = 0;
   }, []);
-
-  useEffect(() => {
-    restartPerson();
-  }, [peopleWork, restartPerson]);
 
   const restart = useCallback(() => {
     startedAt.current = Date.now();
@@ -348,7 +344,7 @@ export function TvPage() {
       if (onPeople && peopleCount > 0) {
         const steps = Math.floor((now - personAt.current) / PERSON_MS);
         if (steps > 0) {
-          setCursor((c) => ({ work: peopleWork, index: ((c.work === peopleWork ? c.index : 0) + steps) % peopleCount }));
+          setCursor((c) => ((c < peopleCount ? c : 0) + steps) % peopleCount);
           personAt.current += steps * PERSON_MS;
         }
         personSpent.current = now - personAt.current;
@@ -368,7 +364,7 @@ export function TvPage() {
       }
     }, 250);
     return () => clearInterval(id);
-  }, [ticking, rotating, onPeople, peopleWork, peopleCount, stepMs, order.length]);
+  }, [ticking, rotating, onPeople, peopleCount, stepMs, order.length]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

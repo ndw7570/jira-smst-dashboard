@@ -53,13 +53,17 @@ function Ranking({ people, current }: { people: TvPeopleWorkPerson[]; current: n
   );
 }
 
+const LONG_NUMBER = 1_000;
+const LONG_NUMBER_FONT = 54;
+
 function PersonNumber({ label, value, unit, bad }: { label: string; value: number | null; unit: string; bad?: boolean }) {
+  const font = value !== null && value >= LONG_NUMBER ? LONG_NUMBER_FONT : ROTATION_SCALE.big;
   return (
     <div style={{ background: C.page, borderRadius: 14, padding: "14px 20px", minWidth: 0, overflow: "hidden" }}>
       <div style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>{label}</div>
       <div
         data-testid={`pw-kpi-${label}`}
-        style={{ fontSize: ROTATION_SCALE.big, fontWeight: 700, lineHeight: 1.05, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: bad ? C.bad : C.ink }}
+        style={{ fontSize: font, fontWeight: 700, lineHeight: `${ROTATION_SCALE.big * 1.05}px`, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: bad ? C.bad : C.ink }}
       >
         {value === null ? "-" : fmt(value)}
         {value === null ? null : <small style={{ fontSize: ROTATION_SCALE.title, fontWeight: 600, color: C.ink2, marginLeft: 4 }}>{unit}</small>}

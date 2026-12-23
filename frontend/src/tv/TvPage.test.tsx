@@ -2512,12 +2512,12 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     expect(boardNumber()).toBe("7");
   });
 
-  it("goes back to the first person when a refresh brings new numbers, not when it brings the same [f8-8]", async () => {
+  it("keeps the person cursor when a 60 second refresh brings new numbers [f8-8, 기획 답 1]", async () => {
     let calls = 0;
     serveTv(() => {
       calls += 1;
       const pw = peopleWork();
-      return buildTv({ people_work: calls >= 3 ? { ...pw, people: pw.people.map((p) => ({ ...p, activity: p.activity + 1 })) } : pw });
+      return buildTv({ people_work: calls >= 2 ? { ...pw, people: pw.people.map((p) => ({ ...p, activity: p.activity + calls })) } : pw });
     });
     openTv("/tv?board=7");
     await screen.findByTestId("tv-board");
@@ -2526,9 +2526,50 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     await advance(4_000);
     await waitFor(() => expect(calls).toBe(2));
     expect(focusName()).toBe(PW_NAMES[7]);
-    await advance(60_000);
-    await waitFor(() => expect(calls).toBe(3));
+    await advance(4_000);
+    expect(focusName()).toBe(PW_NAMES[8]);
+    expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 9 / 10");
+  });
+
+  it("goes back to the first person only when a refresh leaves fewer people than the cursor [f8-8, 기획 답 1]", async () => {
+    let calls = 0;
+    serveTv(() => {
+      calls += 1;
+      return buildTv({ people_work: peopleWork(calls >= 2 ? 5 : 10) });
+    });
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    await advance(56_000);
+    expect(focusName()).toBe(PW_NAMES[7]);
+    await advance(4_000);
+    await waitFor(() => expect(calls).toBe(2));
     await waitFor(() => expect(focusName()).toBe(PW_NAMES[0]));
+    expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 1 / 5");
+  });
+
+  it("keeps the cursor when fewer people still leave its place [f8-8, 기획 답 1]", async () => {
+    let calls = 0;
+    serveTv(() => {
+      calls += 1;
+      return buildTv({ people_work: peopleWork(calls >= 2 ? 9 : 10) });
+    });
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    await advance(56_000);
+    await advance(4_000);
+    await waitFor(() => expect(calls).toBe(2));
+    await waitFor(() => expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 8 / 9"));
+    expect(focusName()).toBe(PW_NAMES[7]);
+  });
+
+  it("shrinks a number of 1,000 or more to 54px so 1,234건 is not cut [기획 답 5]", async () => {
+    serveTv(withPeople(peopleWork(1, { people: [pwPerson(0, { task_total: 1234, unit_count: 999 })] })));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    const total = screen.getByTestId("pw-kpi-맡은 작업");
+    expect(total.textContent).toBe("1,234건");
+    expect(total.style.fontSize).toBe("54px");
+    expect(screen.getByTestId("pw-kpi-프로젝트").style.fontSize).toBe("88px");
   });
 
   it("lists the top 10 by activity on the left with rank, name, bar, count and rate [f8-6 왼쪽 카드]", async () => {
