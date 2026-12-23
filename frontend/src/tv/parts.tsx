@@ -52,21 +52,31 @@ export function cardTag(tv: Tv, days: number): string {
   return days === 0 || days === prevDays(tv) ? "" : `직전 ${days}일`;
 }
 
+const DAY_MS = 86_400_000;
+const UNUSED_DAYS = 30;
+
+function recordedDays(tv: Tv, to: string, cap: number): number {
+  const from = activityFrom(tv);
+  if (from === null) return cap;
+  return Math.min(cap, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS) + 1);
+}
+
+function recentDays(tv: Tv): number {
+  return recordedDays(tv, tv.period.to, tv.period.days);
+}
+
+export function unusedWord(tv: Tv): string {
+  return `최근 ${recordedDays(tv, tv.today, UNUSED_DAYS)}일`;
+}
+
 export function rangeText(tv: Tv | undefined, range: TvRange): string {
-  if (range.from === null && range.to === null) return "최근 30일";
+  if (range.from === null && range.to === null) return tv ? `최근 ${recentDays(tv)}일` : "최근 30일";
   if (tv) return `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
   return `${range.from === null ? "-" : mmdd(range.from)} ~ ${range.to === null ? "-" : mmdd(range.to)}`;
 }
 
-export function compareText(tv: Tv | undefined, range: TvRange): string {
-  const head = rangeText(tv, range);
-  if (!tv) return head;
-  const days = prevDays(tv);
-  return days === 0 ? head : `${head}  직전 ${days}일과 비교`;
-}
-
 export function periodWord(tv: Tv): string {
-  return tv.period.to === tv.today ? `최근 ${tv.period.days}일` : `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
+  return tv.period.to === tv.today ? `최근 ${recentDays(tv)}일` : `${mmdd(tv.period.from)} ~ ${mmdd(tv.period.to)}`;
 }
 
 export function seatSum(tv: Tv): TvSeats | null {
@@ -119,8 +129,32 @@ export function monthStacks(tv: Tv, pick: "seat_months" | "unused_months"): Mont
   }));
 }
 
-export function filledMonths(months: TvMonth[]): MonthPoint[] {
-  return months.flatMap((point) => (point.value === null ? [] : [{ month: point.month, value: point.value }]));
+export const MONTH_SLOTS = 6;
+
+export interface MonthSlot {
+  month: string;
+  value: number | null;
+  pieces: StackPiece[];
+}
+
+export function monthSlots(tv: Tv, pick: "seat_months" | "unused_months"): MonthSlot[] {
+  const first = TOOLS.map((key) => tv.tools[key]).find((tool) => tool !== null);
+  if (!first) return [];
+  const stacks = new Map(monthStacks(tv, pick).map((stack) => [stack.month, stack]));
+  return first.seat_months.slice(-MONTH_SLOTS).map(({ month }) => stacks.get(month) ?? { month, value: null, pieces: [] });
+}
+
+export function toolMonthSlots(months: TvMonth[]): TvMonth[] {
+  return months.slice(-MONTH_SLOTS);
+}
+
+export function unusedRates(tv: Tv, tool: TvToolKey): (number | null)[] {
+  const data = tv.tools[tool];
+  if (!data) return [];
+  return toolMonthSlots(data.seat_months).map(({ month, value: seats }) => {
+    const unused = data.unused_months.find((m) => m.month === month)?.value ?? null;
+    return seats === null || unused === null || seats === 0 ? null : Math.round((unused / seats) * 100);
+  });
 }
 
 export const mmdd = (day: string) => day.slice(5);

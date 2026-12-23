@@ -156,6 +156,77 @@ export function Area({
   );
 }
 
+export interface RatioSeries extends Series {
+  key: string;
+}
+
+const RATIO_BOX = { w: 820, h: 430, l: 70, r: 670, t: 20, b: 370 };
+const RATIO_TICKS = [0, 25, 50, 75, 100];
+const LAST_FONT = 32;
+const LAST_GAP = 34;
+
+function spread(ys: (number | null)[]): (number | null)[] {
+  const order = ys.flatMap((y, i) => (y === null ? [] : [{ y, i }])).sort((a, b) => a.y - b.y);
+  order.forEach((item, k) => {
+    if (k > 0) item.y = Math.max(item.y, order[k - 1].y + LAST_GAP);
+  });
+  const placed = new Map(order.map((item) => [item.i, item.y]));
+  return ys.map((_, i) => placed.get(i) ?? null);
+}
+
+export function RatioLines({ series, labels, font }: { series: RatioSeries[]; labels: string[]; font: number }) {
+  const { w, h, l, r, t, b } = RATIO_BOX;
+  const x = (i: number) => l + ((r - l) * i) / Math.max(1, labels.length - 1);
+  const y = (v: number) => b - ((b - t) * v) / 100;
+  const lasts = series.map((s) => runs(s.values).at(-1)?.at(-1) ?? null);
+  const placed = spread(lasts.map((last) => (last ? y(last.value) + 10 : null)));
+  return (
+    <svg data-testid="ratio-lines" width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" style={{ display: "block" }}>
+      {RATIO_TICKS.map((tick) => (
+        <g key={tick}>
+          <line x1={l} x2={r} y1={y(tick)} y2={y(tick)} stroke={C.line} strokeWidth={1.5} />
+          <text data-tick x={l - 12} y={y(tick) + 10} textAnchor="end" fontSize={font} fill={C.ink3}>
+            {tick}
+          </text>
+        </g>
+      ))}
+      {labels.map((label, i) => (
+        <text key={label} data-month x={x(i)} y={h - 14} textAnchor="middle" fontSize={font} fill={C.ink3}>
+          {label}
+        </text>
+      ))}
+      {series.map((s, si) => {
+        const parts = runs(s.values);
+        const last = lasts[si];
+        return (
+          <g key={s.key}>
+            {parts.map((run, ri) => (
+              <polyline
+                key={ri}
+                data-series={s.key}
+                points={run.map((p) => `${x(p.index)},${y(p.value)}`).join(" ")}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            ))}
+            {parts.flat().map((p) => (
+              <circle key={p.index} data-series={s.key} cx={x(p.index)} cy={y(p.value)} r={7} fill={s.color} />
+            ))}
+            {last ? (
+              <text data-last={s.key} x={x(last.index) + 18} y={placed[si] ?? undefined} fontSize={LAST_FONT} fontWeight={700} fill={C.ink}>
+                {`${last.value}%`}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export function Spark({ values, color }: { values: number[]; color: string }) {
   const W = 160;
   const H = 40;
@@ -231,13 +302,13 @@ export interface StackPiece {
 const PIECE_MIN = 4;
 const PIECE_ROUND = "4px 4px 0 0";
 
-function Stack({ pieces, height, maxHeight }: { pieces: StackPiece[]; height: string; maxHeight: string }) {
+function Stack({ pieces, width, height, maxHeight }: { pieces: StackPiece[]; width: string; height: string; maxHeight: string }) {
   const motion = useMotion();
   const drawn = pieces.filter((piece) => piece.value > 0).reverse();
   return (
     <span
       data-stack
-      style={{ display: "flex", flexDirection: "column", width: "70%", height, minHeight: PIECE_MIN, maxHeight, gap: chart.segmentGap, ...growY(motion) }}
+      style={{ display: "flex", flexDirection: "column", width, height, minHeight: PIECE_MIN, maxHeight, gap: chart.segmentGap, ...growY(motion) }}
     >
       {drawn.map((piece, i) => (
         <i
@@ -257,6 +328,8 @@ export function VBars({
   font,
   format = fmt,
   stacks,
+  barWidth = "70%",
+  gap = 13,
 }: {
   values: (number | null)[];
   labels: string[];
@@ -264,38 +337,46 @@ export function VBars({
   font: number;
   format?: (value: number | null) => string;
   stacks?: StackPiece[][];
+  barWidth?: string;
+  gap?: number;
 }) {
   const motion = useMotion();
   const max = Math.max(1, ...values.map((v) => v ?? 0));
   const maxHeight = `calc(100% - ${font + 12}px)`;
+  const slot = { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", position: "relative" } as const;
+  const name = (label: string) => (
+    <span style={{ position: "absolute", top: "calc(100% + 6px)", lineHeight: 1.2, fontSize: font, color: C.ink3, whiteSpace: "nowrap" }}>{label}</span>
+  );
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 13, flex: 1, minHeight: 0, paddingBottom: Math.round(font * 1.2 + 6), height: "100%" }}>
-      {values.map((value, i) => (
-        <div
-          key={labels[i]}
-          data-bar
-          style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%", position: "relative" }}
-        >
-          <b style={{ fontSize: font, marginBottom: 6, whiteSpace: "nowrap" }}>{format(value)}</b>
-          {stacks ? (
-            <Stack pieces={stacks[i]} height={`${((value ?? 0) / max) * 100}%`} maxHeight={maxHeight} />
-          ) : (
-            <i
-              style={{
-                display: "block",
-                width: "70%",
-                height: `${((value ?? 0) / max) * 100}%`,
-                minHeight: 6,
-                maxHeight,
-                borderRadius: "9px 9px 0 0",
-                background: Array.isArray(colors) ? colors[i] : colors,
-                ...growY(motion),
-              }}
-            />
-          )}
-          <span style={{ position: "absolute", top: "calc(100% + 6px)", lineHeight: 1.2, fontSize: font, color: C.ink3, whiteSpace: "nowrap" }}>{labels[i]}</span>
-        </div>
-      ))}
+    <div style={{ display: "flex", alignItems: "flex-end", gap, flex: 1, minHeight: 0, paddingBottom: Math.round(font * 1.2 + 6), height: "100%" }}>
+      {values.map((value, i) =>
+        value === null ? (
+          <div key={labels[i]} data-bar-empty style={slot}>
+            {name(labels[i])}
+          </div>
+        ) : (
+          <div key={labels[i]} data-bar style={slot}>
+            <b style={{ fontSize: font, marginBottom: 6, whiteSpace: "nowrap" }}>{format(value)}</b>
+            {stacks ? (
+              <Stack pieces={stacks[i]} width={barWidth} height={`${(value / max) * 100}%`} maxHeight={maxHeight} />
+            ) : (
+              <i
+                style={{
+                  display: "block",
+                  width: barWidth,
+                  height: `${(value / max) * 100}%`,
+                  minHeight: 6,
+                  maxHeight,
+                  borderRadius: "9px 9px 0 0",
+                  background: Array.isArray(colors) ? colors[i] : colors,
+                  ...growY(motion),
+                }}
+              />
+            )}
+            {name(labels[i])}
+          </div>
+        ),
+      )}
     </div>
   );
 }

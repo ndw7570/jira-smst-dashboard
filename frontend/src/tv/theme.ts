@@ -45,14 +45,6 @@ export function fadeIn(motion: boolean) {
 
 export const fmt = (value: number | null) => (value === null ? "-" : value.toLocaleString("ko-KR"));
 
-export function won(value: number | null): string {
-  if (value === null) return "-";
-  const sign = value < 0 ? "−" : "";
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `${sign}${Math.round(abs / 10_000).toLocaleString("ko-KR")}만원`;
-  if (abs >= 10_000) return `${sign}${(Math.round(abs / 1000) / 10).toLocaleString("ko-KR")}만원`;
-  return `${sign}${abs.toLocaleString("ko-KR")}원`;
-}
 
 export function monthLabel(month: string) {
   return `${Number(month.slice(5, 7))}월`;

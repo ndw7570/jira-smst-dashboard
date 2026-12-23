@@ -1,37 +1,21 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { ToolDot, activityFrom, cardTag, prevDays, filledMonths, fromDay, midRow, monthStacks, overall, periodWord, seatSum } from "../parts";
+import { KINDS, KindTag, MONTH_SLOTS, ToolDot, activityFrom, cardTag, prevDays, fromDay, midRow, monthSlots, overall, periodWord, unusedWord } from "../parts";
 import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, monthLabel, useMotion } from "../theme";
-import { EventLine } from "./EventLine";
-import { manwon, splitWon } from "./MoneyBoard";
-import { PeopleBars, peopleCount } from "./PersonsBoard";
+import { REASON_SHORT, shownReasons } from "./EventLine";
+import { ToolLegend } from "./TrendBoard";
 import { dayTicks } from "./UsageBoard";
 
 const LAB: CSSProperties = { fontSize: 22, color: C.ink3, whiteSpace: "nowrap" };
 
-function Cell({ span, n, title, note, children }: { span: number; n: number; title: string; note?: ReactNode; children: ReactNode }) {
+function Cell({ span, title, note, children }: { span: number; title: string; note?: ReactNode; children?: ReactNode }) {
   return (
     <section
       aria-label={title}
       style={{ gridColumn: `span ${span}`, background: C.surface, borderRadius: 17, padding: "15px 20px", display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0 }}
     >
       <div style={{ fontSize: 28, fontWeight: 700, display: "flex", alignItems: "center", gap: 9, marginBottom: 6, whiteSpace: "nowrap" }}>
-        <span
-          style={{
-            width: 33,
-            height: 33,
-            borderRadius: "50%",
-            background: C.ink,
-            color: C.page,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 22,
-          }}
-        >
-          {n}
-        </span>
         {title}
         {note ? <span style={{ fontSize: 22, color: C.ink3, fontWeight: 400, marginLeft: "auto" }}>{note}</span> : null}
       </div>
@@ -40,30 +24,20 @@ function Cell({ span, n, title, note, children }: { span: number; n: number; tit
   );
 }
 
-function Big({
-  value,
-  unit,
-  label,
-  note,
-  color = C.ink,
-  side = false,
-}: {
-  value: string;
-  unit?: string;
-  label: ReactNode;
-  note?: string;
-  color?: string;
-  side?: boolean;
-}) {
+function BigNumber({ value, unit }: { value: number | null; unit: string }) {
   return (
-    <div style={side ? { display: "flex", alignItems: "baseline", gap: 14, minWidth: 0 } : { display: "flex", flexDirection: "column", minWidth: 0 }}>
-      <span style={{ fontSize: ALL_SCALE.big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color, whiteSpace: "nowrap" }}>
-        {value}
-        {unit ? <small style={{ fontSize: 24, color: C.ink3, fontWeight: 500, marginLeft: 4 }}>{unit}</small> : null}
-      </span>
-      <span style={LAB}>{label}</span>
-      {note ? <span style={{ ...LAB, whiteSpace: "normal", wordBreak: "keep-all" }}>{note}</span> : null}
-    </div>
+    <span style={{ fontSize: ALL_SCALE.big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: C.ink, whiteSpace: "nowrap" }}>
+      {fmt(value)}
+      {value === null ? null : <small style={{ fontSize: 24, color: C.ink3, fontWeight: 500, marginLeft: 4 }}>{unit}</small>}
+    </span>
+  );
+}
+
+function Pair({ label, value }: { label: string; value: string }) {
+  return (
+    <span style={LAB}>
+      {label} <b style={{ color: C.ink }}>{value}</b>
+    </span>
   );
 }
 
@@ -100,7 +74,7 @@ function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: str
 function Accounts({ tv }: { tv: Tv }) {
   const all = overall(tv);
   return (
-    <Cell span={4} n={1} title="이용자 현황" note={all ? `계정 ${fmt(all.accounts)}, 사용 ${fmt(all.used)}` : undefined}>
+    <Cell span={4} title="계정 현황" note={all ? `계정 ${fmt(all.accounts)}, 사용 ${fmt(all.used)}` : undefined}>
       {all ? (
         <>
           <div style={{ display: "flex", gap: 24, alignItems: "center", justifyContent: "center", flex: 1, minHeight: 0 }}>
@@ -118,7 +92,7 @@ function Accounts({ tv }: { tv: Tv }) {
                   {all.used_rate === null ? "-" : `${all.used_rate}%`}
                 </text>
               </Donut>
-              <span style={LAB}>두 도구 사용률</span>
+              <span style={LAB}>전체 계정 사용률</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               {TOOLS.map((key) => {
@@ -167,7 +141,7 @@ function Usage({ tv }: { tv: Tv }) {
   const daily = (key: TvToolKey) => fromDay(tv.tools[key]?.daily ?? [], activityFrom(tv));
   const days = present.length ? daily(present[0]).map((d) => d.day) : [];
   return (
-    <Cell span={5} n={2} title="사용량 현황" note={all ? `1인당 ${fmt(all.per_person)}건, ${periodWord(tv)}` : periodWord(tv)}>
+    <Cell span={5} title="사용량 현황" note={all ? `1인당 ${fmt(all.per_person)}건, ${periodWord(tv)}` : periodWord(tv)}>
       <div data-testid="usage-numbers" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 22 }}>
         <UsageNumber value={all?.items ?? null} label="활동 건수" diff={<Diff diff={all?.prev ? all.items - all.prev.items : null} unit="" goodUp />} />
         <UsageNumber
@@ -200,87 +174,76 @@ function Usage({ tv }: { tv: Tv }) {
   );
 }
 
-function Money({ tv }: { tv: Tv }) {
-  if (tv.money) {
-    const leak = splitWon(tv.money.leaking);
-    const saved = splitWon(tv.money.saved_total);
-    const year = splitWon(tv.money.annual);
-    const costs = filledMonths(tv.money.months);
-    return (
-      <Cell span={3} n={4} title="돈" note="월별 비용, 만원">
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <Big value={leak.num} unit={leak.unit} label="지금 새는 돈 / 월" color={C.badInk} />
-          <Big value={saved.num} unit={saved.unit} label={`아낀 돈 누적, 1년이면 ${year.num}${year.unit}`} />
-        </div>
-        <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-          {costs.length ? (
-            <VBars values={costs.map((m) => m.value)} labels={costs.map((m) => monthLabel(m.month))} colors={C.money} font={22} format={manwon} />
-          ) : (
-            <Waiting font={24}>-</Waiting>
-          )}
-        </div>
-      </Cell>
-    );
-  }
-  const seats = seatSum(tv);
-  const months = monthStacks(tv, "seat_months");
+function Trend({ tv }: { tv: Tv }) {
+  const months = monthSlots(tv, "seat_months");
   return (
-    <Cell span={3} n={4} title="계정 정리" note="월별 계정 수">
-      <div style={{ display: "flex", gap: 24 }}>
-        <Big value={fmt(seats?.unused ?? null)} unit="개" label="미사용 계정" color={C.badInk} />
-        <Big value={fmt(seats?.freed_total ?? null)} unit="개" label="해제 누적" />
+    <Cell span={3} title="계정 추이" note={`월별, 최근 ${MONTH_SLOTS}개월`}>
+      <div style={{ display: "flex", marginBottom: 4 }}>
+        <ToolLegend font={22} dot={14} gap={18} />
       </div>
-      <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-        {months.length ? (
-          <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={C.money} font={22} stacks={months.map((m) => m.pieces)} />
+      <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+        {months.some((m) => m.value !== null) ? (
+          <VBars
+            values={months.map((m) => m.value)}
+            labels={months.map((m) => monthLabel(m.month))}
+            colors={C.jira}
+            font={22}
+            stacks={months.map((m) => m.pieces)}
+            gap={9}
+          />
         ) : (
-          <Waiting font={24}>{seats ? "-" : "수집 전입니다"}</Waiting>
+          <Waiting font={24}>{months.length ? "-" : "수집 전입니다"}</Waiting>
         )}
       </div>
     </Cell>
   );
 }
 
-function Events({ tv }: { tv: Tv }) {
-  return (
-    <Cell span={5} n={3} title="변동 현황">
-      <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <EventLine totals={tv.events.totals} byTool={null} reasons={tv.events.changed_by_reason} width={700} height={310} font={24} small={22} />
-      </div>
-    </Cell>
-  );
+function Unused({ tv }: { tv: Tv }) {
+  return <Cell span={4} title="미사용자" note={unusedWord(tv)} />;
 }
 
-function Reclaim({ tv }: { tv: Tv }) {
-  const r = tv.reclaim_total;
-  const waiting = (value: number | null, unit: string) => (value === null ? { value: "-" } : { value: fmt(value), unit });
-  return (
-    <Cell span={3} n={6} title="회수 목록">
-      <div data-testid="reclaim-numbers" style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-        <Big side {...waiting(r.reclaimed, "개 회수")} label={r.reclaimed === null ? "회수" : `회수율 ${r.rate === null ? "-" : `${r.rate}%`}`} />
-        <Big side {...waiting(r.new, "개")} label="신규" />
-      </div>
-      {r.target === null ? null : <div style={{ ...LAB, marginTop: 9 }}>회수 대상 {fmt(r.target)}개</div>}
-    </Cell>
-  );
+function TopProjects({ tv }: { tv: Tv }) {
+  return <Cell span={5} title="활동 상위 프로젝트" note={`상위 5, ${periodWord(tv)}`} />;
 }
 
-function Persons({ tv }: { tv: Tv }) {
-  const active = tv.people?.active_within["30"] ?? null;
+function Changes({ tv }: { tv: Tv }) {
+  const { totals, changed_by_reason } = tv.events;
+  const { reclaimed, rate, target } = tv.reclaim_total;
+  const reasons = shownReasons(changed_by_reason);
   return (
-    <Cell span={4} n={5} title="미사용 현황">
-      <div data-testid="people-big" style={{ display: "flex", alignItems: "baseline", gap: 16, whiteSpace: "nowrap" }}>
-        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span style={{ display: "inline-flex", alignItems: "baseline" }}>
-            <span style={{ fontSize: ALL_SCALE.big, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{fmt(active)}</span>
-            {active === null ? null : <small style={{ fontSize: 24, color: C.ink3, fontWeight: 500, marginLeft: 4 }}>명</small>}
-          </span>
-          <span style={LAB}>최근 30일 사용</span>
-        </span>
-        <span style={LAB}>전체 {peopleCount(tv.people?.total ?? null)}</span>
+    <Cell span={3} title="계정 변동" note={periodWord(tv)}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginTop: 4 }}>
+        {KINDS.map((kind) => (
+          <div key={kind} style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+            <div>
+              <KindTag kind={kind} font={22} />
+            </div>
+            <BigNumber value={totals[kind]} unit="건" />
+          </div>
+        ))}
       </div>
-      <div style={{ flex: 1, minHeight: 0, display: "flex", marginTop: 8 }}>
-        <PeopleBars people={tv.people} font={22} thick={20} gap={10} nameWidth={190} countWidth={80} />
+      {reasons.length ? (
+        <div data-testid="change-reasons" style={{ ...LAB, whiteSpace: "normal", lineHeight: 1.3, marginTop: 6 }}>
+          {reasons.map(({ reason, count }, i) => (
+            <span key={reason}>
+              {i ? ", " : ""}
+              {REASON_SHORT[reason]} <b style={{ color: C.ink }}>{fmt(count)}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <div style={{ borderTop: `2px solid ${C.line}`, marginTop: "auto", paddingTop: 12, display: "flex", alignItems: "flex-end", gap: 18 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span style={LAB}>회수</span>
+          <BigNumber value={reclaimed} unit="개" />
+        </div>
+        {reclaimed === null ? null : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 4 }}>
+            {rate === null ? null : <Pair label="회수율" value={`${rate}%`} />}
+            {target === null ? null : <Pair label="회수 대상" value={`${fmt(target)}개`} />}
+          </div>
+        )}
       </div>
     </Cell>
   );
@@ -295,10 +258,10 @@ export function AllView({ tv }: { tv: Tv }) {
     >
       <Accounts tv={tv} />
       <Usage tv={tv} />
-      <Money tv={tv} />
-      <Persons tv={tv} />
-      <Events tv={tv} />
-      <Reclaim tv={tv} />
+      <Trend tv={tv} />
+      <Unused tv={tv} />
+      <TopProjects tv={tv} />
+      <Changes tv={tv} />
     </div>
   );
 }

@@ -1,7 +1,8 @@
+import { Fragment } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Card, Donut, Gauge, Legend, VBars, Waiting } from "../charts";
-import { BoardHead, boardStyle, midRow, monthStacks, overall } from "../parts";
-import { C, ROTATION_SCALE, SUB_BIG, TOOL_COLOR, TOOL_LABEL, fmt, monthLabel } from "../theme";
+import { BoardHead, MONTH_SLOTS, boardStyle, midRow, overall, toolMonthSlots } from "../parts";
+import { C, ROTATION_SCALE, SUB_BIG, TOOL_COLOR, TOOL_LABEL, TOOLS, fmt, monthLabel } from "../theme";
 
 function ratio(part: number, whole: number) {
   return whole > 0 ? part / whole : null;
@@ -15,7 +16,7 @@ function Change({ diff, goodUp }: { diff: number; goodUp: boolean }) {
   const color = diff === 0 ? C.ink3 : diff > 0 === goodUp ? C.okInk : C.badInk;
   return (
     <span data-change style={{ color, whiteSpace: "nowrap" }}>
-      {diff === 0 ? "같음" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}명`}
+      {diff === 0 ? "같음" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}개`}
     </span>
   );
 }
@@ -55,6 +56,31 @@ function ToolSeats({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
   );
 }
 
+function ToolTitle({ tool, text }: { tool: TvToolKey; text: string }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      <i style={{ width: 18, height: 18, borderRadius: "50%", display: "inline-block", background: TOOL_COLOR[tool], flex: "none" }} />
+      {TOOL_LABEL[tool]} {text}
+    </span>
+  );
+}
+
+function ToolMonths({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
+  const data = tv.tools[tool];
+  const months = data ? toolMonthSlots(data.seat_months) : [];
+  return (
+    <Card title={`${TOOL_LABEL[tool]} 월별 계정 수`} note={`최근 ${MONTH_SLOTS}개월`}>
+      {months.some((m) => m.value !== null) ? (
+        <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
+          <VBars values={months.map((m) => m.value)} labels={months.map((m) => monthLabel(m.month))} colors={TOOL_COLOR[tool]} font={28} barWidth="60%" />
+        </div>
+      ) : (
+        <Waiting font={28}>-</Waiting>
+      )}
+    </Card>
+  );
+}
+
 export function AccountsBoard({ tv }: { tv: Tv }) {
   const all = overall(tv);
   const segments = [
@@ -62,13 +88,11 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
     { value: tv.tools.smartsheet?.used ?? 0, color: C.ss },
     { value: all?.unused ?? 0, color: C.other },
   ];
-  const months = monthStacks(tv, "seat_months");
-  const labels = months.map((m) => monthLabel(m.month));
   return (
-    <section style={boardStyle} aria-label="이용자 현황">
-      <BoardHead n={1} title="이용자 현황" />
-      <div style={midRow("405px 1fr 1fr")}>
-        <Card title="두 도구 사용률" style={{ alignItems: "center" }}>
+    <section style={boardStyle} aria-label="계정 현황">
+      <BoardHead n={1} title="계정 현황" />
+      <div style={{ ...midRow("405px 1fr 1.15fr"), gridTemplateRows: "1fr 1fr" }}>
+        <Card title="전체 계정 사용률" style={{ alignItems: "center", gridRow: "span 2" }}>
           {all ? (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 22 }}>
               <Donut segments={segments} size={320} width={36}>
@@ -90,24 +114,19 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
               />
             </div>
           ) : (
-            <Waiting font={28}>두 도구 모두 수집 전입니다</Waiting>
+            <Waiting font={28}>수집 전입니다</Waiting>
           )}
         </Card>
-        <Card title="도구별 계정 구성">
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 29, justifyContent: "center" }}>
-            <ToolSeats tv={tv} tool="jira" />
-            <ToolSeats tv={tv} tool="smartsheet" />
-          </div>
-        </Card>
-        <Card title="월별 계정 수" note={labels.length ? `${labels[0]} → ${labels[labels.length - 1]}` : undefined}>
-          {months.length ? (
-            <div style={{ flex: 1, minHeight: 0, display: "flex" }}>
-              <VBars values={months.map((m) => m.value)} labels={labels} colors={C.jira} font={28} stacks={months.map((m) => m.pieces)} />
-            </div>
-          ) : (
-            <Waiting font={28}>-</Waiting>
-          )}
-        </Card>
+        {TOOLS.map((tool) => (
+          <Fragment key={tool}>
+            <Card title={<ToolTitle tool={tool} text="사용률" />}>
+              <div style={{ flex: 1, display: "flex", alignItems: "center", minHeight: 0 }}>
+                <ToolSeats tv={tv} tool={tool} />
+              </div>
+            </Card>
+            <ToolMonths tv={tv} tool={tool} />
+          </Fragment>
+        ))}
       </div>
     </section>
   );

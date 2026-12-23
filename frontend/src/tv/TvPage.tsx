@@ -1,29 +1,25 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/envelope";
-import { TV_REFRESH_MS, rangeSearch, useTv, type Tv, type TvLogin } from "../api/tv";
+import { TV_REFRESH_MS, rangeSearch, useTv, type Tv } from "../api/tv";
 import { AccountsBoard } from "./boards/AccountsBoard";
 import { AllView } from "./boards/AllView";
 import { EventsBoard } from "./boards/EventsBoard";
-import { MoneyBoard } from "./boards/MoneyBoard";
-import { PersonsBoard } from "./boards/PersonsBoard";
-import { ReclaimBoard } from "./boards/ReclaimBoard";
+import { TopProjectsBoard } from "./boards/TopProjectsBoard";
+import { TrendBoard } from "./boards/TrendBoard";
+import { UnusedBoard } from "./boards/UnusedBoard";
 import { UsageBoard } from "./boards/UsageBoard";
 import { kstTime, useNow, useReducedMotion, useStageScale } from "./hooks";
 import { BOARD_COUNT, parseTvParams } from "./params";
-import { compareText } from "./parts";
+import { rangeText } from "./parts";
 import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, useMotion } from "./theme";
 import "./tv.css";
 
 export const HELP_SHOWN_MS = 5_000;
 
-const BOARD_NAMES = ["이용자 현황", "사용량 현황", "변동 현황", "돈", "미사용 현황", "회수 목록"];
+const BOARD_NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미사용자", "활동 상위 프로젝트", "계정 변동"];
 
-function boardName(n: number, tv: Tv | undefined) {
-  return n === 4 && tv && tv.money === null ? "계정 정리" : BOARD_NAMES[n - 1];
-}
-
-const BOARDS = [AccountsBoard, UsageBoard, EventsBoard, MoneyBoard, PersonsBoard, ReclaimBoard];
+const BOARDS: ComponentType<{ tv: Tv }>[] = [AccountsBoard, UsageBoard, TrendBoard, UnusedBoard, TopProjectsBoard, EventsBoard];
 
 const BoardView = memo(function BoardView({ n, tv }: { n: number; tv: Tv }) {
   const motion = useMotion();
@@ -34,20 +30,6 @@ const BoardView = memo(function BoardView({ n, tv }: { n: number; tv: Tv }) {
     </div>
   );
 });
-
-export const FAIL_ALERT = 3;
-
-function LoginLine({ login }: { login: TvLogin | undefined }) {
-  const fails = login?.fail_today ?? 0;
-  if (fails === 0) return <span data-testid="tv-login" />;
-  return (
-    <span data-testid="tv-login" style={{ display: "flex", gap: 26, color: C.ink2 }}>
-      <span style={{ color: fails >= FAIL_ALERT ? C.badInk : undefined, fontWeight: fails >= FAIL_ALERT ? 700 : undefined }}>
-        오늘 로그인 실패 {fails}건
-      </span>
-    </span>
-  );
-}
 
 function Clock({ all }: { all: boolean }) {
   const now = useNow(1000);
@@ -104,7 +86,7 @@ function ModeSwitch({ all, onChange }: { all: boolean; onChange: (all: boolean) 
   return (
     <span role="group" aria-label="화면 방식" style={{ display: "inline-flex", border: `2px solid ${C.line}`, borderRadius: 13, overflow: "hidden" }}>
       {button(!all, "순환", false)}
-      {button(all, "합본", true)}
+      {button(all, "통합", true)}
     </span>
   );
 }
@@ -127,7 +109,7 @@ function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void
       type="button"
       aria-label={paused ? "순환 재생" : "순환 멈춤"}
       onClick={onClick}
-      style={{ all: "unset", cursor: "pointer", padding: "6px 20px", fontSize: 28, color: C.ink, border: `2px solid ${C.line}`, borderRadius: 13 }}
+      style={{ all: "unset", cursor: "pointer", padding: "6px 20px", fontSize: 28, color: C.ink }}
     >
       {paused ? "▶" : "❚❚"}
     </button>
@@ -135,7 +117,7 @@ function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void
 }
 
 const SHORTCUTS: [string, string][] = [
-  ["A", "순환 ↔ 합본"],
+  ["A", "순환 ↔ 통합"],
   ["← →", "보드 넘기기"],
   ["스페이스", "멈춤과 재생"],
   ["F", "전체 화면"],
@@ -360,7 +342,6 @@ export function TvPage() {
   const board = order[pos] ?? order[0];
   const data = shutOut(tv.error) ? undefined : tv.data;
   const hasData = data !== undefined;
-  const status = params.fixed !== null ? " (고정)" : "";
 
   let body: ReactNode;
   if (data) body = all ? <AllView tv={data} /> : <BoardView key={board} n={board} tv={data} />;
@@ -374,7 +355,7 @@ export function TvPage() {
         <header style={{ display: "flex", alignItems: "center", gap: 26, height: 59, flex: "none" }}>
           <h1 style={{ fontSize: all ? 28 : 32, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
             Jira와 Smartsheet 사용 현황
-            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 13, whiteSpace: "pre" }}>{compareText(data, params.range)}</small>
+            <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 13, whiteSpace: "pre" }}>{rangeText(data, params.range)}</small>
           </h1>
           {blocked ? null : (
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 26, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
@@ -388,8 +369,7 @@ export function TvPage() {
         </header>
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
         {blocked || all ? null : (
-          <footer style={{ height: 37, flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
-            <LoginLine login={data?.login} />
+          <footer style={{ height: 37, flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 28, lineHeight: 1.2, color: C.ink3, whiteSpace: "nowrap" }}>
             <span style={{ display: "flex", gap: 9 }} aria-hidden="true">
               {order.map((n, i) => (
                 <i key={n} style={{ width: 13, height: 13, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
@@ -408,8 +388,7 @@ export function TvPage() {
               <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / params.intervalMs) * 100) : 0}%` }} />
             </span>
             <span data-testid="tv-board-name">
-              <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {boardName(board, data)}
-              {status}
+              <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {BOARD_NAMES[board - 1]}
             </span>
           </footer>
         )}

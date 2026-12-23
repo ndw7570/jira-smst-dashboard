@@ -15,7 +15,7 @@ export const REASON_SHORT: Record<ChangeReason, string> = {
   other: "기타",
 };
 
-function shownReasons(reasons: ReasonCounts | null): { reason: ChangeReason; count: number }[] {
+export function shownReasons(reasons: ReasonCounts | null): { reason: ChangeReason; count: number }[] {
   return reasons ? REASON_ORDER.filter((reason) => reasons[reason] > 0).map((reason) => ({ reason, count: reasons[reason] })) : [];
 }
 
@@ -28,29 +28,35 @@ function Arrow({ from, to, y }: { from: number; to: number; y: number }) {
   );
 }
 
+const REASON_FONT = 22;
+
 export function EventLine({
   totals,
   byTool,
   reasons,
+  pool,
   width,
   height: fullHeight,
   font,
   small,
+  poolFont,
 }: {
   totals: KindCounts;
   byTool: Record<TvToolKey, KindCounts> | null;
   reasons: ReasonCounts | null;
+  pool: number | null;
   width: number;
   height: number;
   font: number;
   small: number;
+  poolFont: number;
 }) {
   const shown = shownReasons(reasons);
-  const reasonStep = small + 10;
+  const reasonStep = REASON_FONT + 10;
   const toolLine = small + 8;
   const reasonH = shown.length * reasonStep;
   const height = fullHeight - reasonH;
-  const column = width / 3;
+  const column = width / (KINDS.length + 1);
   const stepW = Math.round(column * 0.5);
   const reserve = Math.max(font + 18, byTool ? small * 2 + 26 : 0);
   const maxStep = (height - 2 * reserve) * 0.8;
@@ -65,6 +71,9 @@ export function EventLine({
   const lefts = steps.map((step) => step.x);
   const reasonX = steps[1].x;
   const reasonTop = steps[1].y + steps[1].h + (byTool ? toolLine * TOOLS.length : 0);
+  const poolW = Math.round(width * 0.2);
+  const poolH = Math.round(height * 0.7);
+  const poolX = center(KINDS.length) - poolW / 2;
   return (
     <svg width={width} height={fullHeight} viewBox={`0 0 ${width} ${fullHeight}`} data-testid="event-line" style={{ flex: "none" }}>
       {steps.map((step, i) => (
@@ -82,19 +91,30 @@ export function EventLine({
             : null}
         </g>
       ))}
+      <rect data-box="pool" x={poolX} y={mid - poolH / 2} width={poolW} height={poolH} rx={14} fill={C.track} stroke={C.inkFaint} strokeWidth={2} />
+      <text x={center(KINDS.length)} y={mid - 8} textAnchor="middle" fontSize={font} fontWeight={700} fill={C.ink}>
+        보유 계정
+      </text>
+      <text x={center(KINDS.length)} y={mid + poolFont - 4} textAnchor="middle" fontSize={poolFont} fontWeight={800} fill={C.ink}>
+        {fmt(pool)}
+      </text>
       {[0, 1].map((i) => (
         <Arrow key={i} from={rights[i] + ARROW_GAP} to={lefts[i + 1] - ARROW_GAP} y={mid} />
       ))}
+      <Arrow from={rights[2] + ARROW_GAP} to={poolX - ARROW_GAP} y={mid} />
       {shown.length ? (
         <g data-testid="change-reasons">
           {shown.map(({ reason, count }, k) => (
-            <text key={reason} data-reason={reason} x={reasonX} y={reasonTop + reasonStep * (k + 1) - 2} fontSize={small}>
-              <tspan fill={C.ink3} fontWeight={400}>
-                {`${REASON_SHORT[reason]} `}
-              </tspan>
-              <tspan fill={C.ink} fontWeight={700}>
-                {fmt(count)}
-              </tspan>
+            <text
+              key={reason}
+              data-reason={reason}
+              x={reasonX}
+              y={reasonTop + reasonStep * (k + 1) - 2}
+              fontSize={REASON_FONT}
+              fill={C.ink3}
+              fontWeight={400}
+            >
+              {`${REASON_SHORT[reason]} ${fmt(count)}`}
             </text>
           ))}
         </g>

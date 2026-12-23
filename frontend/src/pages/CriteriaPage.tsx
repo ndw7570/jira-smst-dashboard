@@ -3,7 +3,7 @@ import { Card } from "../components/ui/Card";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
 
 const SHORTCUTS: [string, string][] = [
-  ["A", "순환 ↔ 합본"],
+  ["A", "순환 ↔ 통합"],
   ["← →", "보드 넘기기"],
   ["스페이스", "멈춤과 재생"],
   ["F", "전체 화면"],

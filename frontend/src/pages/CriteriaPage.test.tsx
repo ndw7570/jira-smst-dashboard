@@ -58,7 +58,7 @@ describe("criteria page #15", () => {
     expect(screen.getByRole("main").textContent).not.toContain("·");
   });
 
-  it("puts the TV shortcut table with six rows first, then 계정 and 이용자 [f5 v0.0.5-1차-7]", async () => {
+  it("puts the TV shortcut table with six rows first, then 계정 and 이용자 [f5 v0.0.5-1차-7, f7-52]", async () => {
     renderApp("/criteria");
     await screen.findByRole("heading", { name: "판단 기준" });
     const shortcuts = screen.getByRole("table", { name: "단축키 (TV 화면)" });
@@ -67,7 +67,7 @@ describe("criteria page #15", () => {
       .slice(1)
       .map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
     expect(rows).toEqual([
-      ["A", "순환 ↔ 합본"],
+      ["A", "순환 ↔ 통합"],
       ["← →", "보드 넘기기"],
       ["스페이스", "멈춤과 재생"],
       ["F", "전체 화면"],

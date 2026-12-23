@@ -87,7 +87,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
               />
             </>
           ) : (
-            <Waiting font={28}>{present.length ? "-" : "두 도구 모두 수집 전입니다"}</Waiting>
+            <Waiting font={28}>{present.length ? "-" : "수집 전입니다"}</Waiting>
           )}
         </Card>
         <Card title="활동 상위 5" note="프로젝트와 시트">

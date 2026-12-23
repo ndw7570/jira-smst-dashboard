@@ -1,7 +1,7 @@
 import type { Tv } from "../../api/tv";
 import { CARD_TITLE, Card, Delta, Kpi, Waiting } from "../charts";
-import { BoardHead, KINDS, KIND_COLOR, KIND_LABEL, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, reasonText, cardTag } from "../parts";
-import { C, ROTATION_SCALE, dayLabel } from "../theme";
+import { BoardHead, KINDS, KIND_COLOR, KIND_LABEL, KindTag, ToolTag, boardStyle, cellPad, eventsFrom, fromDay, kpiRow, midRow, periodWord, reasonText, cardTag, seatSum } from "../parts";
+import { C, ROTATION_SCALE, SUB_BIG, dayLabel, fmt } from "../theme";
 import { EventLine } from "./EventLine";
 
 export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height: number }) {
@@ -31,12 +31,30 @@ export function EventStrip({ tv, font, height }: { tv: Tv; font: number; height:
 
 const RECENT_ROWS = 5;
 
+function ReclaimLine({ label, value }: { label: string; value: string }) {
+  return (
+    <span style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
+      {label} <b style={{ color: C.ink, fontWeight: 700 }}>{value}</b>
+    </span>
+  );
+}
+
+function reclaimRow(tv: Tv) {
+  const { rate, target } = tv.reclaim_total;
+  const lines = [
+    rate === null ? null : <ReclaimLine key="rate" label="회수율" value={`${rate}%`} />,
+    target === null ? null : <ReclaimLine key="target" label="회수 대상" value={`${fmt(target)}개`} />,
+  ].filter((line) => line !== null);
+  return lines.length ? <span style={{ display: "inline-flex", gap: 15 }}>{lines}</span> : null;
+}
+
 export function EventsBoard({ tv }: { tv: Tv }) {
   const { totals, changed_by_reason, prev, by_tool, recent } = tv.events;
+  const reclaimed = tv.reclaim_total.reclaimed;
   return (
-    <section style={boardStyle} aria-label="변동 현황">
-      <BoardHead n={3} title="변동 현황" />
-      <div style={kpiRow(3)}>
+    <section style={boardStyle} aria-label="계정 변동">
+      <BoardHead n={6} title="계정 변동" />
+      <div style={kpiRow(4)}>
         {KINDS.map((kind) => (
           <Kpi
             key={kind}
@@ -46,11 +64,22 @@ export function EventsBoard({ tv }: { tv: Tv }) {
             delta={<Delta diff={totals[kind] - prev[kind]} unit="건" goodUp={null} scale={ROTATION_SCALE} suffix={cardTag(tv, tv.period.days)} />}
           />
         ))}
+        <Kpi label="회수" value={fmt(reclaimed)} unit={reclaimed === null ? undefined : "개"} delta={reclaimed === null ? null : reclaimRow(tv)} />
       </div>
       <div style={midRow("1.45fr 1fr")}>
         <Card title="계정 변동 흐름" note={periodWord(tv)}>
           <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
-            <EventLine totals={totals} byTool={by_tool} reasons={changed_by_reason} width={1000} height={440} font={32} small={28} />
+            <EventLine
+              totals={totals}
+              byTool={by_tool}
+              reasons={changed_by_reason}
+              pool={seatSum(tv)?.seats ?? null}
+              width={1000}
+              height={440}
+              font={32}
+              small={28}
+              poolFont={SUB_BIG}
+            />
           </div>
         </Card>
         <Card title="최근 변동">
