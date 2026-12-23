@@ -2,9 +2,11 @@ import { BarChart, type BarSeriesOption } from "echarts/charts";
 import {
   AriaComponent,
   GridComponent,
+  LegendComponent,
   TooltipComponent,
   type AriaComponentOption,
   type GridComponentOption,
+  type LegendComponentOption,
   type TooltipComponentOption,
 } from "echarts/components";
 import * as echarts from "echarts/core";
@@ -12,10 +14,10 @@ import { SVGRenderer } from "echarts/renderers";
 import { font, palette } from "../styles/tokens";
 import type { Theme } from "../theme";
 
-echarts.use([BarChart, GridComponent, TooltipComponent, AriaComponent, SVGRenderer]);
+echarts.use([BarChart, GridComponent, LegendComponent, TooltipComponent, AriaComponent, SVGRenderer]);
 
 export type ChartOption = echarts.ComposeOption<
-  BarSeriesOption | GridComponentOption | TooltipComponentOption | AriaComponentOption
+  BarSeriesOption | GridComponentOption | LegendComponentOption | TooltipComponentOption | AriaComponentOption
 >;
 
 export interface ChartColors {
