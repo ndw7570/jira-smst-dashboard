@@ -10,7 +10,7 @@ import { useOpenPanel } from "../../unit/unitPanelContext";
 import { ToolDot } from "../overview/ToolDot";
 
 const SHOWN = 6;
-const TITLE = "Jira 리스크 티켓";
+const TITLE = "Jira 주의 티켓";
 
 interface JiraRiskTableProps {
   risk: JiraRisk[] | null;
@@ -45,7 +45,7 @@ export function JiraRiskTable({ risk, total, toolMissing, error }: JiraRiskTable
       ) : (
         <>
           <p className="mt-3 text-sm text-ink-3">
-            리스크 티켓{" "}
+            주의 티켓{" "}
             <span data-testid="jira-risk-count" className="num text-lg font-semibold text-ink">
               {risk === null ? "-" : fmtNum(risk.length)}
             </span>

@@ -37,7 +37,7 @@ export function JiraRiskContent({ target, titleId }: ContentProps<JiraRiskTarget
   if (risk === undefined) throw new Error(`jira risk row ${target.index} missing`);
   return (
     <>
-      <PanelHead titleId={titleId} title={risk.summary || risk.key} subtitle={`Jira 리스크, ${risk.project}`} back={null} />
+      <PanelHead titleId={titleId} title={risk.summary || risk.key} subtitle={`Jira 주의 티켓, ${risk.project}`} back={null} />
       <PanelBody key={target.index}>
         <Fields risk={risk} />
       </PanelBody>
