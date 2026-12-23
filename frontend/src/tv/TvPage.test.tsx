@@ -182,6 +182,8 @@ describe("rotation", () => {
     await screen.findByTestId("tv-all");
     await advance(67_500);
     expect(boardNumber()).toBe("2");
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 2 \/ 6 사용량 현황$/);
+    expect(screen.getByRole("contentinfo").querySelectorAll("i")).toHaveLength(2);
     await advance(30_000);
     expect(boardNumber()).toBe("2");
     await advance(15_000);
@@ -1620,7 +1622,7 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
     for (let n = 1; n <= 6; n += 1) {
       expect(boardNumber()).toBe(String(n));
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(NAMES[n - 1]);
-      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(`순환 ${n + 1} / 7 ${NAMES[n - 1]}`);
+      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(`순환 ${n} / 6 ${NAMES[n - 1]}`);
       await advance(30_000);
     }
   });
@@ -1909,7 +1911,7 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
     serveTv();
     openTv("/tv?board=2");
     await screen.findByTestId("tv-board");
-    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 3 \/ 7 사용량 현황$/);
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 2 \/ 6 사용량 현황$/);
   });
 
   it("keeps the footer text inside its 37px line so nothing reaches the 48px edge [끝 기준 8]", async () => {
@@ -2219,15 +2221,15 @@ describe("v0.0.6.6 전체 in the rotation [f7-55]", () => {
     expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("counts 전체 as 1 in the footer, so board 1 is 2 / 7 and the dots follow [추가 2 끝 기준 2]", async () => {
+  it("numbers the footer like the board badge, so board 1 is 1 / 6, and draws six dots that follow [f7-55 수정, 추가 2 끝 기준 2]", async () => {
     serveTv();
     openTv("/tv");
     await screen.findByTestId("tv-all");
     await advance(45_000);
     for (let n = 1; n <= 6; n += 1) {
-      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(new RegExp(`^순환 ${n + 1} / 7 ${NAMES[n - 1]}$`));
-      expect(dots()).toHaveLength(7);
-      expect(dots().findIndex((dot) => dot.style.background === cssColor(C.ink))).toBe(n);
+      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(new RegExp(`^순환 ${n} / 6 ${NAMES[n - 1]}$`));
+      expect(dots()).toHaveLength(6);
+      expect(dots().findIndex((dot) => dot.style.background === cssColor(C.ink))).toBe(n - 1);
       await advance(30_000);
     }
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
@@ -2274,11 +2276,11 @@ describe("v0.0.6.6 전체 in the rotation [f7-55]", () => {
     expect(stepShown()).toBe("1");
   });
 
-  it("keeps ?board=1 fixed as 2 / 7 and ?view=all fixed", async () => {
+  it("keeps ?board=1 fixed as 1 / 6 and ?view=all fixed", async () => {
     serveTv();
     openTv("/tv?board=1");
     await screen.findByTestId("tv-board");
-    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 2 \/ 7 계정 현황$/);
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 1 \/ 6 계정 현황$/);
     await advance(120_000);
     expect(stepShown()).toBe("1");
     cleanup();

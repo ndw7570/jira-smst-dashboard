@@ -379,8 +379,8 @@ export function TvPage() {
               </span>
             ) : null}
             <span style={{ display: "flex", gap: 9 }} aria-hidden="true">
-              {order.map((n, i) => (
-                <i key={n} style={{ width: 13, height: 13, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />
+              {order.slice(1).map((n, i) => (
+                <i key={n} style={{ width: 13, height: 13, borderRadius: "50%", display: "block", background: i === pos - 1 ? C.ink : C.line }} />
               ))}
             </span>
             <span
@@ -396,7 +396,7 @@ export function TvPage() {
               <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / stepMs) * 100) : 0}%` }} />
             </span>
             <span data-testid="tv-board-name">
-              <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {BOARD_NAMES[step - 1]}
+              <b style={{ color: C.ink }}>순환</b> {step} / {BOARD_COUNT} {BOARD_NAMES[step - 1]}
             </span>
           </footer>
         )}
