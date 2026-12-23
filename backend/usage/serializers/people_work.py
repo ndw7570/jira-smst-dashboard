@@ -28,7 +28,7 @@ PeopleWorkResponse = inline_serializer("UsagePeopleWork", {
         "key": serializers.CharField(),
         "name": serializers.CharField(),
         "email": serializers.CharField(),
-        "tools": serializers.ListField(child=serializers.ChoiceField(choices=TOOL_NAMES)),
+        "tools": serializers.ListField(child=serializers.CharField(), help_text="jira, smartsheet 가운데 맡은 작업이나 활동이 있는 도구"),
         "unit_count": serializers.IntegerField(),
         "task_total": serializers.IntegerField(),
         "todo": serializers.IntegerField(),
