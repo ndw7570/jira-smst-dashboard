@@ -99,6 +99,35 @@ describe("query period", () => {
     expect(screen.queryByRole("dialog", { name: "기간 선택" })).not.toBeInTheDocument();
   });
 
+  it("goes to this month and picks today as the start with 오늘 [f5-15]", async () => {
+    serveDashboard();
+    renderApp("/activity?from=2026-10-01&to=2026-10-10");
+    const dialog = await openPicker();
+    expect(dialog.querySelector('[data-day="2026-10-10"]')).not.toBeNull();
+    expect(dialog.querySelector('[data-day="2026-12-17"]')).toBeNull();
+    await user().click(within(dialog).getByRole("button", { name: "오늘" }));
+    const today = dialog.querySelector('[data-day="2026-12-17"]');
+    expect(today).not.toBeNull();
+    expect(today).toHaveAttribute("aria-selected", "true");
+    expect(dialog.querySelector('[data-day="2026-10-10"]')).toBeNull();
+    expect(within(dialog).getByLabelText("시작일")).toHaveValue("2026-12-17");
+    expect(within(dialog).getByLabelText("종료일")).toHaveValue("");
+  });
+
+  it("picks today as the end with 오늘 when the start is already chosen [f5-15]", async () => {
+    const requests = serveDashboard();
+    renderApp("/activity?from=2026-10-01&to=2026-10-10");
+    const dialog = await openPicker();
+    await user().click(dialog.querySelector('[data-day="2026-10-03"] button') as HTMLElement);
+    expect(within(dialog).getByLabelText("종료일")).toHaveValue("");
+    await user().click(within(dialog).getByRole("button", { name: "오늘" }));
+    expect(within(dialog).getByLabelText("시작일")).toHaveValue("2026-10-03");
+    expect(within(dialog).getByLabelText("종료일")).toHaveValue("2026-12-17");
+    expect(dialog.querySelector('[data-day="2026-12-17"]')).not.toBeNull();
+    await user().click(within(dialog).getByRole("button", { name: "적용" }));
+    await waitFor(() => expect(requests.at(-1)).toEqual({ from: "2026-10-03", to: "2026-12-17" }));
+  });
+
   it("blocks a 366-day range and sends nothing [A4-4]", async () => {
     const requests = serveDashboard();
     renderApp("/activity");

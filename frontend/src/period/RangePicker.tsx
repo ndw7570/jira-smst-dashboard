@@ -58,6 +58,12 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
   const ready = problem === null;
   const selectedFrom = isIsoDay(draft.from) ? parseISO(draft.from) : undefined;
   const selectedTo = isIsoDay(draft.to) ? parseISO(draft.to) : undefined;
+  const [month, setMonth] = useState<Date>(() => selectedTo ?? parseISO(today));
+
+  function pickToday() {
+    setMonth(parseISO(today));
+    setDraft(pickDay(draft, today));
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -97,7 +103,8 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
         mode="range"
         locale={ko}
         weekStartsOn={1}
-        defaultMonth={selectedTo ?? parseISO(today)}
+        month={month}
+        onMonthChange={setMonth}
         disabled={{ after: parseISO(today) }}
         selected={selectedFrom ? { from: selectedFrom, to: selectedTo } : undefined}
         onSelect={(_range, picked) => setDraft(pickDay(draft, toIso(picked)))}
@@ -107,6 +114,9 @@ export function RangePicker({ initial, today, maxDays, onApply, onCancel }: Rang
         {problem ?? `최대 ${maxDays}일, 오늘 이후 날짜는 고를 수 없습니다`}
       </p>
       <div className="flex justify-end gap-2">
+        <Button className="mr-auto" onClick={pickToday}>
+          오늘
+        </Button>
         <Button onClick={onCancel}>취소</Button>
         <Button type="submit" variant="primary" disabled={!ready}>
           적용
