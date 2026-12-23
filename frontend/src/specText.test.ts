@@ -27,10 +27,10 @@ describe("spec text search in frontend/src", () => {
     expect(filesWith(/30일 이상|라이선스 미보유|7일 사용률|상위 8|생성 · 완료/)).toEqual([]);
   });
 
-  it("has no chart.js, css modules or banned words, and 활성 only inside 비활성 or 다시 활성 except the TV board 5 words [A4-3, v0.0.5.4, f7-49]", () => {
+  it("has no chart.js, css modules or banned words, 주의 only in Jira 주의 티켓, and 활성 only inside 비활성 or 다시 활성 except the TV board 5 words [A4-3, v0.0.5.4, f7-49, f5-17]", () => {
     const all = [...sources, packageJson];
     expect(filesWith(/chart\.js|react-chartjs-2|\.module\.css/, all)).toEqual([]);
-    expect(filesWith(/CUD|실사용|방치|주의/, all)).toEqual([]);
+    expect(filesWith(/CUD|실사용|방치|주의(?! 티켓)/, all)).toEqual([]);
     expect(filesWith(/(?<!비|다시 )활성/, all)).toEqual([join("tv", "boards", "TopProjectsBoard.tsx")]);
   });
 

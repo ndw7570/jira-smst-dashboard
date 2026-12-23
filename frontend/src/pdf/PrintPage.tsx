@@ -1,12 +1,15 @@
 import { useIsFetching } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { dashboardRoot, referenceTime, useDashboard, type Dashboard, type Person, type Tool } from "../api/dashboard";
 import { useMe } from "../auth/useMe";
 import { ErrorBox } from "../components/ErrorBox";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
 import { fmtNum } from "../format";
+import { cx } from "../lib/cx";
 import { kstStamp } from "../lib/format";
 import { OverviewBody } from "../pages/overview/OverviewBody";
+import { crossCounts, totalsOf } from "../pages/overview/overviewMath";
 import { ToolDot } from "../pages/overview/ToolDot";
 import { TOOL_KEYS, TOOL_NAME, type ToolKey } from "../pages/overview/tools";
 import { COLUMN_LABEL, columnClass } from "../pages/people/columns";
@@ -20,11 +23,14 @@ import { color, palette, type ColorToken } from "../styles/tokens";
 import { ForcedTheme } from "../theme";
 import { UnitPanelContext } from "../unit/unitPanelContext";
 import { maskDashboard } from "./mask";
+import { parseReportKind } from "./reportKind";
 
 export const REPORT_TITLE = "Jira와 Smartsheet 사용 현황 보고서";
+export const SUMMARY_TITLE = "Jira와 Smartsheet 사용 현황 요약보고";
 
 const PRINT_DELAY_MS = 500;
 const LIST_LIMIT = 10;
+const SUMMARY_TOP = 5;
 
 const WHITE = "#FFFFFF";
 const BLACK = "#000000";
@@ -98,12 +104,12 @@ function usePrintOnce(ready: boolean) {
   }, [ready]);
 }
 
-function Section({ index, title, summary, children }: { index: number; title: string; summary: string[]; children: ReactNode }) {
-  const id = `report-section-${index}`;
+function Section({ id, title, summary, children }: { id: string; title: string; summary: string[]; children: ReactNode }) {
+  const headingId = `report-section-${id}`;
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
-      <h2 id={id} className="border-b-2 border-ink pb-1 text-lg font-semibold">
-        {index}. {title}
+    <section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-4">
+      <h2 id={headingId} className="border-b-2 border-ink pb-1 text-lg font-semibold">
+        {title}
       </h2>
       {summary.length ? <p className="text-sm">{summary.join(" ")}</p> : null}
       {children}
@@ -175,7 +181,7 @@ function activitySummary(data: Dashboard): string[] {
   const items = tools.map(({ key, tool }) => `${TOOL_NAME[key]} ${ITEM_WORD[key]} ${fmtNum(tool.items)}건`);
   const quiet = tools.map(({ key, tool }) => `${TOOL_NAME[key]} ${UNIT_WORD[key]} ${fmtNum(tool.quiet.length)}개`);
   const risks = [
-    data.risk_jira === null ? null : `Jira 리스크 티켓은 ${fmtNum(data.risk_jira.length)}건`,
+    data.risk_jira === null ? null : `Jira 주의 티켓은 ${fmtNum(data.risk_jira.length)}건`,
     data.risk === null ? null : `Smartsheet 리스크 표시 작업은 ${fmtNum(data.risk.length)}건`,
   ].filter((part) => part !== null);
   const risk = risks.length ? `이고 ${risks.join(", ")}` : "";
@@ -235,7 +241,7 @@ function Activity({ data }: { data: Dashboard }) {
       ))}
       {data.risk_jira === null ? null : (
         <ListTable
-          label="Jira 리스크 티켓"
+          label="Jira 주의 티켓"
           heads={["티켓", "프로젝트", "담당", "기한", "지난 일수", "우선순위"]}
           right={[4]}
           rows={data.risk_jira.map((row) => [
@@ -326,18 +332,96 @@ function People({ data }: { data: Dashboard }) {
   );
 }
 
-function Head({ data, madeAt, username }: { data: Dashboard; madeAt: number; username: string }) {
+function Figures({ items, className }: { items: [string, string][]; className: string }) {
+  return (
+    <dl className={cx("grid gap-3", className)}>
+      {items.map(([label, value]) => (
+        <div key={label} className="flex flex-col gap-1 rounded-md border border-line p-3">
+          <dt className="text-sm text-ink-3">{label}</dt>
+          <dd className="num text-2xl font-bold tracking-tight">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function KeyNumbers({ data }: { data: Dashboard }) {
+  const totals = totalsOf(data.tools);
+  const idlePeople = crossCounts(data.persons).none;
+  const lines = [...overviewSummary(data), ...activitySummary(data)];
+  return (
+    <>
+      <Figures
+        items={[
+          ["전체 계정 사용률", `${totals.rate}%`],
+          ["미사용 계정", fmtNum(totals.unused)],
+          ["미사용자", `${fmtNum(idlePeople)}명`],
+          ["활동 건수", fmtNum(totals.items)],
+          ["회수", fmtNum(data.reclaim_total.reclaimed)],
+        ]}
+        className="grid-cols-5"
+      />
+      <div className="flex flex-col gap-1 text-sm">
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function TopProjects({ data }: { data: Dashboard }) {
+  return (
+    <>
+      {TOOL_KEYS.map((key) => {
+        const tool = data.tools[key];
+        const error = key === "jira" ? data.J.error : data.S.error;
+        const unit = UNIT_WORD[key];
+        return tool === null ? (
+          <div key={key} className="flex flex-col gap-2">
+            <ToolTitle tool={key} />
+            <ErrorBox reason={error ?? ""} />
+          </div>
+        ) : (
+          <ListTable
+            key={key}
+            label={`${TOOL_NAME[key]} 상위 ${unit}`}
+            heads={["순위", unit, "활동 건수"]}
+            right={[0, 2]}
+            rows={tool.top.slice(0, SUMMARY_TOP).map((item, index) => [index + 1, item.name, fmtNum(item.value)])}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+function RiskCounts({ data }: { data: Dashboard }) {
+  const count = (value: number | null | undefined) => (value === null || value === undefined ? "-" : `${fmtNum(value)}건`);
+  return (
+    <Figures
+      items={[
+        ["Jira 주의 티켓", count(data.risk_jira?.length)],
+        ["기한 지난 미완료", count(data.risk_jira_total?.overdue_open)],
+        ["Smartsheet 리스크 표시 작업", count(data.risk?.length)],
+      ]}
+      className="grid-cols-3"
+    />
+  );
+}
+
+function Head({ data, madeAt, username, title }: { data: Dashboard; madeAt: number; username: string | null; title: string }) {
   const at = referenceTime({ J: data.J, S: data.S });
   const lines: [string, string][] = [
     ["기간", `${data.period.from} ~ ${data.period.to} (${data.period.days}일)`],
     ["만든 일시", stamp(madeAt)],
-    ["만든 ID", username || "-"],
+    ...(username === null ? [] : ([["만든 ID", username || "-"]] as [string, string][])),
     ["데이터 기준", at === null ? "-" : stamp(at)],
   ];
   return (
     <header data-testid="report-head" className="flex flex-col gap-2 border-b border-line-strong pb-4">
       <div className="text-xs font-extrabold tracking-[.14em] text-ink-3">INTERX</div>
-      <h1 className="text-xl font-semibold">{REPORT_TITLE}</h1>
+      <h1 className="text-xl font-semibold">{title}</h1>
       <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
         {lines.map(([label, value]) => (
           <p key={label}>
@@ -349,32 +433,64 @@ function Head({ data, madeAt, username }: { data: Dashboard; madeAt: number; use
   );
 }
 
-function Report({ data, madeAt, username }: { data: Dashboard; madeAt: number; username: string }) {
-  const bothFailed = data.tools.jira === null && data.tools.smartsheet === null;
-  const failure = <ErrorBox reason="두 도구 모두 조회 실패" />;
-  const summary = (make: (data: Dashboard) => string[]) => (bothFailed ? [] : make(data));
+function ReportPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article
-      aria-label={REPORT_TITLE}
+      aria-label={title}
       data-report=""
       data-theme="light"
       style={REPORT_TOKENS}
       className="mx-auto flex w-[178mm] max-w-full flex-col gap-8 bg-page px-0 py-8 text-ink"
     >
-      <Head data={data} madeAt={madeAt} username={username} />
-      <Section index={1} title="개요" summary={summary(overviewSummary)}>
-        {bothFailed ? failure : <OverviewBody data={data} withDetail />}
-      </Section>
-      <Section index={2} title="활용 현황" summary={summary(activitySummary)}>
-        {bothFailed ? failure : <Activity data={data} />}
-      </Section>
-      <Section index={3} title="프로젝트 현황" summary={summary(projectSummary)}>
-        {bothFailed ? failure : <Projects data={data} />}
-      </Section>
-      <Section index={4} title="이용자별 현황" summary={summary(peopleSummary)}>
-        {bothFailed ? failure : <People data={data} />}
-      </Section>
+      {children}
     </article>
+  );
+}
+
+const bothFailedOf = (data: Dashboard) => data.tools.jira === null && data.tools.smartsheet === null;
+
+const FAILURE = <ErrorBox reason="두 도구 모두 조회 실패" />;
+
+function SummaryReport({ data, madeAt }: { data: Dashboard; madeAt: number }) {
+  const bothFailed = bothFailedOf(data);
+  return (
+    <ReportPage title={SUMMARY_TITLE}>
+      <Head data={data} madeAt={madeAt} username={null} title={SUMMARY_TITLE} />
+      <Section id="key" title="핵심 숫자" summary={[]}>
+        {bothFailed ? FAILURE : <KeyNumbers data={data} />}
+      </Section>
+      <Section id="top" title="활동 상위 프로젝트" summary={[]}>
+        {bothFailed ? FAILURE : <TopProjects data={data} />}
+      </Section>
+      <Section id="risk" title="리스크 건수" summary={[]}>
+        {bothFailed ? FAILURE : <RiskCounts data={data} />}
+      </Section>
+    </ReportPage>
+  );
+}
+
+function FullReport({ data, madeAt, username }: { data: Dashboard; madeAt: number; username: string }) {
+  const bothFailed = bothFailedOf(data);
+  const summary = (make: (data: Dashboard) => string[]) => (bothFailed ? [] : make(data));
+  return (
+    <ReportPage title={REPORT_TITLE}>
+      <Head data={data} madeAt={madeAt} username={username} title={REPORT_TITLE} />
+      <Section id="key" title="핵심 숫자" summary={[]}>
+        {bothFailed ? FAILURE : <KeyNumbers data={data} />}
+      </Section>
+      <Section id="1" title="1. 개요" summary={summary(overviewSummary)}>
+        {bothFailed ? FAILURE : <OverviewBody data={data} withDetail />}
+      </Section>
+      <Section id="2" title="2. 활용 현황" summary={summary(activitySummary)}>
+        {bothFailed ? FAILURE : <Activity data={data} />}
+      </Section>
+      <Section id="3" title="3. 프로젝트 현황" summary={summary(projectSummary)}>
+        {bothFailed ? FAILURE : <Projects data={data} />}
+      </Section>
+      <Section id="4" title="4. 이용자별 현황" summary={summary(peopleSummary)}>
+        {bothFailed ? FAILURE : <People data={data} />}
+      </Section>
+    </ReportPage>
   );
 }
 
@@ -382,6 +498,8 @@ export function PrintPage() {
   const period = usePeriod();
   const dashboard = useDashboard(period);
   const username = useMe().data?.username ?? "";
+  const [params] = useSearchParams();
+  const kind = parseReportKind(params.get("kind"));
   const fetching = useIsFetching({ queryKey: dashboardRoot });
   const [madeAt] = useState(() => Date.now());
   const data = useMemo(() => (dashboard.data === undefined ? undefined : maskDashboard(dashboard.data)), [dashboard.data]);
@@ -393,7 +511,11 @@ export function PrintPage() {
     <ForcedTheme.Provider value="light">
       <UnitPanelContext.Provider value={noPanel}>
         <style>{PRINT_CSS}</style>
-        <Report data={data} madeAt={madeAt} username={username} />
+        {kind === "summary" ? (
+          <SummaryReport data={data} madeAt={madeAt} />
+        ) : (
+          <FullReport data={data} madeAt={madeAt} username={username} />
+        )}
       </UnitPanelContext.Provider>
     </ForcedTheme.Provider>
   );

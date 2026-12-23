@@ -54,18 +54,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openReport(path = `/print?${PAST}`, build: (period: Period) => Dashboard = (period) => report(period)) {
+const FULL = `/print?kind=full&${PAST}`;
+const SUMMARY = `/print?kind=summary&${PAST}`;
+const FULL_TITLE = "Jira와 Smartsheet 사용 현황 보고서";
+const SUMMARY_TITLE = "Jira와 Smartsheet 사용 현황 요약보고";
+
+async function openReport(path = FULL, build: (period: Period) => Dashboard = (period) => report(period)) {
   const requests = serveDashboard(build);
   renderApp(path);
-  const root = await screen.findByRole("article", { name: "Jira와 Smartsheet 사용 현황 보고서" });
+  const title = new URLSearchParams(path.split("?")[1]).get("kind") === "summary" ? SUMMARY_TITLE : FULL_TITLE;
+  const root = await screen.findByRole("article", { name: title });
   await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
   return { root, requests };
 }
 
 const sectionOf = (root: HTMLElement, name: string) => within(root).getByRole("region", { name });
 
-describe("report button [f5-2차-8]", () => {
-  it("is one 보고서 PDF button that opens the print view in a new tab with the chosen period", async () => {
+async function chooseReport(name: "요약보고" | "전체") {
+  const button = await screen.findByRole("button", { name: "보고서 PDF" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  const menu = screen.getByRole("dialog", { name: "보고서 PDF" });
+  await userEvent.click(within(menu).getByRole("button", { name }));
+}
+
+describe("report button [f5-2차-8 f5-16]", () => {
+  it("is one 보고서 PDF button with a small choice of 요약보고 and 전체", async () => {
     const open = vi.fn(() => ({}));
     vi.stubGlobal("open", open);
     serveDashboard();
@@ -75,7 +89,21 @@ describe("report button [f5-2차-8]", () => {
     expect(screen.queryByRole("button", { name: "PDF 저장" })).not.toBeInTheDocument();
     expect(screen.queryByText(/인쇄/)).not.toBeInTheDocument();
     await userEvent.click(button);
-    expect(open).toHaveBeenCalledWith("/print?from=2026-11-01&to=2026-11-10", "_blank");
+    expect(open).not.toHaveBeenCalled();
+    const menu = screen.getByRole("dialog", { name: "보고서 PDF" });
+    expect(within(menu).getAllByRole("button").map((item) => item.textContent)).toEqual(["요약보고", "전체"]);
+  });
+
+  it("opens the summary and the full print view in a new tab with the chosen period", async () => {
+    const open = vi.fn(() => ({}));
+    vi.stubGlobal("open", open);
+    serveDashboard();
+    renderApp(`/activity?${PAST}`);
+    await chooseReport("요약보고");
+    expect(open).toHaveBeenLastCalledWith("/print?kind=summary&from=2026-11-01&to=2026-11-10", "_blank");
+    expect(screen.queryByRole("dialog", { name: "보고서 PDF" })).not.toBeInTheDocument();
+    await chooseReport("전체");
+    expect(open).toHaveBeenLastCalledWith("/print?kind=full&from=2026-11-01&to=2026-11-10", "_blank");
   });
 
   it("puts the default 30 days in the address too", async () => {
@@ -83,26 +111,22 @@ describe("report button [f5-2차-8]", () => {
     vi.stubGlobal("open", open);
     const requests = serveDashboard();
     renderApp("/");
-    const button = await screen.findByRole("button", { name: "보고서 PDF" });
-    await waitFor(() => expect(button).toBeEnabled());
-    await userEvent.click(button);
+    await chooseReport("전체");
     const { from, to } = requests[0];
-    expect(open).toHaveBeenCalledWith(`/print?from=${from}&to=${to}`, "_blank");
+    expect(open).toHaveBeenCalledWith(`/print?kind=full&from=${from}&to=${to}`, "_blank");
   });
 
   it("says so when the browser blocks the new tab", async () => {
     vi.stubGlobal("open", vi.fn(() => null));
     serveDashboard();
     renderApp(`/?${PAST}`);
-    const button = await screen.findByRole("button", { name: "보고서 PDF" });
-    await waitFor(() => expect(button).toBeEnabled());
-    await userEvent.click(button);
+    await chooseReport("요약보고");
     expect(screen.getByRole("alert")).toHaveTextContent("새 탭을 열지 못했습니다. 팝업 차단을 풀어 주세요");
   });
 });
 
-describe("print view [f5-2차-8]", () => {
-  it("has the head, then 개요, 활용 현황, 프로젝트 현황, 이용자별 현황 and opens the print dialog once", async () => {
+describe("full print view [f5-2차-8 f5-16]", () => {
+  it("has the head, then the key numbers, 개요, 활용 현황, 프로젝트 현황, 이용자별 현황 and opens the print dialog once", async () => {
     const { root, requests } = await openReport();
     expect(requests).toContainEqual({ from: "2026-11-01", to: "2026-11-10" });
     expect(within(root).getByRole("heading", { level: 1 })).toHaveTextContent("Jira와 Smartsheet 사용 현황 보고서");
@@ -112,6 +136,7 @@ describe("print view [f5-2차-8]", () => {
     expect(head).toHaveTextContent("만든 ID kim");
     expect(head).toHaveTextContent("데이터 기준 2026-12-17 09:20");
     expect(within(root).getAllByRole("heading", { level: 2 }).map((node) => node.textContent)).toEqual([
+      "핵심 숫자",
       "1. 개요",
       "2. 활용 현황",
       "3. 프로젝트 현황",
@@ -120,13 +145,28 @@ describe("print view [f5-2차-8]", () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
-  it("leaves out 계정 관리, 판단 기준, 로그인 기록, 수집 상태 and the app bar", async () => {
-    const { root } = await openReport();
-    for (const text of ["계정 관리", "판단 기준", "로그인 기록", "수집 상태", "새로고침", "보고서 PDF"]) {
+  it.each([FULL, SUMMARY, `/print?${PAST}`])("%s leaves out 계정 관리, 판단 기준, 로그인 기록, 수집 상태, old words and the app bar", async (path) => {
+    const { root } = await openReport(path);
+    for (const text of ["계정 관리", "판단 기준", "로그인 기록", "수집 상태", "새로고침", "보고서 PDF", "Jira 리스크", "진행율"]) {
       expect(root).not.toHaveTextContent(text);
     }
     expect(screen.queryByRole("navigation", { name: "화면" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "보고서 PDF" })).not.toBeInTheDocument();
+  });
+
+  it("puts the summary key numbers and sentences first", async () => {
+    const { root } = await openReport();
+    const front = sectionOf(root, "핵심 숫자");
+    expect(front.compareDocumentPosition(sectionOf(root, "1. 개요")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(front).getAllByRole("term").map((term) => term.textContent)).toEqual([
+      "전체 계정 사용률",
+      "미사용 계정",
+      "미사용자",
+      "활동 건수",
+      "회수",
+    ]);
+    expect(front).toHaveTextContent("계정 22 중 이용자 14명(63.6%)이 썼습니다.");
+    expect(front).toHaveTextContent("Jira 주의 티켓은 1건");
   });
 
   it("starts every section with a summary sentence carrying the server numbers", async () => {
@@ -135,7 +175,7 @@ describe("print view [f5-2차-8]", () => {
       "계정 22 중 이용자 14명(63.6%)이 썼습니다. 회수 2, 신규 2, 남은 대상 8입니다.",
     );
     expect(sectionOf(root, "2. 활용 현황")).toHaveTextContent(
-      "Jira 티켓 40건, Smartsheet 행 60건이 활동했습니다. 활동 없는 단위는 Jira 스페이스 1개, Smartsheet 시트 1개이고 Jira 리스크 티켓은 1건, Smartsheet 리스크 표시 작업은 1건입니다.",
+      "Jira 티켓 40건, Smartsheet 행 60건이 활동했습니다. 활동 없는 단위는 Jira 스페이스 1개, Smartsheet 시트 1개이고 Jira 주의 티켓은 1건, Smartsheet 리스크 표시 작업은 1건입니다.",
     );
     expect(sectionOf(root, "3. 프로젝트 현황")).toHaveTextContent(
       "Jira 스페이스 6개 중 4개, Smartsheet 시트 9개 중 5개가 조회 기간에 활동했습니다.",
@@ -157,12 +197,12 @@ describe("print view [f5-2차-8]", () => {
       "Smartsheet 상위 시트",
       "Jira 활동 없는 스페이스",
       "Smartsheet 활동 없는 시트",
-      "Jira 리스크 티켓",
+      "Jira 주의 티켓",
       "Smartsheet 리스크 표시 작업",
     ]) {
       expect(within(activity).getByRole("table", { name: table })).toBeInTheDocument();
     }
-    const jiraRisk = within(activity).getByRole("table", { name: "Jira 리스크 티켓" });
+    const jiraRisk = within(activity).getByRole("table", { name: "Jira 주의 티켓" });
     expect(within(jiraRisk).getAllByRole("row").map((row) => row.textContent)).toEqual([
       "티켓프로젝트담당기한지난 일수우선순위",
       "ABC-1 합성 리스크 1스페이스 가최○우2026-12-055일High",
@@ -177,7 +217,7 @@ describe("print view [f5-2차-8]", () => {
       "오너",
       "참여자",
       "활동 건수",
-      "진행율",
+      "완료율",
       "최근 활동",
     ]);
     expect(jiraRows[0]).toHaveTextContent("사○○");
@@ -191,7 +231,7 @@ describe("print view [f5-2차-8]", () => {
   });
 
   it("cuts the top units and the risk table at 10 with 외 n건", async () => {
-    const { root } = await openReport(`/print?${PAST}`, (period) =>
+    const { root } = await openReport(FULL, (period) =>
       report(period, {
         tools: {
           jira: jiraTool(period, {
@@ -211,7 +251,7 @@ describe("print view [f5-2차-8]", () => {
   });
 
   it("shows the failure of a missing tool and keeps the other sections", async () => {
-    const { root } = await openReport(`/print?${PAST}`, (period) =>
+    const { root } = await openReport(FULL, (period) =>
       report(period, {
         tools: { jira: null, smartsheet: smartsheetTool(period) },
         J: { at: null, error: "Jira 인증 실패", stale: null, last_run: null, fill_error: null },
@@ -224,7 +264,7 @@ describe("print view [f5-2차-8]", () => {
   });
 
   it("takes the earlier of the two last successful collections as the data time", async () => {
-    const { root } = await openReport(`/print?${PAST}`, (period) =>
+    const { root } = await openReport(FULL, (period) =>
       report(period, { S: { at: Date.UTC(2026, 11, 16, 18, 5), error: null, stale: null, last_run: null, fill_error: null } }),
     );
     expect(within(root).getByTestId("report-head")).toHaveTextContent("데이터 기준 2026-12-17 03:05");
@@ -248,6 +288,112 @@ describe("print view [f5-2차-8]", () => {
     expect(css).toContain("margin: 16mm");
     expect(css).toContain('"내부용"');
     expect(css).toContain("counter(page)");
+  });
+});
+
+describe("summary print view [f5-16]", () => {
+  const withIdle = (period: Period) =>
+    report(period, {
+      persons: [
+        ...persons,
+        { name: "박서준", email: "seojun@example.test", j: { used: false, last: null, count: 0, units: [] }, s: null },
+      ],
+    });
+
+  const termPairs = (element: HTMLElement) => {
+    const definitions = within(element).getAllByRole("definition");
+    return within(element)
+      .getAllByRole("term")
+      .map((term, index) => [term.textContent, definitions[index].textContent]);
+  };
+
+  it("has the head without 만든 ID, then the key numbers, top projects and risk counts", async () => {
+    const { root } = await openReport(SUMMARY, withIdle);
+    expect(within(root).getByRole("heading", { level: 1 })).toHaveTextContent(SUMMARY_TITLE);
+    const head = within(root).getByTestId("report-head");
+    expect(head).toHaveTextContent("기간 2026-11-01 ~ 2026-11-10 (10일)");
+    expect(head).toHaveTextContent(/만든 일시 \d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+    expect(head).toHaveTextContent("데이터 기준 2026-12-17 09:20");
+    expect(head).not.toHaveTextContent("만든 ID");
+    expect(within(root).getAllByRole("heading", { level: 2 }).map((node) => node.textContent)).toEqual([
+      "핵심 숫자",
+      "활동 상위 프로젝트",
+      "리스크 건수",
+    ]);
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the five key numbers and the overview and activity sentences", async () => {
+    const { root } = await openReport(SUMMARY, withIdle);
+    const front = sectionOf(root, "핵심 숫자");
+    expect(termPairs(front)).toEqual([
+      ["전체 계정 사용률", "64%"],
+      ["미사용 계정", "8"],
+      ["미사용자", "1명"],
+      ["활동 건수", "100"],
+      ["회수", "2"],
+    ]);
+    expect([...front.querySelectorAll("p")].map((line) => line.textContent)).toEqual([
+      "계정 22 중 이용자 14명(63.6%)이 썼습니다.",
+      "회수 2, 신규 2, 남은 대상 8입니다.",
+      "Jira 티켓 40건, Smartsheet 행 60건이 활동했습니다.",
+      "활동 없는 단위는 Jira 스페이스 1개, Smartsheet 시트 1개이고 Jira 주의 티켓은 1건, Smartsheet 리스크 표시 작업은 1건입니다.",
+    ]);
+  });
+
+  it("lists the top 5 projects of each tool with name and count only", async () => {
+    const { root } = await openReport(SUMMARY, (period) =>
+      report(period, {
+        tools: {
+          jira: jiraTool(period, {
+            top: Array.from({ length: 7 }, (_, index) => ({ id: `j:${index}`, name: `스페이스 ${index + 1}`, value: 50 - index })),
+          }),
+          smartsheet: smartsheetTool(period),
+        },
+      }),
+    );
+    const top = sectionOf(root, "활동 상위 프로젝트");
+    const jira = within(top).getByRole("table", { name: "Jira 상위 스페이스" });
+    expect(within(jira).getAllByRole("row").map((row) => row.textContent)).toEqual([
+      "순위스페이스활동 건수",
+      "1스페이스 150",
+      "2스페이스 249",
+      "3스페이스 348",
+      "4스페이스 447",
+      "5스페이스 546",
+    ]);
+    expect(top).not.toHaveTextContent("외 2건");
+    const sheet = within(top).getByRole("table", { name: "Smartsheet 상위 시트" });
+    expect(within(sheet).getAllByRole("row")).toHaveLength(2);
+  });
+
+  it("gives the risk counts as numbers only", async () => {
+    const { root } = await openReport(SUMMARY);
+    const risk = sectionOf(root, "리스크 건수");
+    expect(termPairs(risk)).toEqual([
+      ["Jira 주의 티켓", "1건"],
+      ["기한 지난 미완료", "803건"],
+      ["Smartsheet 리스크 표시 작업", "1건"],
+    ]);
+    expect(within(risk).queryAllByRole("table")).toEqual([]);
+  });
+
+  it("has no person name or email, masked or not, and no person table", async () => {
+    const { root } = await openReport(SUMMARY, withIdle);
+    const text = root.textContent ?? "";
+    const names = ["김민준", "김○준", "Hong", "HO***g", "홍길동", "홍○동", "이서연", "이○연", "남궁민수", "남○○수", "최지우", "최○우", "박서준", "박○준"];
+    for (const name of names) expect(text).not.toContain(name);
+    expect(text).not.toContain("example.test");
+    expect(within(root).queryByRole("table", { name: "이용자별 현황" })).not.toBeInTheDocument();
+    expect(within(root).getAllByRole("table")).toHaveLength(2);
+  });
+
+  it("shows the failure when both tools failed", async () => {
+    const failed = { at: null, error: "인증 실패", stale: null, last_run: null, fill_error: null };
+    const { root } = await openReport(SUMMARY, (period) =>
+      report(period, { tools: { jira: null, smartsheet: null }, J: failed, S: failed }),
+    );
+    expect(sectionOf(root, "핵심 숫자")).toHaveTextContent("두 도구 모두 조회 실패");
   });
 });
 
