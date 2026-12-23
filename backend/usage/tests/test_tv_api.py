@@ -8,9 +8,10 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
-from usage.models import AccountEvent, MetricDay
+from usage.models import AccountEvent, JiraProject, MetricDay, SsSheet
+from usage.services.day import unit_nodes
 from usage.services.tv import mask
-from usage.tests.factories import make_account_days, make_activity, make_jira_user, make_ss_user
+from usage.tests.factories import make_account_days, make_activity, make_jira_user, make_run, make_ss_user
 from usage.tests.table_data import make_jira_table, make_ss_table
 from usage.tests.test_api import NOW, ApiCase, JIRA, SMARTSHEET, succeed
 
@@ -322,8 +323,9 @@ class TvPeopleTest(TvCase):
     def test_people_buckets_count_each_person_once(self):
         self.seed()
         people = self.tv_results()["people"]
-        self.assertEqual(people, {
-            "total": 9, "active_within": {"7": 2, "30": 4, "90": 6}, "over_90": 2, "none": 1,
+        counts = {key: people[key] for key in ("total", "active_within", "over_90", "none")}
+        self.assertEqual(counts, {
+            "total": 9, "active_within": {"7": 2, "30": 4, "60": 5, "90": 6}, "over_90": 2, "none": 1,
         })
 
     def test_total_is_the_three_groups(self):
@@ -340,9 +342,121 @@ class TvPeopleTest(TvCase):
     def test_people_has_only_counts(self):
         self.seed()
         people = self.tv_results()["people"]
-        self.assertEqual(set(people), {"total", "active_within", "over_90", "none"})
-        self.assertEqual(set(people["active_within"]), {"7", "30", "90"})
+        self.assertEqual(
+            set(people), {"total", "active_within", "over_90", "none", "prev_unused", "longest_idle"},
+        )
+        self.assertEqual(set(people["active_within"]), {"7", "30", "60", "90"})
         self.assertNotIn("idle_top", self.tv_results())
+
+    def seed_idle(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_user("J1", "Zulu One", email="zz@x.test")
+        make_jira_user("J2", "Echo Two", email="ee@x.test")
+        make_ss_user("ee@x.test", "Echo Two")
+        make_jira_user("J3", "Kilo Three", email="kk@x.test")
+        make_activity("jira", "J3", date(2026, 11, 17), 1)
+        make_ss_user("mm@x.test", "Mike Four")
+        make_activity("smartsheet", "mm@x.test", date(2026, 10, 1), 2)
+        make_jira_user("J5", "Oscar Five", email="oo@x.test")
+        make_activity("jira", "J5", date(2026, 12, 17), 3)
+        make_jira_user("J6", "Papa Six", email="pp@x.test")
+        make_activity("jira", "J6", date(2026, 11, 18), 4)
+        make_jira_user("J7", "Lima Seven", email="ll@x.test")
+        make_activity("jira", "J7", date(2026, 6, 1), 5)
+        make_jira_user("J8", "Nova Eight", email="nn@x.test")
+        make_activity("jira", "J8", date(2026, 9, 1), 6)
+
+    def test_longest_idle_is_no_record_first_then_oldest_five(self):
+        self.seed_idle()
+        self.assertEqual(self.tv_results()["people"]["longest_idle"], [
+            {"name": "EC***o", "tools": ["jira", "smartsheet"], "last": None, "days": None},
+            {"name": "ZU***e", "tools": ["jira"], "last": None, "days": None},
+            {"name": "LI***n", "tools": ["jira"], "last": "2026-06-01", "days": 199},
+            {"name": "NO***t", "tools": ["jira"], "last": "2026-09-01", "days": 107},
+            {"name": "MI***r", "tools": ["smartsheet"], "last": "2026-10-01", "days": 77},
+        ])
+
+    def test_longest_idle_takes_only_people_idle_for_30_days(self):
+        self.seed()
+        idle = self.tv_results()["people"]["longest_idle"]
+        self.assertEqual([line["days"] for line in idle], [None, 199, 90, 89, 30])
+        text = json.dumps(idle, ensure_ascii=False)
+        self.assertNotIn("@", text)
+        self.assertNotIn("user ", text)
+        self.assertTrue(all(MASKED.match(line["name"]) for line in idle), idle)
+
+    def seed_prev(self, first_run, saved_list=True):
+        succeed(JIRA)
+        make_run("jira", "full", "ok", datetime(first_run.year, first_run.month, first_run.day, 3, tzinfo=timezone.utc))
+        make_jira_user("A", "Alpha Kim", email="a@x.test")
+        make_jira_user("B", "Bravo Lee", email="b@x.test")
+        make_jira_user("C", "Coco Park", email="c@x.test", active=False)
+        make_jira_user("D", "Dana Choi", email="d@x.test", active=False)
+        make_jira_user("E", "Emma Yoon", email="e@x.test")
+        if saved_list:
+            make_account_days("jira", [date(2026, 11, 17)], ["A", "B", "C", "D"])
+        make_activity("jira", "A", date(2026, 10, 19), 1)
+        make_activity("jira", "B", date(2026, 10, 18), 2)
+        make_activity("jira", "C", date(2026, 11, 20), 3)
+        make_activity("jira", "D", date(2026, 11, 17), 4)
+        make_activity("jira", "E", date(2026, 12, 16), 5)
+
+    @override_settings(ACTIVITY_BACKFILL_DAYS=30)
+    def test_prev_unused_counts_the_list_on_the_day_before_the_window(self):
+        self.seed_prev(date(2026, 11, 18))
+        people = self.tv_results()["people"]
+        self.assertEqual(people["prev_unused"], 2)
+        self.assertEqual(people["total"] - people["active_within"]["30"], 2)
+
+    @override_settings(ACTIVITY_BACKFILL_DAYS=30)
+    def test_prev_unused_is_null_when_history_is_shorter_than_30_days(self):
+        self.seed_prev(date(2026, 11, 19))
+        self.assertIsNone(self.tv_results()["people"]["prev_unused"])
+
+    @override_settings(ACTIVITY_BACKFILL_DAYS=30)
+    def test_prev_unused_is_null_without_a_saved_list(self):
+        self.seed_prev(date(2026, 11, 18), saved_list=False)
+        self.assertIsNone(self.tv_results()["people"]["prev_unused"])
+
+    def test_prev_unused_is_null_before_any_full_collection(self):
+        self.seed()
+        self.assertIsNone(self.tv_results()["people"]["prev_unused"])
+
+
+class TvUnitsTest(TvCase):
+    def test_units_match_project_page_filter(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        tv = self.tv_results()
+        board = self.results(DASHBOARD)
+        self.assertEqual(tv["tools"]["jira"]["units"], {"total": 2, "active": 1})
+        self.assertEqual(tv["tools"]["smartsheet"]["units"], {"total": 4, "active": 3})
+        for tool in ("jira", "smartsheet"):
+            active = len(unit_nodes(tool, board["tools"][tool]["tree"]))
+            self.assertEqual(tv["tools"][tool]["units"], {
+                "total": active + len(board["tools"][tool]["quiet"]), "active": active,
+            }, tool)
+
+    def test_deleted_units_are_left_out(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        JiraProject.objects.create(id=103, key="GONE", name="Gone", is_deleted=True)
+        make_activity("jira", "A", date(2026, 12, 16), 9, 103)
+        SsSheet.objects.create(id=15, workspace_id=1, name="S5", is_deleted=True)
+        make_activity("smartsheet", "a@x.test", date(2026, 12, 16), 151, 15)
+        tools = self.tv_results()["tools"]
+        self.assertEqual(tools["jira"]["units"], {"total": 2, "active": 1})
+        self.assertEqual(tools["smartsheet"]["units"], {"total": 4, "active": 3})
+
+    def test_units_follow_the_chosen_period(self):
+        succeed(JIRA, SMARTSHEET)
+        make_jira_table()
+        make_ss_table()
+        tools = self.tv_results("?from=2026-12-01&to=2026-12-05")["tools"]
+        self.assertEqual(tools["jira"]["units"], {"total": 2, "active": 1})
+        self.assertEqual(tools["smartsheet"]["units"], {"total": 4, "active": 1})
 
 
 class TvMoneyTest(TvCase):

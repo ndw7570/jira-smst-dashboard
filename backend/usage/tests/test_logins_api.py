@@ -195,9 +195,17 @@ class TvLoginLineTest(LoginCase):
         event("zz-ghost", 26 * 60, ok=False, reason="no_user")
         login = self.tv()
         self.assertEqual(login, {"last": {"at": ms(NOW - timedelta(minutes=5)), "name": "김○수", "role": "admin"},
-                                 "fail_today": 2})
+                                 "fail_today": 2, "ok_today": 1})
         self.assertNotIn("synth-kim", str(login))
         self.assertNotIn(IP_B, str(login))
 
     def test_no_success_gives_null(self):
-        self.assertEqual(self.tv(), {"last": None, "fail_today": 0})
+        self.assertEqual(self.tv(), {"last": None, "fail_today": 0, "ok_today": 0})
+
+    def test_ok_today_counts_kst_today_successes_like_the_summary(self):
+        event("synth-a", 5)
+        event("synth-b", 11 * 60 + 59)
+        event("synth-c", 12 * 60 + 1)
+        event("synth-a", 1, ok=False, reason="bad_password")
+        self.assertEqual(self.tv()["ok_today"], 2)
+        self.assertEqual(self.results(SUMMARY)["today"]["ok"], 2)

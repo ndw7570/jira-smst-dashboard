@@ -144,11 +144,12 @@ def page(result: str | None, login_id: str | None, start: date | None, end: date
 
 def tv_line(now: datetime) -> dict:
     last = LoginEvent.objects.filter(result=OK).select_related("user").order_by("-at", "-id").first()
-    fail_today = LoginEvent.objects.filter(result=FAIL, at__gte=day_start(kst_day(now)), at__lte=now).count()
+    today = LoginEvent.objects.filter(at__gte=day_start(kst_day(now)), at__lte=now)
+    counts = {"fail_today": today.filter(result=FAIL).count(), "ok_today": today.filter(result=OK).count()}
     if last is None:
-        return {"last": None, "fail_today": fail_today}
+        return {"last": None, **counts}
     names = real_names([last])
     return {
         "last": {"at": to_ms(last.at), "name": masked_name(names, last.user_id), "role": last.role},
-        "fail_today": fail_today,
+        **counts,
     }

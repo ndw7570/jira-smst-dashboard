@@ -6,11 +6,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 from django.db.models import Min
 
-from usage.models import AccountDay, AccountEvent, Activity, MetricDay
+from usage.models import AccountDay, AccountEvent, Activity, JiraProject, MetricDay, SsSheet
 from usage.services import accounts, reclaim, summary
 from usage.services.api_time import kst_day
+from usage.services.day import unit_nodes
 from usage.services.period import Period
-from usage.services.persons import build_persons
+from usage.services.persons import TOOL_CELLS, build_persons
 from usage.services.tool_summary import ToolFacts, last_days_by, per_person, summarize_tool
 
 TV_DAYS = 30
@@ -25,7 +26,9 @@ TOOLS = ("jira", "smartsheet")
 STATE_FIELDS = ("at", "error", "stale")
 RECLAIM_FIELDS = ("target", "reclaimed", "new", "remaining", "note")
 SEAT_FIELDS = ("seats", "unused", "freed", "reused", "freed_total")
-PEOPLE_WINDOWS = (7, 30, 90)
+PEOPLE_WINDOWS = (7, 30, 60, 90)
+UNUSED_WINDOW = 30
+UNIT_MODELS = {"jira": JiraProject, "smartsheet": SsSheet}
 IDLE_BINS = (("1-30", 30), ("31-60", 60), ("61-90", 90))
 MASK_DOT = "○"
 SHORT_WORD = 3
@@ -150,9 +153,20 @@ def tool_reclaim_view(block: dict) -> dict:
     return view
 
 
+def unit_id(node_id: str) -> int:
+    return int(node_id.split(":")[1])
+
+
+def units_view(tool: str, result: dict) -> dict:
+    ids = [unit_id(node["id"]) for node in unit_nodes(tool, result["tree"])]
+    active = UNIT_MODELS[tool].objects.filter(id__in=ids, is_deleted=False).count()
+    return {"total": active + len(result["quiet"]), "active": active}
+
+
 def tool_view(tool: str, result: dict, prev: dict, p: Period) -> dict:
     return {
         **headline(result),
+        "units": units_view(tool, result),
         "accounts_note": result["accounts_note"],
         "prev": headline(prev),
         "daily": result["daily"],
@@ -273,12 +287,12 @@ def persons_view(persons: list[dict], today: date) -> dict:
     }
 
 
-def today_facts(tool: str, today: date) -> ToolFacts:
+def day_facts(tool: str, keys: frozenset[str], day: date) -> ToolFacts:
     return ToolFacts(
-        accounts=frozenset(accounts.account_list(tool)),
+        accounts=keys,
         accounts_note=None,
         used_keys=frozenset(),
-        last_by_key=last_days_by(tool, today, "user_key"),
+        last_by_key=last_days_by(tool, day, "user_key"),
         items_by_key={},
         units_by_key={},
         item_units={},
@@ -286,19 +300,58 @@ def today_facts(tool: str, today: date) -> ToolFacts:
     )
 
 
-def people_view(present: list[str], today: date) -> dict:
-    facts = {tool: today_facts(tool, today) if tool in present else None for tool in TOOLS}
-    rows = build_persons(Period(today, today, today), facts)
-    ages = []
+def people_on(lists: dict[str, frozenset[str]], day: date) -> list[tuple[dict, date | None]]:
+    facts = {tool: day_facts(tool, lists[tool], day) if tool in lists else None for tool in TOOLS}
+    rows = build_persons(Period(day, day, day), facts)
+    found = []
     for row in rows:
-        lasts = [row[c]["last"] for c in ("j", "s") if row[c] is not None and row[c]["last"]]
-        ages.append((today - date.fromisoformat(max(lasts))).days if lasts else None)
+        lasts = [row[c]["last"] for c in TOOL_CELLS.values() if row[c] is not None and row[c]["last"]]
+        found.append((row, date.fromisoformat(max(lasts)) if lasts else None))
+    return found
+
+
+def is_idle(last: date | None, day: date) -> bool:
+    return last is None or (day - last).days >= UNUSED_WINDOW
+
+
+def prev_unused(present: list[str], today: date) -> int | None:
+    end = today - timedelta(days=UNUSED_WINDOW)
+    starts = [accounts.history_from(tool) for tool in present]
+    if not starts or None in starts or max(starts) > end - timedelta(days=UNUSED_WINDOW - 1):
+        return None
+    lists = {tool: accounts.list_on(tool, end, today) for tool in present}
+    if None in lists.values():
+        return None
+    people = people_on({tool: found[1] for tool, found in lists.items()}, end)
+    return sum(1 for _, last in people if is_idle(last, end))
+
+
+def idle_line(row: dict, last: date | None, today: date) -> dict:
+    return {
+        "name": mask(row["name"]),
+        "tools": [tool for tool, column in TOOL_CELLS.items() if row[column] is not None],
+        "last": last.isoformat() if last else None,
+        "days": (today - last).days if last else None,
+    }
+
+
+def longest_idle(people: list[tuple[dict, date | None]], today: date) -> list[dict]:
+    lines = [idle_line(row, last, today) for row, last in people if is_idle(last, today)]
+    lines.sort(key=lambda line: (line["last"] is not None, line["last"] or "", line["name"]))
+    return lines[:LIST_SIZE]
+
+
+def people_view(present: list[str], today: date) -> dict:
+    people = people_on({tool: frozenset(accounts.account_list(tool)) for tool in present}, today)
+    ages = [None if last is None else (today - last).days for _, last in people]
     within = {str(n): sum(1 for age in ages if age is not None and age < n) for n in PEOPLE_WINDOWS}
     return {
         "total": len(ages),
         "active_within": within,
         "over_90": sum(1 for age in ages if age is not None and age >= REVIEW_AFTER),
         "none": sum(1 for age in ages if age is None),
+        "prev_unused": prev_unused(present, today),
+        "longest_idle": longest_idle(people, today),
     }
 
 

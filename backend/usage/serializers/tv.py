@@ -68,6 +68,7 @@ TvResponse = inline_serializer("UsageTv", {
             "role": serializers.CharField(help_text="로그인 때 권한 등급"),
         }, allow_null=True),
         "fail_today": serializers.IntegerField(help_text="오늘(KST) 로그인 실패 건수"),
+        "ok_today": serializers.IntegerField(help_text="오늘(KST) 로그인 성공 건수, 로그인 기록 요약 today.ok 와 같은 값"),
     }),
     "J": inline_serializer("UsageTvJira", dict(TOOL_FIELDS)),
     "S": inline_serializer("UsageTvSmartsheet", dict(TOOL_FIELDS)),
