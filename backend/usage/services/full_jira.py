@@ -1,11 +1,15 @@
 import logging
+import time
 from datetime import timedelta
 
+from django.conf import settings
+from django.db import transaction
 from django.db.models import Min, Q
 
 from usage.models import JiraIssue, JiraProject, JiraUser, MetricDay
 from usage.services import accounts, jira_audit
 from usage.services.api_time import kst_day, parse_optional_time
+from usage.services.http import ApiCallError
 from usage.services.upsert_jira import save_issue, save_person
 
 THIRTY_DAYS_JQL = "updated >= -30d ORDER BY key ASC"
@@ -15,6 +19,8 @@ RISK_JQL = (
 OPEN_JQL = "statusCategory != Done"
 OVERDUE_OPEN_JQL = "duedate < now() AND statusCategory != Done"
 NO_SUBTASKS = "issuetype not in subTaskIssueTypes()"
+ONLY_SUBTASKS = "issuetype in subTaskIssueTypes()"
+ASSIGNED_FAILED = "담당 티켓 채우기 실패"
 SOFTWARE_ROLE = "jira-software"
 DISAPPEAR_MARGIN = timedelta(hours=1)
 
@@ -73,6 +79,38 @@ def mark_risk(api):
         found.add(int(raw["id"]))
     JiraIssue.objects.filter(id__in=found).exclude(is_risk=True).update(is_risk=True)
     JiraIssue.objects.filter(is_risk=True).exclude(id__in=found).update(is_risk=False)
+
+
+def assigned_jql(issue_types):
+    window = f"(statusCategory != Done OR statusCategoryChangedDate >= -{settings.DASHBOARD_MAX_DAYS}d)"
+    return f"assignee is not EMPTY AND {issue_types} AND {window}"
+
+
+def done_without_change_time():
+    return JiraIssue.objects.filter(
+        status_category="done", status_changed_at__isnull=True, is_subtask=False, is_deleted=False,
+        assignee__isnull=False,
+    ).count()
+
+
+def fill_assigned(api):
+    started = time.monotonic()
+    try:
+        with transaction.atomic():
+            assigned = 0
+            for raw in api.search_jql(assigned_jql(NO_SUBTASKS)):
+                save_issue(raw)
+                assigned += 1
+            subtask_ids = {int(raw["id"]) for raw in api.search_ids(assigned_jql(ONLY_SUBTASKS))}
+            JiraIssue.objects.filter(id__in=subtask_ids).exclude(is_subtask=True).update(is_subtask=True)
+    except ApiCallError as error:
+        logger.error("%s: %s", ASSIGNED_FAILED, error)
+        return f"{ASSIGNED_FAILED}: {error}"
+    logger.info(
+        "담당 티켓 채우기: 담당 티켓 %s건, 하위 작업 %s건, 완료 시각 없는 완료 %s건, %.1f초",
+        assigned, len(subtask_ids), done_without_change_time(), time.monotonic() - started,
+    )
+    return None
 
 
 def lead_id(raw_lead):
@@ -138,8 +176,10 @@ def run(api, now):
     assignable_ids = sync_assignable(api, alive_keys)
     reread_thirty_days(api, now)
     mark_risk(api)
+    fill_notice = fill_assigned(api) if settings.PEOPLE_WORK_ENABLED else None
     sync_project_info(api)
     mark_gone_people(assignable_ids, now)
     sync_metrics(api, now)
     accounts.write_day("jira", now)
-    return jira_audit.collect(api)
+    notices = [fill_notice, jira_audit.collect(api)]
+    return "; ".join(notice for notice in notices if notice) or None

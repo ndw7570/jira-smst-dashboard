@@ -67,7 +67,7 @@ class FillCycleTests(PostgresTestCase):
         self.assertEqual([(run.tool, run.status, run.fill_day) for run in fill], [("jira", "ok", date(2026, 12, 16))])
         self.assertEqual(remote.updated_by_calls(), [("acc-hong", "2026/12/16"), ("acc-kim", "2026/12/16")])
         self.assertEqual(fill[0].api_calls, 2)
-        self.assertTrue(all(len(body["fields"]) == 11 for body in remote.jql_requests()))
+        self.assertTrue(all(len(body["fields"]) == 12 for body in remote.jql_requests()))
         self.assertIn("INFO:usage.services.fill_jira:updatedBy 2026-12-16: 2명 1건", logs.output)
         days = []
         for cycle in (1, 2, 3):

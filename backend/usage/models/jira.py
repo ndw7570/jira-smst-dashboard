@@ -66,6 +66,7 @@ class JiraIssue(models.Model):
     priority = models.CharField(max_length=20, null=True, blank=True)
     flagged = models.BooleanField(default=False)
     is_risk = models.BooleanField(default=False)
+    is_subtask = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:

@@ -44,6 +44,7 @@ class SsSheet(models.Model):
     created_at = models.DateTimeField(null=True, blank=True)
     row_total = models.IntegerField(null=True, blank=True)
     done_total = models.IntegerField(null=True, blank=True)
+    has_assignee_col = models.BooleanField(null=True, blank=True)
     is_deleted = models.BooleanField(default=False)
 
     class Meta:
@@ -51,6 +52,23 @@ class SsSheet(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class SsSheetPerson(models.Model):
+    sheet = models.ForeignKey(SsSheet, on_delete=models.CASCADE, related_name="people")
+    email = models.CharField(max_length=254)
+    row_total = models.IntegerField()
+    done_total = models.IntegerField()
+    doing_total = models.IntegerField()
+    overdue_total = models.IntegerField(null=True, blank=True)
+    counted_on = models.DateField()
+
+    class Meta:
+        db_table = "ss_sheet_person"
+        constraints = [
+            models.UniqueConstraint(fields=["sheet", "email"], name="uq_ss_sheet_person_sheet_email"),
+        ]
+        indexes = [models.Index(fields=["email"], name="ix_ss_sheet_person_email")]
 
 
 class SsRow(models.Model):

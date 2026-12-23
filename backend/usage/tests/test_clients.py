@@ -151,7 +151,7 @@ class JiraApiTests(SimpleTestCase):
             first[2]["fields"],
             [
                 "assignee", "reporter", "project", "updated", "created", "status", "statuscategorychangedate",
-                "summary", "duedate", "priority", "customfield_10021",
+                "summary", "duedate", "priority", "issuetype", "customfield_10021",
             ],
         )
         self.assertNotIn("nextPageToken", first[2])

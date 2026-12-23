@@ -15,7 +15,9 @@ SEARCH_FIELDS = [
     "summary",
     "duedate",
     "priority",
+    "issuetype",
 ]
+ID_FIELDS = ["id"]
 SEARCH_PAGE_SIZE = 100
 PROJECT_PAGE_SIZE = 50
 ASSIGNABLE_MAX = 1000
@@ -44,7 +46,13 @@ class JiraApi:
         self.http = http
 
     def search_jql(self, jql):
-        body = {"jql": jql, "fields": search_fields(), "maxResults": SEARCH_PAGE_SIZE}
+        yield from self.search_pages(jql, search_fields())
+
+    def search_ids(self, jql):
+        yield from self.search_pages(jql, ID_FIELDS)
+
+    def search_pages(self, jql, fields):
+        body = {"jql": jql, "fields": fields, "maxResults": SEARCH_PAGE_SIZE}
         while True:
             page = self.http.post("/rest/api/3/search/jql", body)
             yield from page.get("issues", [])

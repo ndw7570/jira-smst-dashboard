@@ -40,6 +40,10 @@ def optional_positive_int_env(name):
     return positive_int_env(name, None) if text else None
 
 
+def true_only_env(name):
+    return env.str(name, default="").strip().lower() == "true"
+
+
 def networks_env(name, default):
     text = env.str(name, default="").strip() or default
     try:
@@ -107,6 +111,8 @@ TV_SHOW_MONEY = env.bool("TV_SHOW_MONEY", default=False)
 TV_SEAT_PRICE_JIRA = optional_positive_int_env("TV_SEAT_PRICE_JIRA")
 TV_SEAT_PRICE_SMARTSHEET = optional_positive_int_env("TV_SEAT_PRICE_SMARTSHEET")
 LOGIN_LOG_KEEP_DAYS = non_negative_int_env("LOGIN_LOG_KEEP_DAYS", 365)
+PEOPLE_WORK_ENABLED = true_only_env("PEOPLE_WORK_ENABLED")
+PEOPLE_WORK_TV_ENABLED = true_only_env("PEOPLE_WORK_TV_ENABLED")
 SYSTEM_ADMIN_WRITABLE_PATHS = ["/api/usage/collect/full/"]
 
 NO_PAGE_MAX_ROWS = env.int("NO_PAGE_MAX_ROWS", default=1000)

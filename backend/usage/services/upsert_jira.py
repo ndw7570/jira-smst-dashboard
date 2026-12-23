@@ -72,6 +72,7 @@ def save_issue(raw):
         "due_date": optional_day(fields.get("duedate")),
         "priority": priority_name(fields.get("priority")),
         "flagged": bool(fields.get(flagged_field())),
+        "is_subtask": bool(fields["issuetype"]["subtask"]),
         "is_deleted": False,
     }
     issue_id = int(raw["id"])
