@@ -61,6 +61,12 @@ TvResponse = inline_serializer("UsageTv", {
     "reclaimed_list": serializers.JSONField(),
     "seats": serializers.JSONField(help_text="도구별 계정 숫자, Jira 는 bought, remaining(가장 최근 metric_day, 없으면 null)"),
     "money": serializers.JSONField(allow_null=True),
+    "people_work": serializers.JSONField(
+        required=False,
+        help_text="PEOPLE_WORK_ENABLED 와 PEOPLE_WORK_TV_ENABLED 가 모두 켜졌을 때만. {days, people:[{name(가림), activity, "
+                  "active_days, unit_count, task_total, rate, overdue, units:[{tool, name, todo, doing, done, rate}], "
+                  "units_more}]}",
+    ),
     "login": inline_serializer("UsageTvLogin", {
         "last": inline_serializer("UsageTvLoginLast", {
             "at": serializers.IntegerField(help_text="epoch ms"),

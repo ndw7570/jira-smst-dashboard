@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
@@ -36,6 +37,12 @@ class MeSerializer(serializers.ModelSerializer):
 
     def get_grantable_roles(self, obj) -> list[str]:
         return list(grantable_roles(obj))
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if tier_svc.at_least(instance, UserProfile.Tier.ADMIN):
+            data["people_work_enabled"] = settings.PEOPLE_WORK_ENABLED
+        return data
 
 
 class AccountCreateSerializer(serializers.Serializer):

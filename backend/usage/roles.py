@@ -76,3 +76,21 @@ class TvNetworkOnly(BasePermission):
         if not inside(client_ip(request), settings.TV_ALLOWED_NETS):
             raise TvForbidden()
         return True
+
+
+PEOPLE_WORK_DISABLED = errors.add(
+    errors.ErrorCode("people_work_disabled", 40307, 403, _("사람별 업무가 꺼져 있습니다.")),
+)
+
+
+class PeopleWorkDisabled(APIException):
+    status_code = PEOPLE_WORK_DISABLED.status
+    error_code = PEOPLE_WORK_DISABLED.name
+    default_detail = PEOPLE_WORK_DISABLED.message
+
+
+class PeopleWorkEnabled(BasePermission):
+    def has_permission(self, request, view) -> bool:
+        if not settings.PEOPLE_WORK_ENABLED:
+            raise PeopleWorkDisabled()
+        return True

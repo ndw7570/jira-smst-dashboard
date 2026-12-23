@@ -7,7 +7,7 @@ from django.conf import settings
 from django.db.models import Min
 
 from usage.models import AccountDay, AccountEvent, JiraProject, MetricDay, SsSheet
-from usage.services import accounts, reclaim, summary
+from usage.services import accounts, people_work, reclaim, summary
 from usage.services.api_time import kst_day
 from usage.services.day import unit_nodes
 from usage.services.months import TV_DAYS, month_series, next_month
@@ -36,6 +36,9 @@ NAME_TAG = re.compile(r"([^/(\[]*)(.*)", re.DOTALL)
 MASK_OTHER = "***"
 NO_NAME = "이름 없음"
 NOTE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+WORK_PEOPLE = 10
+WORK_UNITS = 5
+WORK_UNIT_FIELDS = ("tool", "name", "todo", "doing", "done", "rate")
 
 
 def mask(name: str | None) -> str:
@@ -442,6 +445,21 @@ def reclaim_total_view(total: dict) -> dict:
     return {**total, "rate": percent(total["reclaimed"], total["target"])}
 
 
+def work_person_view(found: dict) -> dict:
+    return {
+        "name": mask(found["name"]),
+        **{name: found[name] for name in ("activity", "active_days", "unit_count", "task_total", "rate", "overdue")},
+        "units": [{name: unit[name] for name in WORK_UNIT_FIELDS} for unit in found["units"][:WORK_UNITS]],
+        "units_more": max(0, len(found["units"]) - WORK_UNITS),
+    }
+
+
+def people_work_view(p: Period) -> dict:
+    busy = [found for found in people_work.build(p)["people"] if found["activity"] > 0]
+    busy.sort(key=lambda found: (-found["activity"], found["name"], found["key"]))
+    return {"days": p.days, "people": [work_person_view(found) for found in busy[:WORK_PEOPLE]]}
+
+
 def build(now: datetime, p: Period | None = None) -> dict:
     p = p or tv_period(kst_day(now))
     prev_period = Period(p.prev_start, p.prev_end, p.today)
@@ -460,7 +478,7 @@ def build(now: datetime, p: Period | None = None) -> dict:
     if total is not None:
         total["prev"] = total_headline(prev_parts)
     seats = seats_view(result["tools"])
-    return {
+    view = {
         "today": result["today"],
         "period": result["period"],
         "prev": result["prev"],
@@ -481,3 +499,6 @@ def build(now: datetime, p: Period | None = None) -> dict:
             p.days,
         ),
     }
+    if settings.PEOPLE_WORK_ENABLED and settings.PEOPLE_WORK_TV_ENABLED:
+        view["people_work"] = people_work_view(p)
+    return view
