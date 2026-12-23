@@ -386,16 +386,14 @@ export function Delta({
   unit,
   goodUp,
   scale,
-  suffix = "",
 }: {
   diff: number | null;
   unit: string;
   goodUp: boolean | null;
   scale: Scale;
-  suffix?: string;
 }) {
   if (diff === null) return null;
-  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음{suffix ? ` (${suffix})` : ""}</span>;
+  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
   const up = diff > 0;
   return (
     <span style={{ fontSize: scale.label }}>
@@ -403,7 +401,6 @@ export function Delta({
         {up ? "▲" : "▼"} {fmt(Math.abs(diff))}
         {unit}
       </span>
-      {suffix ? <span style={{ color: C.ink3 }}> ({suffix})</span> : null}
     </span>
   );
 }

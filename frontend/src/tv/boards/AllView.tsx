@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
-import { KINDS, KindTag, MONTH_SLOTS, ToolDot, activityFrom, cardTag, prevDays, fromDay, midRow, monthSlots, overall, periodWord, unusedWord } from "../parts";
+import { KINDS, KindTag, MONTH_SLOTS, ToolDot, activityFrom, fromDay, midRow, monthSlots, overall, periodWord, unusedWord } from "../parts";
 import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, monthLabel, useMotion } from "../theme";
 import { REASON_SHORT, shownReasons } from "./EventLine";
+import { Butterfly, WING_ALL } from "./TopProjectsBoard";
 import { ToolLegend } from "./TrendBoard";
+import { IDLE_ALL, IdleBars, signed, unusedView } from "./UnusedBoard";
 import { dayTicks } from "./UsageBoard";
 
 const LAB: CSSProperties = { fontSize: 22, color: C.ink3, whiteSpace: "nowrap" };
@@ -60,15 +62,10 @@ function UsageNumber({ value, label, diff, tool }: { value: number | null; label
   );
 }
 
-function Diff({ diff, unit, goodUp, tag = "" }: { diff: number | null; unit: string; goodUp: boolean; tag?: string }) {
+function Diff({ diff, unit, goodUp }: { diff: number | null; unit: string; goodUp: boolean }) {
   if (diff === null) return null;
-  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음{tag ? ` (${tag})` : ""}</span>;
-  return (
-    <span style={{ color: diff > 0 === goodUp ? C.okInk : C.badInk }}>
-      {`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}
-      {tag ? <span style={{ color: C.ink3 }}> ({tag})</span> : null}
-    </span>
-  );
+  if (diff === 0) return <span style={{ color: C.ink3 }}>직전과 같음</span>;
+  return <span style={{ color: diff > 0 === goodUp ? C.okInk : C.badInk }}>{`${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))}${unit}`}</span>;
 }
 
 function Accounts({ tv }: { tv: Tv }) {
@@ -148,13 +145,13 @@ function Usage({ tv }: { tv: Tv }) {
           value={jira?.items ?? null}
           label="Jira 티켓"
           tool="jira"
-          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp tag={cardTag(tv, prevDays(tv, "jira"))} />}
+          diff={<Diff diff={jira ? jira.items - jira.prev.items : null} unit="" goodUp />}
         />
         <UsageNumber
           value={ss?.items ?? null}
           label="Smartsheet 행"
           tool="smartsheet"
-          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp tag={cardTag(tv, prevDays(tv, "smartsheet"))} />}
+          diff={<Diff diff={ss ? ss.items - ss.prev.items : null} unit="" goodUp />}
         />
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", marginTop: 6 }}>
@@ -200,11 +197,36 @@ function Trend({ tv }: { tv: Tv }) {
 }
 
 function Unused({ tv }: { tv: Tv }) {
-  return <Cell span={4} title="미사용자" note={unusedWord(tv)} />;
+  const view = unusedView(tv);
+  return (
+    <Cell span={4} title="미사용자" note={unusedWord(tv)}>
+      <div style={{ display: "flex", gap: 40, alignItems: "flex-start" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+          <BigNumber value={view.unused} unit="명" />
+          <span style={LAB}>미사용 인원</span>
+          {view.total === null ? null : <span style={LAB}>전체 {fmt(view.total)}명</span>}
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+          <BigNumber value={view.rate} unit="%" />
+          <span style={LAB}>미사용 비율</span>
+          {view.change === null ? null : <span style={LAB}>직전 대비 {signed(view.change)}명</span>}
+        </div>
+      </div>
+      {view.bins.length ? (
+        <IdleBars bins={view.bins} base={view.unused} size={IDLE_ALL} style={{ marginTop: 10 }} />
+      ) : (
+        <Waiting font={24}>-</Waiting>
+      )}
+    </Cell>
+  );
 }
 
 function TopProjects({ tv }: { tv: Tv }) {
-  return <Cell span={5} title="활동 상위 프로젝트" note={`상위 5, ${periodWord(tv)}`} />;
+  return (
+    <Cell span={5} title="활동 상위 프로젝트" note={`상위 5, ${periodWord(tv)}`}>
+      <Butterfly tv={tv} size={WING_ALL} />
+    </Cell>
+  );
 }
 
 function Changes({ tv }: { tv: Tv }) {

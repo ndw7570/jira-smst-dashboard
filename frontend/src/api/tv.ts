@@ -37,6 +37,12 @@ export interface TvTool extends TvHeadline {
     note: string | null;
     rate: number | null;
   };
+  units: TvUnits;
+}
+
+export interface TvUnits {
+  total: number;
+  active: number;
 }
 
 export interface TvSinceSlot {
@@ -96,11 +102,20 @@ export interface TvMoney {
   months: TvMonth[];
 }
 
+export interface TvIdlePerson {
+  name: string;
+  tools: TvToolKey[];
+  last: string | null;
+  days: number | null;
+}
+
 export interface TvPeople {
   total: number | null;
-  active_within: Record<"7" | "30" | "90", number | null>;
+  active_within: Record<"7" | "30" | "60" | "90", number | null>;
   over_90: number | null;
   none: number | null;
+  prev_unused: number | null;
+  longest_idle: TvIdlePerson[];
 }
 
 export interface Tv {
@@ -145,6 +160,7 @@ export interface Tv {
 export interface TvLogin {
   last: { at: number; name: string | null; role: string } | null;
   fail_today: number;
+  ok_today: number;
 }
 
 export const TV_REFRESH_MS = tv.refreshMs;

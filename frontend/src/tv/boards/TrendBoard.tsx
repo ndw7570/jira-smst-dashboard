@@ -17,7 +17,7 @@ export function ToolLegend({ font, dot, gap }: { font: number; dot: number; gap:
   );
 }
 
-function Pair({ label, value }: { label: string; value: string }) {
+export function Pair({ label, value }: { label: string; value: string }) {
   return (
     <span style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
       {label} <b style={{ color: C.ink, fontWeight: 700 }}>{value}</b>
@@ -25,7 +25,7 @@ function Pair({ label, value }: { label: string; value: string }) {
   );
 }
 
-function pairs(items: ReactNode[]) {
+export function pairs(items: ReactNode[]) {
   return items.length ? <span style={{ display: "inline-flex", gap: 15 }}>{items}</span> : null;
 }
 

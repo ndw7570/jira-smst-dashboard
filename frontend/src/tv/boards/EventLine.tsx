@@ -114,7 +114,10 @@ export function EventLine({
               fill={C.ink3}
               fontWeight={400}
             >
-              {`${REASON_SHORT[reason]} ${fmt(count)}`}
+              {`${REASON_SHORT[reason]} `}
+              <tspan fill={C.ink} fontWeight={700}>
+                {fmt(count)}
+              </tspan>
             </text>
           ))}
         </g>

@@ -12,7 +12,7 @@ import { UsageBoard } from "./boards/UsageBoard";
 import { kstTime, useNow, useReducedMotion, useStageScale } from "./hooks";
 import { BOARD_COUNT, parseTvParams } from "./params";
 import { rangeText } from "./parts";
-import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, useMotion } from "./theme";
+import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, fmt, useMotion } from "./theme";
 import "./tv.css";
 
 export const HELP_SHOWN_MS = 5_000;
@@ -370,6 +370,11 @@ export function TvPage() {
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
         {blocked || all ? null : (
           <footer style={{ height: 37, flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 28, lineHeight: 1.2, color: C.ink3, whiteSpace: "nowrap" }}>
+            {data ? (
+              <span data-testid="tv-login" style={{ display: "flex", gap: 26, color: C.ink2 }}>
+                <span>대시보드 로그인 {fmt(data.login.ok_today)}회</span>
+              </span>
+            ) : null}
             <span style={{ display: "flex", gap: 9 }} aria-hidden="true">
               {order.map((n, i) => (
                 <i key={n} style={{ width: 13, height: 13, borderRadius: "50%", display: "block", background: i === pos ? C.ink : C.line }} />

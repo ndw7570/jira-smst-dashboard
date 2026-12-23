@@ -13,7 +13,7 @@ function shiftDay(day: string, days: number) {
 
 const DAYS = Array.from({ length: 30 }, (_, i) => shiftDay(TODAY, i - 29));
 
-function tool(prefix: "j" | "s", base: number): TvTool {
+function tool(prefix: "j" | "s", base: number, units: TvTool["units"]): TvTool {
   return {
     accounts: base + 4,
     used: base,
@@ -32,6 +32,7 @@ function tool(prefix: "j" | "s", base: number): TvTool {
     unused_months: MONTHS.map((month) => ({ month, value: 3 })),
     reclaimed_months: MONTHS.map((month, i) => ({ month, value: i % 3 })),
     reclaim: { target: 5, reclaimed: 2, new: 1, remaining: 3, note: null, rate: 40 },
+    units,
   };
 }
 
@@ -72,7 +73,7 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
     today: TODAY,
     period: { from: DAYS[0], to: TODAY, days: 30 },
     prev: { from: shiftDay(DAYS[0], -30), to: shiftDay(DAYS[0], -1), covered: { jira: 30, smartsheet: 30 } },
-    tools: { jira: tool("j", 8), smartsheet: tool("s", 6) },
+    tools: { jira: tool("j", 8, { total: 5, active: 3 }), smartsheet: tool("s", 6, { total: 6, active: 2 }) },
     total: {
       accounts: 22,
       used: 14,
@@ -105,7 +106,20 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
         { name: "CH***s", j: { used: true, last: TODAY, count: 7, units: [["합성 단위 j1", 7]] }, s: { used: false, last: null, count: 0, units: [] } },
       ],
     },
-    people: { total: 15, active_within: { "7": 6, "30": 10, "90": 12 }, over_90: 2, none: 1 },
+    people: {
+      total: 15,
+      active_within: { "7": 6, "30": 10, "60": 11, "90": 12 },
+      over_90: 2,
+      none: 1,
+      prev_unused: 7,
+      longest_idle: [
+        { name: "가○나", tools: ["jira", "smartsheet"], last: null, days: null },
+        { name: "AB***c", tools: ["jira"], last: "2026-05-01", days: 230 },
+        { name: "다○라", tools: ["smartsheet"], last: "2026-08-20", days: 119 },
+        { name: "DE***f", tools: ["jira"], last: "2026-10-01", days: 77 },
+        { name: "마○바", tools: ["jira"], last: "2026-11-10", days: 37 },
+      ],
+    },
     reclaim_total: { target: 10, reclaimed: 4, new: 2, remaining: 6, rate: 40 },
     reclaimed_list: [{ day: DAYS[25], tool: "jira", name: "라○희", kind: "changed", reason: "inactive" }],
     seats: {
@@ -122,7 +136,7 @@ export function buildTv(overrides: Partial<Tv> = {}): Tv {
       reclaim: null,
       review: { from: "2026-05-01", since: "2026-07-30" },
     },
-    login: { last: { at: Date.UTC(2026, 11, 17, 4, 5), name: "김○수", role: "admin" }, fail_today: 2 },
+    login: { last: { at: Date.UTC(2026, 11, 17, 4, 5), name: "김○수", role: "admin" }, fail_today: 2, ok_today: 3 },
     ...overrides,
   };
 }

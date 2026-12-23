@@ -1,6 +1,6 @@
 import type { Tv, TvToolKey } from "../../api/tv";
 import { Area, Card, Delta, HBars, Kpi, Legend, Spark, Swatch, Waiting } from "../charts";
-import { BoardHead, activityFrom, boardStyle, cardTag, fromDay, kpiRow, midRow, overall, periodWord, prevDays } from "../parts";
+import { BoardHead, activityFrom, boardStyle, fromDay, kpiRow, midRow, overall, periodWord } from "../parts";
 import { C, ROTATION_SCALE, TOOL_COLOR, TOOLS, dayLabel, fmt } from "../theme";
 
 export function dayTicks(days: string[]) {
@@ -48,7 +48,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
             </>
           }
           value={fmt(jira?.items ?? null)}
-          delta={jira ? <Delta diff={jira.items - jira.prev.items} unit="" goodUp scale={ROTATION_SCALE} suffix={cardTag(tv, prevDays(tv, "jira"))} /> : waiting}
+          delta={jira ? <Delta diff={jira.items - jira.prev.items} unit="" goodUp scale={ROTATION_SCALE} /> : waiting}
           spark={jira ? <Spark values={recordedDaily(tv, "jira").map((d) => d.value)} color={C.jira} /> : undefined}
         />
         <Kpi
@@ -58,7 +58,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
             </>
           }
           value={fmt(ss?.items ?? null)}
-          delta={ss ? <Delta diff={ss.items - ss.prev.items} unit="" goodUp scale={ROTATION_SCALE} suffix={cardTag(tv, prevDays(tv, "smartsheet"))} /> : waiting}
+          delta={ss ? <Delta diff={ss.items - ss.prev.items} unit="" goodUp scale={ROTATION_SCALE} /> : waiting}
           spark={ss ? <Spark values={recordedDaily(tv, "smartsheet").map((d) => d.value)} color={C.ss} /> : undefined}
         />
         <Kpi

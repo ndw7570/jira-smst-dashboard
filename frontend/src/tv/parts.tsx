@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { KindCounts, Tv, TvHeadline, TvKind, TvMonth, TvRange, TvSeats, TvToolKey, TvToolSeats } from "../api/tv";
-import { reasonKo, shortestCovered } from "../format";
+import { reasonKo } from "../format";
 import type { StackPiece } from "./charts";
 import { C, ROTATION_SCALE, TOOL_COLOR, TOOL_LABEL, TOOLS } from "./theme";
 
@@ -42,14 +42,6 @@ export function overall(tv: Tv): (TvHeadline & { prev: TvHeadline | null }) | nu
   if (tv.total) return tv.total;
   const only = TOOLS.map((key) => tv.tools[key]).find((tool) => tool !== null);
   return only ?? null;
-}
-
-export function prevDays(tv: Tv, tool?: TvToolKey): number {
-  return (tool ? tv.prev.covered[tool] : shortestCovered(tv.prev.covered)) ?? tv.period.days;
-}
-
-export function cardTag(tv: Tv, days: number): string {
-  return days === 0 || days === prevDays(tv) ? "" : `직전 ${days}일`;
 }
 
 const DAY_MS = 86_400_000;
