@@ -185,6 +185,7 @@ describe("criteria 사람별 업무 group [f8-5 f8-8]", () => {
       "담당자 칸 없는 시트",
     ]);
     const lines = within(group).getAllByRole("definition").map((line) => line.textContent);
+    expect(lines[4]).toBe("조회 기간에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아님");
     expect(lines[7]).toBe("최근 365일 안에 완료된 것만 받습니다");
     expect(lines[8]).toBe("고른 기간과 상관없이 지금 기준");
     expect(lines[9]).toBe("조회 기간 기준이 아니라 마지막으로 읽은 날(하루 1회) 기준. 기한 지남도 읽은 날 기준");

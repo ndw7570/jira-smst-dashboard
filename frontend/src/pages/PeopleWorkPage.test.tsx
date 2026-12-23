@@ -154,7 +154,7 @@ describe("people work page [f8-5 f8-8]", () => {
     await loaded();
     expect(screen.getByRole("region", { name: "일한 사람" })).toHaveTextContent("최근 30일에 활동이 1건 이상");
     expect(screen.getByRole("columnheader", { name: "최근 30일 활동" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "기준" })).toHaveTextContent("활동: 최근 30일에 티켓과 행에 남긴 기록 수");
+    expect(screen.getByRole("region", { name: "기준" })).toHaveTextContent("활동: 최근 30일에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아닙니다.");
   });
 
   it("has the table columns of the mockup and the stage legend", async () => {
@@ -345,7 +345,7 @@ describe("people work page [f8-5 f8-8]", () => {
     await loaded();
     const basis = screen.getByRole("region", { name: "기준" });
     expect(basis).toHaveTextContent("맡은 작업: 담당자가 이 사람인 Jira 티켓(하위 작업 제외)과 Smartsheet 행.");
-    expect(basis).toHaveTextContent("활동: 12.01 - 12.10에 티켓과 행에 남긴 기록 수(만들기, 고치기). 실제로 일한 시간이 아닙니다.");
+    expect(basis).toHaveTextContent("활동: 12.01 - 12.10에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아닙니다.");
     expect(basis).toHaveTextContent("프로젝트: 맡은 작업이 있거나 12.01 - 12.10에 활동한 Jira 스페이스와 Smartsheet 시트.");
     const main = screen.getByRole("main").textContent ?? "";
     expect(main).not.toContain("·");
