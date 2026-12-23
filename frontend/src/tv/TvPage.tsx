@@ -21,6 +21,10 @@ const BOARD_NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미�
 
 const BOARDS: ComponentType<{ tv: Tv }>[] = [AccountsBoard, UsageBoard, TrendBoard, UnusedBoard, TopProjectsBoard, EventsBoard];
 
+const ALL_STEP = 0;
+const ALL_STEP_SCALE = 1.5;
+const EVERY_BOARD = Array.from({ length: BOARD_COUNT }, (_, i) => i + 1);
+
 const BoardView = memo(function BoardView({ n, tv }: { n: number; tv: Tv }) {
   const motion = useMotion();
   const Board = BOARDS[n - 1];
@@ -86,7 +90,7 @@ function ModeSwitch({ all, onChange }: { all: boolean; onChange: (all: boolean) 
   return (
     <span role="group" aria-label="화면 방식" style={{ display: "inline-flex", border: `2px solid ${C.line}`, borderRadius: 13, overflow: "hidden" }}>
       {button(!all, "순환", false)}
-      {button(all, "통합", true)}
+      {button(all, "전체", true)}
     </span>
   );
 }
@@ -117,7 +121,7 @@ function PauseButton({ paused, onClick }: { paused: boolean; onClick: () => void
 }
 
 const SHORTCUTS: [string, string][] = [
-  ["A", "순환 ↔ 통합"],
+  ["A", "순환 ↔ 전체"],
   ["← →", "보드 넘기기"],
   ["스페이스", "멈춤과 재생"],
   ["F", "전체 화면"],
@@ -255,11 +259,8 @@ export function TvPage() {
   const openWeb = useCallback(() => navigate(webPath), [navigate, webPath]);
   const { shown: helpShown, show: showHelp, hide: hideHelp } = useHelp();
 
-  const order = useMemo(
-    () => (params.fixed !== null ? Array.from({ length: BOARD_COUNT }, (_, i) => i + 1) : params.boards),
-    [params.fixed, params.boards],
-  );
-  const [pos, setPos] = useState(params.fixed !== null ? params.fixed - 1 : 0);
+  const order = useMemo(() => [ALL_STEP, ...(params.fixed !== null ? EVERY_BOARD : params.boards)], [params.fixed, params.boards]);
+  const [pos, setPos] = useState(params.fixed !== null ? params.fixed : 0);
   const [paused, setPaused] = useState(false);
   const [all, setAll] = useState(params.all);
   const [elapsed, setElapsed] = useState(0);
@@ -295,13 +296,15 @@ export function TvPage() {
     [restart],
   );
 
+  const step = order[pos] ?? order[0];
+  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : params.intervalMs;
   const rotating = params.fixed === null && !paused && !all;
   useEffect(() => {
     if (!rotating) return;
     startedAt.current = Date.now() - elapsedRef.current;
     const id = setInterval(() => {
       const spent = Date.now() - startedAt.current;
-      if (spent >= params.intervalMs) {
+      if (spent >= stepMs) {
         setPos((p) => (p + 1) % order.length);
         startedAt.current = Date.now();
         elapsedRef.current = 0;
@@ -312,7 +315,7 @@ export function TvPage() {
       }
     }, 250);
     return () => clearInterval(id);
-  }, [rotating, params.intervalMs, order.length]);
+  }, [rotating, stepMs, order.length]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -339,12 +342,12 @@ export function TvPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause, params.fixed]);
 
-  const board = order[pos] ?? order[0];
+  const showingAll = all || step === ALL_STEP;
   const data = shutOut(tv.error) ? undefined : tv.data;
   const hasData = data !== undefined;
 
   let body: ReactNode;
-  if (data) body = all ? <AllView tv={data} /> : <BoardView key={board} n={board} tv={data} />;
+  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} tv={data} />;
   else if (tv.isError) body = <Message {...failure(tv.error)} />;
   else body = <Message title="불러오는 중" lines={[]} />;
 
@@ -353,7 +356,7 @@ export function TvPage() {
     <MotionContext.Provider value={!reduced}>
       <Stage fill={params.fill}>
         <header style={{ display: "flex", alignItems: "center", gap: 26, height: 59, flex: "none" }}>
-          <h1 style={{ fontSize: all ? 28 : 32, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
+          <h1 style={{ fontSize: showingAll ? 28 : 32, fontWeight: 700, margin: 0, whiteSpace: "nowrap" }}>
             Jira와 Smartsheet 사용 현황
             <small style={{ fontSize: 28, fontWeight: 500, color: C.ink3, marginLeft: 13, whiteSpace: "pre" }}>{rangeText(data, params.range)}</small>
           </h1>
@@ -363,12 +366,12 @@ export function TvPage() {
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
-              <Clock all={all} />
+              <Clock all={showingAll} />
             </div>
           )}
         </header>
         <main style={{ flex: 1, minHeight: 0, display: "flex" }}>{body}</main>
-        {blocked || all ? null : (
+        {blocked || showingAll ? null : (
           <footer style={{ height: 37, flex: "none", display: "flex", alignItems: "center", gap: 20, fontSize: 28, lineHeight: 1.2, color: C.ink3, whiteSpace: "nowrap" }}>
             {data ? (
               <span data-testid="tv-login" style={{ display: "flex", gap: 26, color: C.ink2 }}>
@@ -385,15 +388,15 @@ export function TvPage() {
               aria-label="다음 보드까지"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={rotating || paused ? Math.round(Math.min(1, elapsed / params.intervalMs) * 100) : 0}
+              aria-valuenow={rotating || paused ? Math.round(Math.min(1, elapsed / stepMs) * 100) : 0}
               aria-valuetext={paused ? "멈춤" : undefined}
               data-testid={paused ? "tv-paused" : undefined}
               style={{ flex: 1, height: 6, background: C.line, borderRadius: 3, overflow: "hidden" }}
             >
-              <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / params.intervalMs) * 100) : 0}%` }} />
+              <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / stepMs) * 100) : 0}%` }} />
             </span>
             <span data-testid="tv-board-name">
-              <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {BOARD_NAMES[board - 1]}
+              <b style={{ color: C.ink }}>순환</b> {pos + 1} / {order.length} {BOARD_NAMES[step - 1]}
             </span>
           </footer>
         )}

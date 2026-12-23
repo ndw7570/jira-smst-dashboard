@@ -67,7 +67,7 @@ describe("criteria page #15", () => {
       .slice(1)
       .map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
     expect(rows).toEqual([
-      ["A", "순환 ↔ 통합"],
+      ["A", "순환 ↔ 전체"],
       ["← →", "보드 넘기기"],
       ["스페이스", "멈춤과 재생"],
       ["F", "전체 화면"],

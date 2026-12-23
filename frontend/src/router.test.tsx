@@ -130,7 +130,7 @@ describe("TV button", () => {
     expect(link).not.toHaveAttribute("target");
     await userEvent.click(link);
     expect(router.state.location.pathname).toBe("/tv");
-    expect(await screen.findByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
+    expect(await screen.findByTestId("tv-all")).toBeInTheDocument();
   });
 
   it("carries a chosen period to /tv and leaves the default 30 days off the address [f5 v0.0.5-1차-8]", async () => {

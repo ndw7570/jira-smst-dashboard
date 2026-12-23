@@ -39,6 +39,13 @@ function mount(path: string) {
 
 const stage = () => screen.getByTestId("tv-stage");
 const boardNumber = () => screen.getByTestId("tv-board").getAttribute("data-board");
+const stepShown = () => (screen.queryByTestId("tv-all") ? "전체" : boardNumber());
+
+async function toBoardOne() {
+  await screen.findByTestId("tv-all");
+  press("ArrowRight");
+  return screen.getByTestId("tv-board");
+}
 
 async function advance(ms: number) {
   await act(async () => {
@@ -77,7 +84,7 @@ describe("tv access", () => {
   it("opens without a login session and sends no credentials", async () => {
     const requests = serveTv();
     const router = openTv();
-    expect(await screen.findByRole("heading", { name: "계정 현황" })).toBeInTheDocument();
+    expect(await screen.findByTestId("tv-all")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/tv");
     expect(requests[0].headers.get("Authorization")).toBeNull();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
@@ -115,22 +122,22 @@ describe("tv access", () => {
 });
 
 describe("rotation", () => {
-  it("moves to the next board every 30 seconds and wraps 6 to 1 [A2-3]", async () => {
+  it("moves to the next board every 30 seconds and wraps 6 to 전체 [A2-3, f7-55]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
-    const seen = [boardNumber()];
+    await toBoardOne();
+    const seen = [stepShown()];
     for (let i = 0; i < 6; i += 1) {
       await advance(30_000);
-      seen.push(boardNumber());
+      seen.push(stepShown());
     }
-    expect(seen).toEqual(["1", "2", "3", "4", "5", "6", "1"]);
+    expect(seen).toEqual(["1", "2", "3", "4", "5", "6", "전체"]);
   });
 
   it("does not move before 30 seconds", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     await advance(29_000);
     expect(boardNumber()).toBe("1");
   });
@@ -138,7 +145,7 @@ describe("rotation", () => {
   it("pauses and resumes with the space key [A2-3]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     press(" ");
     await advance(90_000);
     expect(boardNumber()).toBe("1");
@@ -172,22 +179,26 @@ describe("rotation", () => {
   it("rotates only the listed boards and honours ?interval", async () => {
     serveTv();
     openTv("/tv?boards=2,5&interval=45");
-    await screen.findByTestId("tv-board");
+    await screen.findByTestId("tv-all");
+    await advance(67_500);
     expect(boardNumber()).toBe("2");
     await advance(30_000);
     expect(boardNumber()).toBe("2");
     await advance(15_000);
     expect(boardNumber()).toBe("5");
     await advance(45_000);
-    expect(boardNumber()).toBe("2");
+    expect(stepShown()).toBe("전체");
   });
 
   it("moves by hand with the arrow keys", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
+    press("ArrowLeft");
+    expect(stepShown()).toBe("전체");
     press("ArrowLeft");
     expect(boardNumber()).toBe("6");
+    press("ArrowRight");
     press("ArrowRight");
     press("ArrowRight");
     expect(boardNumber()).toBe("2");
@@ -198,7 +209,7 @@ describe("refresh and stale band", () => {
   it("refetches every 60 seconds and not before [f7-30]", async () => {
     const requests = serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(requests).toHaveLength(1);
     await advance(59_000);
     expect(requests).toHaveLength(1);
@@ -239,7 +250,7 @@ describe("refresh and stale band", () => {
   it("shows the update time HH:mm without seconds in the header [f7-30]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByRole("banner")).toHaveTextContent("갱신 10:00");
     expect(screen.getByRole("banner")).not.toHaveTextContent(/갱신 \d\d:\d\d:\d\d/);
   });
@@ -256,19 +267,21 @@ describe("combined view", () => {
       expect(within(screen.getByTestId("tv-all")).getByRole("region", { name: title })).toBeInTheDocument();
     }
     press("a");
-    expect(screen.queryByTestId("tv-all")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "순환" })).toHaveAttribute("aria-pressed", "true");
+    await advance(45_000);
     expect(boardNumber()).toBe("1");
     press("A");
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("switches with the header buttons", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
-    fireEvent.click(screen.getByRole("button", { name: "통합" }));
+    await toBoardOne();
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "통합" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "순환" }));
     expect(screen.getByTestId("tv-board")).toBeInTheDocument();
   });
@@ -314,7 +327,7 @@ describe("boards", () => {
   it("keeps text inside the 48px safe area [A2-5]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByTestId("tv-safe").style.inset).toBe("48px");
     const outside = Array.from(stage().children).filter((child) => child.getAttribute("data-testid") !== "tv-safe");
     expect(outside).toEqual([]);
@@ -360,7 +373,7 @@ describe("round 2", () => {
   it("has a 웹 화면 button next to the mode switch that goes to / [A2-14]", async () => {
     serveTv();
     const router = openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const web = screen.getByRole("button", { name: "웹 화면" });
     expect(screen.getByRole("group", { name: "화면 방식" }).nextElementSibling).toBe(web);
     fireEvent.click(web);
@@ -371,7 +384,7 @@ describe("round 2", () => {
   it("goes to / with the W key", async () => {
     serveTv();
     const router = openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const seen: string[] = [];
     const stop = router.subscribe((state) => seen.push(state.location.pathname));
     press("w");
@@ -590,28 +603,28 @@ describe("stage", () => {
   ] as const)("keeps the 16:9 stage at %j [A2-1]", async (size, transform) => {
     serveTv();
     openTv("/tv", { size: [size[0], size[1]] });
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(stage().style.transform).toBe(transform);
   });
 
   it("puts the stage under the tv token surface", async () => {
     serveTv();
     openTv("/tv");
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(stage().closest('[data-surface="tv"]')).not.toBeNull();
   });
 
   it("fills the width with ?fit=fill [A2-1]", async () => {
     serveTv();
     openTv("/tv?fit=fill", { size: [2560, 1080] });
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(stage().style.transform).toBe(`scale(${2560 / 1920})`);
   });
 
   it("draws without animation when reduced motion is set", async () => {
     serveTv();
     openTv("/tv", { reducedMotion: true });
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const animated = Array.from(stage().querySelectorAll("*")).filter((element) => (element as HTMLElement).style?.animation);
     expect(animated).toEqual([]);
   });
@@ -631,7 +644,7 @@ describe("stage", () => {
     };
     serveTv();
     mount("/tv");
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByTestId("tv-board").style.animation).toContain("tv-fade");
     expect(listeners.size).toBeGreaterThan(0);
     act(() => listeners.forEach((listener) => listener({ matches: true } as MediaQueryListEvent)));
@@ -643,7 +656,7 @@ describe("stage", () => {
   it("animates the board change otherwise", async () => {
     serveTv();
     openTv("/tv");
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByTestId("tv-board").style.animation).toContain("tv-fade");
   });
 });
@@ -719,7 +732,7 @@ describe("v0.0.5 1차 pause button [f7-19]", () => {
   it("toggles rotation from the header, freezes the progress bar without a word and keeps refreshing", async () => {
     const requests = serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const pause = screen.getByRole("button", { name: "순환 멈춤" });
     expect(pause).toHaveTextContent("❚❚");
     expect(screen.getByRole("banner")).toContainElement(pause);
@@ -748,7 +761,7 @@ describe("v0.0.5 1차 pause button [f7-19]", () => {
   it("shares its state with the space key", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     press(" ");
     expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "순환 재생" }));
@@ -760,7 +773,7 @@ describe("v0.0.5 1차 pause button [f7-19]", () => {
   it("keeps the 데이터 멈춤 band while paused", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     fireEvent.click(screen.getByRole("button", { name: "순환 멈춤" }));
     let calls = 0;
     server.use(
@@ -789,7 +802,7 @@ describe("v0.0.5 1차 shortcut help [f7-20]", () => {
   it.each(["/tv", "/tv?view=all"])("%s shows no shortcut words on screen", async (path) => {
     serveTv();
     openTv(path);
-    await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
+    await (path === "/tv" ? toBoardOne() : screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board"));
     expect(stage()).not.toHaveTextContent("스페이스");
     expect(stage()).not.toHaveTextContent("W 웹 화면");
     expect(stage()).not.toHaveTextContent("F 전체 화면");
@@ -801,7 +814,7 @@ describe("v0.0.5 1차 shortcut help [f7-20]", () => {
   ])("opens the table with %s (shift %s) and closes on the next key", async (key, shiftKey) => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     fireEvent.keyDown(window, { key, shiftKey });
     const help = screen.getByRole("dialog", { name: "단축키" });
     for (const row of ["A", "← →", "스페이스", "F", "W", "?"]) {
@@ -818,7 +831,7 @@ describe("v0.0.5 1차 shortcut help [f7-20]", () => {
   it("closes by itself after 5 seconds", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     press("?");
     await advance(4_000);
     expect(screen.getByRole("dialog", { name: "단축키" })).toBeInTheDocument();
@@ -833,7 +846,7 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   it("sends from and to to the api and shows the dates in the header", async () => {
     const requests = serveTv(rangedTv);
     openTv(RANGED);
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const url = new URL(requests[0].url);
     expect(url.searchParams.get("from")).toBe(RANGE_FROM);
     expect(url.searchParams.get("to")).toBe("2026-12-17");
@@ -845,7 +858,7 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   it("asks without a period and says 최근 30일 by default", async () => {
     const requests = serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const url = new URL(requests[0].url);
     expect(url.search).toBe("");
     const title = within(screen.getByRole("banner")).getByRole("heading", { level: 1 });
@@ -903,7 +916,7 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   ])("W from %s goes to / in the same window with the period", async (path, search) => {
     serveTv(rangedTv);
     const router = openTv(path);
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const seen: string[] = [];
     const stop = router.subscribe((state) => seen.push(`${state.location.pathname}${state.location.search}`));
     press("w");
@@ -914,7 +927,7 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   it("the 웹 화면 button takes the same address as W", async () => {
     serveTv(rangedTv);
     const router = openTv(RANGED);
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const seen: string[] = [];
     const stop = router.subscribe((state) => seen.push(`${state.location.pathname}${state.location.search}`));
     fireEvent.click(screen.getByRole("button", { name: "웹 화면" }));
@@ -925,7 +938,7 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   it("treats an empty from and to as no period", async () => {
     serveTv();
     const router = openTv("/tv?from=&to=");
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(stage()).toHaveTextContent("최근 30일");
     const seen: string[] = [];
     const stop = router.subscribe((state) => seen.push(`${state.location.pathname}${state.location.search}`));
@@ -937,7 +950,7 @@ describe("v0.0.5 1차 period [f7-21, f7-22]", () => {
   it("W works while a Korean input method is on", async () => {
     serveTv();
     const router = openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const seen: string[] = [];
     const stop = router.subscribe((state) => seen.push(state.location.pathname));
     fireEvent.keyDown(window, { key: "ㅈ", code: "KeyW" });
@@ -953,8 +966,9 @@ describe("v0.0.5 1차 space key limits [f7-19]", () => {
     await screen.findByTestId("tv-all");
     press(" ");
     press("a");
-    await screen.findByTestId("tv-board");
     expect(screen.getByRole("button", { name: "순환 멈춤" })).toBeInTheDocument();
+    await advance(45_000);
+    await screen.findByTestId("tv-board");
     expect(screen.queryByTestId("tv-paused")).toBeNull();
   });
 
@@ -969,7 +983,7 @@ describe("v0.0.5 1차 space key limits [f7-19]", () => {
   it("ignores a held space key", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     press(" ");
     fireEvent.keyDown(window, { key: " ", repeat: true });
     expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
@@ -1056,7 +1070,7 @@ describe("v0.0.5 2차 login line [f7-27, f5-2차-6]", () => {
   it("shows no login name on the rotation footer [f7-37, f7-52]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent("김○수");
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent("최근 로그인");
   });
@@ -1072,7 +1086,7 @@ describe("v0.0.5 2차 login line [f7-27, f5-2차-6]", () => {
   it("tells screen readers the frozen progress bar is paused [review M6]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByRole("progressbar")).not.toHaveAttribute("aria-valuetext");
     fireEvent.click(screen.getByRole("button", { name: "순환 멈춤" }));
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "멈춤");
@@ -1084,7 +1098,7 @@ describe("v0.0.5.2 board names [f7-29]", () => {
   it.each(["/tv", "/tv?view=all"])("%s never shows the old names", async (path) => {
     serveTv();
     openTv(path);
-    await screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board");
+    await (path === "/tv" ? toBoardOne() : screen.findByTestId(path.includes("all") ? "tv-all" : "tv-board"));
     const rounds = path.includes("all") ? 1 : 6;
     for (let board = 0; board < rounds; board += 1) {
       expect(stage()).not.toHaveTextContent(/이용자 현황|개인별 현황|변동 현황|미사용 현황/);
@@ -1234,7 +1248,7 @@ describe("v0.0.6.1 TV 정리 [f7-30, 32, 33, 36, 37, 39, 40]", () => {
   it("uses the v3 sizes: board title 36, card title 32, big number 88, ring number 44, combined big 54 [f7-40]", async () => {
     serveTv();
     openTv("/tv");
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByRole("heading", { level: 2, name: "계정 현황" }).style.fontSize).toBe("36px");
     expect(within(stage()).getByText("전체 계정 사용률").style.fontSize).toBe("32px");
     const rings = Array.from(stage().querySelectorAll("[data-ring] text")).map((text) => text.getAttribute("font-size"));
@@ -1590,7 +1604,7 @@ describe("v0.0.6.4 v3 structure and words [f7-42]", () => {
 
 describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
   const NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미사용자", "활동 상위 프로젝트", "계정 변동"];
-  const FORBIDDEN = /돈|회수 목록|이용자|두 도구|합본|\(고정\)|직전 \d+일과 비교/;
+  const FORBIDDEN = /돈|회수 목록|이용자|두 도구|합본|통합|\(고정\)|직전 \d+일과 비교/;
   const outsideReasons = (root: Element, min: number) =>
     smallFonts(root, min).filter((item) => !item.startsWith("text:22:") && !item.startsWith("tspan:22:"));
   const slots = (root: Element) => Array.from(root.querySelectorAll("[data-bar], [data-bar-empty]")) as HTMLElement[];
@@ -1602,17 +1616,17 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
   it("rotates 계정 현황, 사용량 현황, 계정 추이, 미사용자, 활동 상위 프로젝트, 계정 변동 and names them in the footer [f7-44]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     for (let n = 1; n <= 6; n += 1) {
       expect(boardNumber()).toBe(String(n));
       expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(NAMES[n - 1]);
-      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(`순환 ${n} / 6 ${NAMES[n - 1]}`);
+      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(`순환 ${n + 1} / 7 ${NAMES[n - 1]}`);
       await advance(30_000);
     }
   });
 
   it.each(["/tv?board=1", "/tv?board=2", "/tv?board=3", "/tv?board=4", "/tv?board=5", "/tv?board=6", "/tv?view=all"])(
-    "%s has no 돈, 회수 목록, 이용자, 두 도구, 합본, (고정) or 직전 n일과 비교 [끝 기준 1]",
+    "%s has no 돈, 회수 목록, 이용자, 두 도구, 합본, 통합, (고정) or 직전 n일과 비교 [끝 기준 1, 추가 2 끝 기준 1]",
     async (path) => {
       serveTv(() => buildTv({ money: syntheticMoney }));
       openTv(path);
@@ -1882,26 +1896,26 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
     expect(within(cell).queryByTestId("change-reasons")).toBeNull();
   });
 
-  it("names the modes 순환 and 통합, draws the pause button without a border and shows no (고정) [f7-52]", async () => {
+  it("names the modes 순환 and 전체, draws the pause button without a border and shows no (고정) [f7-52, f7-55]", async () => {
     serveTv();
     openTv("/tv");
-    await screen.findByTestId("tv-board");
-    expect(screen.getByRole("group", { name: "화면 방식" })).toHaveTextContent(/^순환통합$/);
+    await toBoardOne();
+    expect(screen.getByRole("group", { name: "화면 방식" })).toHaveTextContent(/^순환전체$/);
     const pause = screen.getByRole("button", { name: "순환 멈춤" });
     expect(pause.style.border).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "통합" }));
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
     expect(screen.getByTestId("tv-all")).toBeInTheDocument();
     cleanup();
     serveTv();
     openTv("/tv?board=2");
     await screen.findByTestId("tv-board");
-    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 2 \/ 6 사용량 현황$/);
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 3 \/ 7 사용량 현황$/);
   });
 
   it("keeps the footer text inside its 37px line so nothing reaches the 48px edge [끝 기준 8]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const footer = screen.getByRole("contentinfo");
     expect(footer.style.height).toBe("37px");
     expect(Number(footer.style.lineHeight)).toBeGreaterThan(0);
@@ -1911,16 +1925,16 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
   it("drops the login failure line from the footer [f7-52]", async () => {
     serveTv(() => buildTv({ login: { last: null, fail_today: 4, ok_today: 0 } }));
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent("로그인 실패");
   });
 
-  it("lists 순환 ↔ 통합 in the shortcut help [f7-52]", async () => {
+  it("lists 순환 ↔ 전체 in the shortcut help [f7-52, f7-55]", async () => {
     serveTv();
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     press("?");
-    expect(screen.getByRole("dialog", { name: "단축키" })).toHaveTextContent("순환 ↔ 통합");
+    expect(screen.getByRole("dialog", { name: "단축키" })).toHaveTextContent("순환 ↔ 전체");
   });
 
   it.each([
@@ -2147,11 +2161,132 @@ describe("v0.0.6.5 화면 2차 [f7-48, 49, 51, 52]", () => {
   it("writes 대시보드 로그인 n회 from login.ok_today at the start of the footer [f7-52, 끝 기준 7]", async () => {
     serveTv(() => buildTv({ login: { last: { at: Date.UTC(2026, 11, 17, 4, 5), name: "김○수", role: "admin" }, fail_today: 2, ok_today: 14 } }));
     openTv();
-    await screen.findByTestId("tv-board");
+    await toBoardOne();
     const footer = screen.getByRole("contentinfo");
     const login = within(footer).getByTestId("tv-login");
     expect(login.textContent).toBe("대시보드 로그인 14회");
     expect(footer.firstElementChild).toBe(login);
     expect(footer).not.toHaveTextContent(/김○수|실패/);
+  });
+});
+
+describe("v0.0.6.6 전체 in the rotation [f7-55]", () => {
+  const NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미사용자", "활동 상위 프로젝트", "계정 변동"];
+  const dots = () => Array.from(screen.getByRole("contentinfo").querySelectorAll("i"));
+
+  it("names the modes 순환 and 전체 and shows 통합 and 합본 nowhere [f7-55, 추가 2 끝 기준 1]", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-all");
+    expect(screen.getByRole("group", { name: "화면 방식" })).toHaveTextContent(/^순환전체$/);
+    expect(textOf(stage())).not.toMatch(/통합|합본/);
+    for (let n = 1; n <= 7; n += 1) {
+      await advance(n === 1 ? 45_000 : 30_000);
+      expect(textOf(stage())).not.toMatch(/통합|합본/);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
+    expect(textOf(stage())).not.toMatch(/통합|합본/);
+    press("?");
+    expect(screen.getByRole("dialog", { name: "단축키" })).toHaveTextContent("순환 ↔ 전체");
+    expect(textOf(stage())).not.toMatch(/통합|합본/);
+  });
+
+  it("rotates 전체 for 45 seconds, then boards 1 to 6 for 30 seconds each, then 전체 again [추가 2 끝 기준 2]", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-all");
+    const seen = [stepShown()];
+    await advance(44_000);
+    expect(stepShown()).toBe("전체");
+    await advance(1_000);
+    seen.push(stepShown());
+    for (let n = 1; n <= 6; n += 1) {
+      await advance(29_000);
+      expect(stepShown()).toBe(seen[seen.length - 1]);
+      await advance(1_000);
+      seen.push(stepShown());
+    }
+    expect(seen).toEqual(["전체", "1", "2", "3", "4", "5", "6", "전체"]);
+  });
+
+  it("draws 전체 in rotation like the 전체 mode, without a footer and with 순환 pressed", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-all");
+    expect(stage().querySelector("footer")).toBeNull();
+    expect(screen.getByRole("button", { name: "순환" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("counts 전체 as 1 in the footer, so board 1 is 2 / 7 and the dots follow [추가 2 끝 기준 2]", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-all");
+    await advance(45_000);
+    for (let n = 1; n <= 6; n += 1) {
+      expect(screen.getByTestId("tv-board-name")).toHaveTextContent(new RegExp(`^순환 ${n + 1} / 7 ${NAMES[n - 1]}$`));
+      expect(dots()).toHaveLength(7);
+      expect(dots().findIndex((dot) => dot.style.background === cssColor(C.ink))).toBe(n);
+      await advance(30_000);
+    }
+    expect(screen.getByTestId("tv-all")).toBeInTheDocument();
+  });
+
+  it("applies ?interval to the boards and 1.5 times it to 전체", async () => {
+    serveTv();
+    openTv("/tv?interval=40");
+    await screen.findByTestId("tv-all");
+    await advance(59_000);
+    expect(stepShown()).toBe("전체");
+    await advance(1_000);
+    expect(stepShown()).toBe("1");
+    await advance(39_000);
+    expect(stepShown()).toBe("1");
+    await advance(1_000);
+    expect(stepShown()).toBe("2");
+  });
+
+  it("moves through the seven steps with the arrow keys", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-all");
+    press("ArrowRight");
+    expect(stepShown()).toBe("1");
+    press("ArrowLeft");
+    expect(stepShown()).toBe("전체");
+    press("ArrowLeft");
+    expect(stepShown()).toBe("6");
+    press("ArrowRight");
+    expect(stepShown()).toBe("전체");
+  });
+
+  it("pauses 전체 in rotation with the space key", async () => {
+    serveTv();
+    openTv("/tv");
+    await screen.findByTestId("tv-all");
+    press(" ");
+    expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
+    await advance(120_000);
+    expect(stepShown()).toBe("전체");
+    press(" ");
+    await advance(45_000);
+    expect(stepShown()).toBe("1");
+  });
+
+  it("keeps ?board=1 fixed as 2 / 7 and ?view=all fixed", async () => {
+    serveTv();
+    openTv("/tv?board=1");
+    await screen.findByTestId("tv-board");
+    expect(screen.getByTestId("tv-board-name")).toHaveTextContent(/^순환 2 \/ 7 계정 현황$/);
+    await advance(120_000);
+    expect(stepShown()).toBe("1");
+    cleanup();
+    serveTv();
+    openTv("/tv?view=all");
+    await screen.findByTestId("tv-all");
+    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "true");
+    await advance(120_000);
+    expect(screen.getByTestId("tv-all")).toBeInTheDocument();
   });
 });
