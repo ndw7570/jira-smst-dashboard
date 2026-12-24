@@ -177,10 +177,10 @@ describe("people work tab visibility [f8-1 f8-5 f8-8]", () => {
     ]);
     const sub = screen.getByRole("navigation", { name: "이용자별 프로젝트 현황 메뉴" });
     expect(within(sub).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["프로젝트 현황", "/people-work"],
+      ["맡은 프로젝트", "/people-work"],
       ["이용자 현황", "/people"],
     ]);
-    expect(within(sub).getByRole("link", { name: "프로젝트 현황" })).toHaveAttribute("aria-current", "page");
+    expect(within(sub).getByRole("link", { name: "맡은 프로젝트" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(within(sub).getByRole("link", { name: "이용자 현황" }));
     expect(router.state.location.pathname).toBe("/people");
     const after = screen.getByRole("navigation", { name: "이용자별 프로젝트 현황 메뉴" });
