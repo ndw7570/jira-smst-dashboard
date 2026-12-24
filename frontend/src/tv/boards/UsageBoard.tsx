@@ -24,7 +24,7 @@ export function topRows(tv: Tv) {
     .slice(0, 5);
 }
 
-export function UsageBoard({ tv }: { tv: Tv }) {
+export function UsageBoard({ tv, n }: { tv: Tv; n: number }) {
   const all = overall(tv);
   const jira = tv.tools.jira;
   const ss = tv.tools.smartsheet;
@@ -33,7 +33,7 @@ export function UsageBoard({ tv }: { tv: Tv }) {
   const waiting = "수집 전";
   return (
     <section style={boardStyle} aria-label="사용량 현황">
-      <BoardHead n={2} title="사용량 현황" />
+      <BoardHead n={n} title="사용량 현황" />
       <div style={kpiRow(4)}>
         <Kpi
           label="활동 건수"

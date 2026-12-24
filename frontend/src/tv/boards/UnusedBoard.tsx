@@ -127,12 +127,12 @@ function LongIdle({ tv }: { tv: Tv }) {
   );
 }
 
-export function UnusedBoard({ tv }: { tv: Tv }) {
+export function UnusedBoard({ tv, n }: { tv: Tv; n: number }) {
   const view = unusedView(tv);
   const unit = (value: number | null, text: string) => (value === null ? undefined : text);
   return (
     <section style={boardStyle} aria-label="미사용자">
-      <BoardHead n={4} title="미사용자" />
+      <BoardHead n={n} title="미사용자" />
       <div style={kpiRow(3)}>
         <Kpi
           label="미사용 인원"

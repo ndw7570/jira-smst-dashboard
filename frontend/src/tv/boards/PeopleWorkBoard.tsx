@@ -4,7 +4,7 @@ import { Card, Legend, Waiting } from "../charts";
 import { BoardHead, ToolDot, boardStyle, midRow } from "../parts";
 import { C, ROTATION_SCALE, fmt } from "../theme";
 
-export const PEOPLE_BOARD_TITLE = "사람별 업무";
+export const PEOPLE_BOARD_TITLE = "이용자별 프로젝트 현황";
 
 const STAGE_COLOR = { done: C.jira3, doing: C.jira1 };
 
@@ -161,12 +161,12 @@ function Body({ work, person }: { work: TvPeopleWork; person: number }) {
   );
 }
 
-export function PeopleWorkBoard({ tv, person }: { tv: Tv; person: number }) {
+export function PeopleWorkBoard({ tv, n, person }: { tv: Tv; n: number; person: number }) {
   const work = tv.people_work;
-  if (!work) throw new Error("people_work 가 없는데 보드 7 을 그리려 했습니다");
+  if (!work) throw new Error(`people_work 가 없는데 보드 ${n} 에 이용자별 프로젝트 현황을 그리려 했습니다`);
   return (
     <section style={boardStyle} aria-label={PEOPLE_BOARD_TITLE}>
-      <BoardHead n={7} title={PEOPLE_BOARD_TITLE} />
+      <BoardHead n={n} title={PEOPLE_BOARD_TITLE} />
       <Body work={work} person={person} />
     </section>
   );

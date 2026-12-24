@@ -29,7 +29,7 @@ export function pairs(items: ReactNode[]) {
   return items.length ? <span style={{ display: "inline-flex", gap: 15 }}>{items}</span> : null;
 }
 
-export function TrendBoard({ tv }: { tv: Tv }) {
+export function TrendBoard({ tv, n }: { tv: Tv; n: number }) {
   const seats = seatSum(tv);
   const reused = seats?.reused ?? null;
   const fresh = tv.reclaim_total.new;
@@ -43,7 +43,7 @@ export function TrendBoard({ tv }: { tv: Tv }) {
   const rates = TOOLS.filter((tool) => tv.tools[tool] !== null).map((tool) => ({ key: tool, color: TOOL_COLOR[tool], values: unusedRates(tv, tool) }));
   return (
     <section style={boardStyle} aria-label="계정 추이">
-      <BoardHead n={3} title="계정 추이" />
+      <BoardHead n={n} title="계정 추이" />
       <div style={kpiRow(3)}>
         <Kpi label="보유 계정" value={fmt(seats?.seats ?? null)} unit={unit(seats?.seats ?? null)} delta={pairs(byTool)} />
         <Kpi label="누적 해제 계정" value={fmt(seats?.freed_total ?? null)} unit={unit(seats?.freed_total ?? null)} delta={null} />

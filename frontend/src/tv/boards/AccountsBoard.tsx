@@ -81,7 +81,7 @@ function ToolMonths({ tv, tool }: { tv: Tv; tool: TvToolKey }) {
   );
 }
 
-export function AccountsBoard({ tv }: { tv: Tv }) {
+export function AccountsBoard({ tv, n }: { tv: Tv; n: number }) {
   const all = overall(tv);
   const segments = [
     { value: tv.tools.jira?.used ?? 0, color: C.jira },
@@ -90,7 +90,7 @@ export function AccountsBoard({ tv }: { tv: Tv }) {
   ];
   return (
     <section style={boardStyle} aria-label="계정 현황">
-      <BoardHead n={1} title="계정 현황" />
+      <BoardHead n={n} title="계정 현황" />
       <div style={{ ...midRow("405px 1fr 1.15fr"), gridTemplateRows: "1fr 1fr" }}>
         <Card title="전체 계정 사용률" style={{ alignItems: "center", gridRow: "span 2" }}>
           {all ? (

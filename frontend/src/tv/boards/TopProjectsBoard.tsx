@@ -169,14 +169,14 @@ function ToolLabel({ tool, text }: { tool: TvToolKey; text: string }) {
   );
 }
 
-export function TopProjectsBoard({ tv }: { tv: Tv }) {
+export function TopProjectsBoard({ tv, n }: { tv: Tv; n: number }) {
   const units = (tool: TvToolKey) => tv.tools[tool]?.units ?? null;
   const present = TOOLS.filter((tool) => units(tool) !== null);
   const inactive = present.length ? present.reduce((sum, tool) => sum + units(tool)!.total - units(tool)!.active, 0) : null;
   const unit = (value: number | null) => (value === null ? undefined : "개");
   return (
     <section style={boardStyle} aria-label="활동 상위 프로젝트">
-      <BoardHead n={5} title="활동 상위 프로젝트" />
+      <BoardHead n={n} title="활동 상위 프로젝트" />
       <div style={kpiRow(3)}>
         {TOOLS.map((tool) => {
           const u = units(tool);

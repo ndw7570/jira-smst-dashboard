@@ -142,9 +142,16 @@ export interface TvPeopleWorkPerson {
   units_more: number;
 }
 
+export interface TvActivePerson {
+  name: string;
+  activity: number;
+}
+
 export interface TvPeopleWork {
   days: number;
   people: TvPeopleWorkPerson[];
+  top_active?: TvActivePerson[];
+  least_active?: TvActivePerson[];
 }
 
 export interface Tv {

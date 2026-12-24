@@ -271,19 +271,20 @@ export interface BarRow {
   color: string;
 }
 
-export function HBars({ rows, font }: { rows: BarRow[]; font: number }) {
+export function HBars({ rows, font, nameWidth }: { rows: BarRow[]; font: number; nameWidth?: number }) {
   const motion = useMotion();
   const max = Math.max(1, ...rows.map((row) => row.value));
+  const oneLine = nameWidth !== undefined;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 11, flex: 1, justifyContent: "center" }}>
       {rows.map((row) => (
         <div
           key={row.id ?? row.name}
           data-top-row
-          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 15, rowGap: 4, fontSize: font }}
+          style={{ display: "flex", flexWrap: oneLine ? "nowrap" : "wrap", alignItems: "center", columnGap: 15, rowGap: 4, fontSize: font }}
         >
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: "1 1 0%", minWidth: 0 }}>{row.name}</span>
-          <div style={{ height: 20, background: C.track, borderRadius: 7, overflow: "hidden", flex: "0 0 100%", order: 3 }}>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: oneLine ? `0 0 ${nameWidth}px` : "1 1 0%", minWidth: 0 }}>{row.name}</span>
+          <div style={{ height: 20, background: C.track, borderRadius: 7, overflow: "hidden", flex: oneLine ? "1 1 0%" : "0 0 100%", order: oneLine ? 0 : 3 }}>
             <i style={{ display: "block", height: "100%", width: `${(row.value / max) * 100}%`, background: row.color, borderRadius: 7, ...growX(motion) }} />
           </div>
           <b style={{ textAlign: "right", flex: "0 0 110px" }}>{fmt(row.value)}</b>

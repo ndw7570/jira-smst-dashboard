@@ -11,7 +11,7 @@ import { TrendBoard } from "./boards/TrendBoard";
 import { UnusedBoard } from "./boards/UnusedBoard";
 import { UsageBoard } from "./boards/UsageBoard";
 import { kstTime, useNow, useReducedMotion, useStageScale } from "./hooks";
-import { BOARD_COUNT, PEOPLE_BOARD, parseTvParams } from "./params";
+import { BOARD_COUNT, BOARD_MAX, PEOPLE_BOARD, parseTvParams } from "./params";
 import { rangeText } from "./parts";
 import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, fmt, useMotion } from "./theme";
 import "./tv.css";
@@ -20,9 +20,26 @@ export const HELP_SHOWN_MS = 5_000;
 export const PEOPLE_BOARD_MS = 40_000;
 export const PERSON_MS = 8_000;
 
-const BOARD_NAMES = ["계정 현황", "사용량 현황", "계정 추이", "미사용자", "활동 상위 프로젝트", "계정 변동", PEOPLE_BOARD_TITLE];
+interface BoardEntry {
+  name: string;
+  Board: ComponentType<{ tv: Tv; n: number }> | null;
+}
 
-const BOARDS: ComponentType<{ tv: Tv }>[] = [AccountsBoard, UsageBoard, TrendBoard, UnusedBoard, TopProjectsBoard, EventsBoard];
+const BOARDS: BoardEntry[] = [
+  { name: "계정 현황", Board: AccountsBoard },
+  { name: "사용량 현황", Board: UsageBoard },
+  { name: "활동 상위 프로젝트", Board: TopProjectsBoard },
+  { name: PEOPLE_BOARD_TITLE, Board: null },
+  { name: "계정 추이", Board: TrendBoard },
+  { name: "미사용자", Board: UnusedBoard },
+  { name: "계정 변동", Board: EventsBoard },
+];
+
+const BOARDS_WITHOUT_PEOPLE = BOARDS.filter((entry) => entry.Board !== null);
+
+function shownBoards(people: boolean) {
+  return people ? BOARDS : BOARDS_WITHOUT_PEOPLE;
+}
 
 const ALL_STEP = 0;
 const ALL_STEP_SCALE = 1.5;
@@ -31,12 +48,13 @@ function boardsUpTo(count: number) {
   return Array.from({ length: count }, (_, i) => i + 1);
 }
 
-const BoardView = memo(function BoardView({ n, tv, person }: { n: number; tv: Tv; person: number }) {
+const BoardView = memo(function BoardView({ n, entry, tv, person }: { n: number; entry: BoardEntry | undefined; tv: Tv; person: number }) {
   const motion = useMotion();
-  const Board = n === PEOPLE_BOARD ? null : BOARDS[n - 1];
+  if (!entry) throw new Error(`보드 ${n} 은 없는 보드입니다`);
+  const { Board } = entry;
   return (
     <div data-testid="tv-board" data-board={n} style={{ flex: 1, display: "flex", minHeight: 0, ...fadeIn(motion) }}>
-      {Board ? <Board tv={tv} /> : <PeopleWorkBoard tv={tv} person={person} />}
+      {Board ? <Board tv={tv} n={n} /> : <PeopleWorkBoard tv={tv} n={n} person={person} />}
     </div>
   );
 });
@@ -268,9 +286,11 @@ export function TvPage() {
   const data = shutOut(tv.error) ? undefined : tv.data;
   const peopleWork = data?.people_work ?? null;
   const peopleCount = peopleWork?.people.length ?? 0;
-  const boardCount = peopleWork ? PEOPLE_BOARD : BOARD_COUNT;
+  const shown = shownBoards(peopleWork !== null);
+  const boardCount = shown.length;
+  const peopleBoard = peopleWork ? PEOPLE_BOARD : null;
   const peopleMissing = data !== undefined && peopleWork === null;
-  const fixed = params.fixed === PEOPLE_BOARD && peopleMissing ? null : params.fixed;
+  const fixed = params.fixed !== null && params.fixed > boardCount && peopleMissing ? null : params.fixed;
   const boards = useMemo(() => {
     const every = boardsUpTo(boardCount);
     if (!params.listed) return every;
@@ -294,10 +314,10 @@ export function TvPage() {
     params.warnings.forEach((warning) => console.warn(`TV 주소: ${warning}`));
   }, [params.warnings]);
 
-  const asksPeople = params.fixed === PEOPLE_BOARD || (params.listed && params.boards.includes(PEOPLE_BOARD));
+  const asksLast = params.fixed === BOARD_MAX || (params.listed && params.boards.includes(BOARD_MAX));
   useEffect(() => {
-    if (peopleMissing && asksPeople) console.warn("TV 주소: 사람별 업무가 꺼져 있어 보드 7 은 뺐습니다");
-  }, [peopleMissing, asksPeople]);
+    if (peopleMissing && asksLast) console.warn(`TV 주소: ${PEOPLE_BOARD_TITLE}이 꺼져 있어 보드가 ${BOARD_COUNT} 개라 보드 ${BOARD_MAX} 은 뺐습니다`);
+  }, [peopleMissing, asksLast]);
 
   const restartPerson = useCallback(() => {
     personAt.current = Date.now();
@@ -331,8 +351,8 @@ export function TvPage() {
   );
 
   const step = order[pos] ?? order[0];
-  const onPeople = step === PEOPLE_BOARD && !all;
-  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : step === PEOPLE_BOARD ? PEOPLE_BOARD_MS : params.intervalMs;
+  const onPeople = step === peopleBoard && !all;
+  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : step === peopleBoard ? PEOPLE_BOARD_MS : params.intervalMs;
   const rotating = fixed === null && !paused && !all;
   const ticking = rotating || (onPeople && !paused);
   useEffect(() => {
@@ -382,20 +402,20 @@ export function TvPage() {
       else if (event.key === "ArrowLeft") go(-1);
       else if (event.key === " " || event.code === "Space") {
         event.preventDefault();
-        if (!all && (fixed === null || fixed === PEOPLE_BOARD)) togglePause();
+        if (!all && (fixed === null || fixed === peopleBoard)) togglePause();
       } else if (isLetter(event, "f")) toggleFullscreen();
       else if (isLetter(event, "a")) switchMode(!all);
       else if (isLetter(event, "w")) openWeb();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause, fixed]);
+  }, [go, switchMode, all, openWeb, helpShown, showHelp, hideHelp, togglePause, fixed, peopleBoard]);
 
   const showingAll = all || step === ALL_STEP;
   const hasData = data !== undefined;
 
   let body: ReactNode;
-  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} tv={data} person={person} />;
+  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} entry={shown[step - 1]} tv={data} person={person} />;
   else if (tv.isError) body = <Message {...failure(tv.error)} />;
   else body = <Message title="불러오는 중" lines={[]} />;
 
@@ -410,7 +430,7 @@ export function TvPage() {
           </h1>
           {blocked ? null : (
             <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 26, fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
-              {all || (fixed !== null && fixed !== PEOPLE_BOARD) ? null : <PauseButton paused={paused} onClick={togglePause} />}
+              {all || (fixed !== null && fixed !== peopleBoard) ? null : <PauseButton paused={paused} onClick={togglePause} />}
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
@@ -449,7 +469,7 @@ export function TvPage() {
               <b style={{ display: "block", height: "100%", background: C.ink, width: `${rotating || paused ? Math.min(100, (elapsed / stepMs) * 100) : 0}%` }} />
             </span>
             <span data-testid="tv-board-name">
-              <b style={{ color: C.ink }}>순환</b> {step} / {boardCount} {BOARD_NAMES[step - 1]}
+              <b style={{ color: C.ink }}>순환</b> {step} / {boardCount} {shown[step - 1]?.name}
             </span>
           </footer>
         )}

@@ -48,12 +48,12 @@ function reclaimRow(tv: Tv) {
   return lines.length ? <span style={{ display: "inline-flex", gap: 15 }}>{lines}</span> : null;
 }
 
-export function EventsBoard({ tv }: { tv: Tv }) {
+export function EventsBoard({ tv, n }: { tv: Tv; n: number }) {
   const { totals, changed_by_reason, prev, by_tool, recent } = tv.events;
   const reclaimed = tv.reclaim_total.reclaimed;
   return (
     <section style={boardStyle} aria-label="계정 변동">
-      <BoardHead n={6} title="계정 변동" />
+      <BoardHead n={n} title="계정 변동" />
       <div style={kpiRow(4)}>
         {KINDS.map((kind) => (
           <Kpi

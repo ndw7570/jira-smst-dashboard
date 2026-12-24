@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Tv, TvToolKey } from "../../api/tv";
-import { Area, Donut, Gauge, VBars, Waiting } from "../charts";
+import type { Tv, TvActivePerson, TvToolKey } from "../../api/tv";
+import { Area, Donut, Gauge, HBars, VBars, Waiting } from "../charts";
 import { KINDS, KindTag, MONTH_SLOTS, ToolDot, activityFrom, fromDay, midRow, monthSlots, overall, periodWord, unusedWord } from "../parts";
 import { ALL_SCALE, C, TOOL_COLOR, TOOL_LABEL, TOOLS, fadeIn, fmt, monthLabel, useMotion } from "../theme";
 import { REASON_SHORT, shownReasons } from "./EventLine";
@@ -130,7 +130,45 @@ function Accounts({ tv }: { tv: Tv }) {
   );
 }
 
+const ACTIVE_FONT = 28;
+const ACTIVE_NAME_WIDTH = 100;
+
+function ActiveGroup({ kind, title, people, empty }: { kind: "top" | "least"; title: string; people: TvActivePerson[]; empty: string }) {
+  return (
+    <div data-active-group={kind} style={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
+      <div style={{ fontSize: ACTIVE_FONT, color: C.ink3, whiteSpace: "nowrap", marginBottom: 6 }}>{title}</div>
+      {people.length ? (
+        <HBars rows={people.map((person) => ({ name: person.name, value: person.activity, color: C.act }))} font={ACTIVE_FONT} nameWidth={ACTIVE_NAME_WIDTH} />
+      ) : (
+        <Waiting font={ACTIVE_FONT}>{empty}</Waiting>
+      )}
+    </div>
+  );
+}
+
+function ActiveUsage({ tv, top, least }: { tv: Tv; top: TvActivePerson[]; least: TvActivePerson[] }) {
+  const all = overall(tv);
+  return (
+    <Cell span={5} title="사용량 현황">
+      <div data-testid="usage-active-line" style={{ fontSize: ACTIVE_FONT, color: C.ink3, whiteSpace: "nowrap", marginBottom: 8 }}>
+        활동 <b style={{ color: C.ink }}>{fmt(all?.items ?? null)}</b>건, 1인당 <b style={{ color: C.ink }}>{fmt(all?.per_person ?? null)}</b>건, {periodWord(tv)}
+      </div>
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 28 }}>
+        <ActiveGroup kind="top" title="활동 많은 사람" people={top} empty="활동한 사람이 없습니다" />
+        <ActiveGroup kind="least" title="활동 적은 사람" people={least} empty="활동한 사람이 더 없습니다" />
+      </div>
+    </Cell>
+  );
+}
+
 function Usage({ tv }: { tv: Tv }) {
+  const top = tv.people_work?.top_active;
+  const least = tv.people_work?.least_active;
+  if (top && least) return <ActiveUsage tv={tv} top={top} least={least} />;
+  return <PlainUsage tv={tv} />;
+}
+
+function PlainUsage({ tv }: { tv: Tv }) {
   const all = overall(tv);
   const jira = tv.tools.jira;
   const ss = tv.tools.smartsheet;
