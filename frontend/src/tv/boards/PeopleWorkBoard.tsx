@@ -8,7 +8,7 @@ export const PEOPLE_BOARD_TITLE = "사람별 업무";
 
 const STAGE_COLOR = { done: C.jira3, doing: C.jira1 };
 
-const RANK_COLUMNS = "44px 150px 1fr 90px 110px";
+const RANK_COLUMNS = "44px 150px 1fr 100px 160px";
 const rankGrid: CSSProperties = { display: "grid", gridTemplateColumns: RANK_COLUMNS, gap: 16, padding: "0 14px", alignItems: "center" };
 const right: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
@@ -25,7 +25,9 @@ function Ranking({ people, current }: { people: TvPeopleWorkPerson[]; current: n
         <span>이름</span>
         <span>활동</span>
         <span style={right}>건</span>
-        <span style={right}>완료율</span>
+        <span data-pw-head-rate style={{ ...right, whiteSpace: "nowrap" }}>
+          Jira 완료율
+        </span>
       </div>
       {people.map((person, i) => {
         const on = i === current;
@@ -118,7 +120,7 @@ function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
           {person.name}
         </b>
         <span data-testid="pw-focus-line" style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
-          활동 {fmt(person.activity)}건, 활동한 날 {fmt(person.active_days)} / {fmt(days)}일
+          활동 티켓 {fmt(person.activity_jira)}건, 행 {fmt(person.activity_smartsheet)}건, 활동한 날 {fmt(person.active_days)} / {fmt(days)}일
         </span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18, marginBottom: 22 }}>

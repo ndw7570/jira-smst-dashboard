@@ -286,7 +286,7 @@ describe("people work page [f8-5 f8-8]", () => {
     const jira = within(detail).getByRole("table", { name: "가나다 Jira 스페이스" });
     expect(within(jira).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
       "스페이스",
-      "맡은 작업",
+      "맡은 티켓",
       "진행 단계와 완료율",
       "단계별 수",
       "기한 지남",

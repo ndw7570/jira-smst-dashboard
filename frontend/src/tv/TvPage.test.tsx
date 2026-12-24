@@ -2585,6 +2585,9 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     const rows = Array.from(board.querySelectorAll("[data-pw-row]")) as HTMLElement[];
     expect(rows).toHaveLength(10);
     expect(rows[0].textContent).toBe("1가○나12042%");
+    const head = board.querySelector("[data-pw-head-rate]") as HTMLElement;
+    expect(head.textContent).toBe("Jira 완료율");
+    expect(parseFloat(getComputedStyle(head.parentElement as HTMLElement).fontSize)).toBeGreaterThanOrEqual(28);
     expect(rows[2].textContent).toBe("3다○라100-");
     const bars = rows.map((row) => (row.querySelector("[data-pw-bar]") as HTMLElement).style.width);
     expect(bars[0]).toBe("100%");
@@ -2600,7 +2603,7 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     openTv("/tv?board=7");
     await screen.findByTestId("tv-board");
     expect(screen.getByTestId("pw-focus-name").style.fontSize).toBe("54px");
-    expect(screen.getByTestId("pw-focus-line")).toHaveTextContent("활동 120건, 활동한 날 9 / 30일");
+    expect(screen.getByTestId("pw-focus-line")).toHaveTextContent("활동 티켓 80건, 행 40건, 활동한 날 9 / 30일");
     const value = (label: string) => screen.getByTestId(`pw-kpi-${label}`);
     expect(value("프로젝트").textContent).toBe("4개");
     expect(value("Jira 맡은 티켓").textContent).toBe("0건");
@@ -2640,7 +2643,7 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     serveTv(withPeople());
     openTv("/tv?board=7");
     await screen.findByTestId("tv-board");
-    for (const label of ["프로젝트", "Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지남"]) expect(within(stage()).getByText(label)).toBeInTheDocument();
+    for (const label of ["프로젝트", "Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지남"]) expect(screen.getByTestId(`pw-kpi-${label}`).parentElement).toHaveTextContent(label);
     expect(within(stage()).queryByText("맡은 작업")).toBeNull();
   });
 

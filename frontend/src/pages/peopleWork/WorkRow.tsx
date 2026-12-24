@@ -13,7 +13,7 @@ const GROUP: Record<WorkToolKey, { title: string; unit: string; empty: string }>
 };
 
 const UNIT_HEADS: Record<WorkToolKey, string[]> = {
-  jira: ["맡은 작업", "진행 단계와 완료율", "단계별 수", "기한 지남", "활동"],
+  jira: ["맡은 티켓", "진행 단계와 완료율", "단계별 수", "기한 지남", "활동"],
   smartsheet: ["시트 전체 완료율", "활동"],
 };
 
