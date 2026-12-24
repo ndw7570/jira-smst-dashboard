@@ -13,28 +13,36 @@ TEMP = "x"
 
 
 class MixedCharacterRuleTest(SimpleTestCase):
-    def test_two_kinds_out_of_mixed_case_digit_symbol_pass(self):
-        for password in ("Qzkpwrx7abcd", "Qz-kpwrxabcd", "qz7-kp2wr9xa", "QZ7-KP2WR9XA", "Qz7-kp2-wr9x"):
-            with self.subTest(password=password):
-                validate_password(password)
+    def test_eight_chars_with_all_three_kinds_pass(self):
+        validate_password("Qz7-kp2w")
 
-    def test_one_kind_is_rejected(self):
-        for password in ("Qzkpwrxabcde", "qzkpwrxabcde", "QZKPWRXABCD7", "938274615038", "-!?-!?-!?-!?"):
+    def test_eight_chars_with_two_kinds_fail(self):
+        for password in ("Qz7kp2wr", "qz7-kp2w", "Qz-kp!wr"):
             with self.subTest(password=password), self.assertRaises(ValidationError):
                 validate_password(password)
 
-    def test_lower_case_alone_does_not_count_as_a_kind(self):
-        with self.assertRaises(ValidationError):
-            validate_password("qzkpwrxabcd7")
+    def test_twelve_chars_with_two_kinds_pass(self):
+        for password in ("Qzkpwrx7abcd", "Qz-kpwrxabcd", "qz7-kp2wr9xa", "QZ7-KP2WR9XA"):
+            with self.subTest(password=password):
+                validate_password(password)
 
-    def test_eleven_characters_rejected(self):
+    def test_twelve_chars_with_one_kind_fail(self):
+        for password in ("Qzkpwrxabcde", "qzkpwrxabcd7", "QZKPWRXABCD7", "938274615038", "-!?-!?-!?-!?"):
+            with self.subTest(password=password), self.assertRaises(ValidationError):
+                validate_password(password)
+
+    def test_seven_chars_with_all_three_kinds_fail(self):
         with self.assertRaises(ValidationError):
-            validate_password("Qz7-kp2-wr9")
+            validate_password("Qz7-kp2")
+
+    def test_eleven_chars_with_two_kinds_fail(self):
+        with self.assertRaises(ValidationError):
+            validate_password("Qz7kp2wr9xa")
 
     def test_help_text_is_short(self):
         from users.password_rules import MixedCharacterValidator
 
-        self.assertEqual(MixedCharacterValidator().get_help_text(), "12자 이상, 대소문자 숫자 특수문자 중 2가지")
+        self.assertEqual(MixedCharacterValidator().get_help_text(), "8자 이상 3가지 또는 12자 이상 2가지(대소문자, 숫자, 특수문자)")
 
 
 class PasswordChangePolicyTest(APITestCase):
@@ -50,8 +58,8 @@ class PasswordChangePolicyTest(APITestCase):
             reverse("password-change"), {"current_password": TEMP, "new_password": new}, format="json",
         )
 
-    def test_eleven_characters_gives_400(self):
-        self.assertEqual(self.change("Qz7-kp2-wr9").status_code, 400)
+    def test_seven_characters_gives_400(self):
+        self.assertEqual(self.change("Qz7-kp2").status_code, 400)
 
     def test_one_kind_gives_400(self):
         self.assertEqual(self.change("qzkpwrxabcdef").status_code, 400)

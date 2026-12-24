@@ -37,7 +37,7 @@ export function PasswordPage() {
 
   return (
     <AuthLayout title="비밀번호 바꾸기">
-      <Hint>12자 이상, 대소문자 숫자 특수문자 중 2가지</Hint>
+      <Hint>8자 이상 3가지 또는 12자 이상 2가지(대소문자, 숫자, 특수문자)</Hint>
       <form className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
         <Field
           label="현재 비밀번호"
