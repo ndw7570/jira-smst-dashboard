@@ -1,13 +1,10 @@
 import logging
-from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import timedelta
 
-from django.conf import settings
-
-from usage.models import SsRow, SsSheet, SsSheetPerson, SsUser, SsWorkspace
+from usage.models import SsRow, SsSheet, SsUser, SsWorkspace
 from usage.services import account_state, accounts, incremental
 from usage.services.accounts import USERS_FALLBACK
-from usage.services.api_time import kst_day, parse_optional_time
+from usage.services.api_time import parse_optional_time
 from usage.services.http import ApiCallError
 from usage.services.judge import js_trim, ss_cat
 from usage.services.settings_view import collect_config
@@ -16,11 +13,6 @@ from usage.services.upsert_smartsheet import cell_text, ensure_ss_user, roles_of
 GROUPS_FAILED = "그룹 구성원 받기 실패, 그룹 비교 건너뜀"
 PROGRESS_FAILED = "시트 완료율 받기 실패"
 STATUS_ROLE = "status"
-CONTACT_TYPES = ("CONTACT_LIST", "MULTI_CONTACT_LIST")
-DATE_TYPES = ("DATE", "ABSTRACT_DATETIME")
-ASSIGNEE_TITLES = {"assignedto", "assigned", "assignee", "담당자", "담당"}
-DUE_TITLES = {"duedate", "due", "enddate", "finish", "기한", "마감일", "종료일"}
-SS_TODO_CATS = ("todo",)
 
 logger = logging.getLogger(__name__)
 
@@ -149,140 +141,34 @@ def status_column_id(columns):
     return next((column["id"] for column in columns if STATUS_ROLE in roles_of(column)), None)
 
 
-def plain_title(column):
-    return "".join((column.get("title") or "").split()).lower()
-
-
-def first_column_id(columns, kinds, titles):
-    return next(
-        (column["id"] for column in columns if column.get("type") in kinds and plain_title(column) in titles), None,
-    )
-
-
-def row_cells(row):
-    return {cell.get("columnId"): cell for cell in row.get("cells", [])}
-
-
-def status_text(cells, column_id):
-    return js_trim(cell_text(cells.get(column_id)) or "")
-
-
-@dataclass
-class SheetRead:
-    row_total: int | None = None
-    done_total: int | None = None
-    has_assignee_col: bool | None = None
-    people: dict[str, dict] = field(default_factory=dict)
-    no_email: int = 0
-    bad_due: int = 0
-
-
-def contact_list(cell):
-    found = (cell or {}).get("objectValue")
-    if isinstance(found, dict) and found.get("objectType") == "MULTI_CONTACT":
-        return found.get("values") or []
-    if isinstance(found, dict):
-        return [found]
-    if found is not None or (cell or {}).get("value") is not None:
-        return [{}]
-    return []
-
-
-def due_day(cell):
-    value = (cell or {}).get("value")
-    if value is None or str(value).strip() == "":
-        return None
-    return date.fromisoformat(str(value).strip()[:10])
-
-
-def person_counts(read, email, has_due):
-    return read.people.setdefault(email, {"row_total": 0, "done_total": 0, "doing_total": 0,
-                                          "overdue_total": 0 if has_due else None})
-
-
-def count_row(read, cells, assignee_id, due_id, cat, today):
-    due = None
-    if due_id is not None:
-        try:
-            due = due_day(cells.get(due_id))
-        except ValueError:
-            read.bad_due += 1
-    emails = set()
-    for contact in contact_list(cells.get(assignee_id)):
-        email = (contact.get("email") or "").strip().lower()
-        if email:
-            emails.add(email)
-        else:
-            read.no_email += 1
-    for email in emails:
-        counts = person_counts(read, email, due_id is not None)
-        counts["row_total"] += 1
-        if cat == "done":
-            counts["done_total"] += 1
-        elif cat not in SS_TODO_CATS:
-            counts["doing_total"] += 1
-        if cat != "done" and due is not None and due < today:
-            counts["overdue_total"] += 1
-
-
-def read_sheet(api, sheet_id, people_work, today):
-    columns = api.sheet_columns(sheet_id, people_work)
-    status_id = status_column_id(columns)
-    read = SheetRead()
-    assignee_id = due_id = None
-    if people_work:
-        assignee_id = first_column_id(columns, CONTACT_TYPES, ASSIGNEE_TITLES)
-        read.has_assignee_col = assignee_id is not None
-        if assignee_id is not None:
-            due_id = first_column_id(columns, DATE_TYPES, DUE_TITLES)
-    if status_id is None:
-        return read
-    wanted = [column_id for column_id in (status_id, assignee_id, due_id) if column_id is not None]
-    rows = api.sheet_column_rows(sheet_id, wanted, people_work and assignee_id is not None)
-    cats = []
+def status_texts(rows, column_id):
     for row in rows:
-        cells = row_cells(row)
-        text = status_text(cells, status_id)
-        if not text:
-            continue
-        cats.append(ss_cat(text))
-        if assignee_id is not None:
-            count_row(read, cells, assignee_id, due_id, cats[-1], today)
-    if cats:
-        read.row_total, read.done_total = len(cats), sum(1 for cat in cats if cat == "done")
-    return read
+        cell = next((cell for cell in row.get("cells", []) if cell.get("columnId") == column_id), None)
+        text = js_trim(cell_text(cell) or "")
+        if text:
+            yield text
 
 
-def replace_people(sheet_id, read, today):
-    SsSheetPerson.objects.filter(sheet_id=sheet_id).delete()
-    SsSheetPerson.objects.bulk_create([
-        SsSheetPerson(sheet_id=sheet_id, email=email, counted_on=today, **counts)
-        for email, counts in sorted(read.people.items())
-    ])
-    if read.no_email:
-        logger.warning("시트 %s 담당자 칸의 이메일 없는 연락처 %s건은 세지 않습니다", sheet_id, read.no_email)
-    if read.bad_due:
-        logger.warning("시트 %s 기한 칸의 날짜가 아닌 값 %s건은 기한 지남으로 세지 않습니다", sheet_id, read.bad_due)
+def sheet_progress(api, sheet_id):
+    column_id = status_column_id(api.sheet_columns(sheet_id))
+    if column_id is None:
+        return None, None
+    texts = list(status_texts(api.sheet_column_rows(sheet_id, column_id), column_id))
+    if not texts:
+        return None, None
+    return len(texts), sum(1 for text in texts if ss_cat(text) == "done")
 
 
-def sync_sheet_progress(api, now):
-    people_work = settings.PEOPLE_WORK_ENABLED
-    if not people_work:
-        SsSheetPerson.objects.all().delete()
-    today = kst_day(now)
+def sync_sheet_progress(api):
     failures = []
     for sheet_id in SsSheet.objects.filter(is_deleted=False).order_by("id").values_list("id", flat=True):
         try:
-            read = read_sheet(api, sheet_id, people_work, today)
+            row_total, done_total = sheet_progress(api, sheet_id)
         except ApiCallError as error:
             logger.error("시트 %s 완료율을 받지 못해 건너뜁니다: %s", sheet_id, error)
             failures.append(error)
             continue
-        values = {"row_total": read.row_total, "done_total": read.done_total}
-        if people_work:
-            values["has_assignee_col"] = read.has_assignee_col
-            replace_people(sheet_id, read, today)
-        SsSheet.objects.filter(id=sheet_id).update(**values)
+        SsSheet.objects.filter(id=sheet_id).update(row_total=row_total, done_total=done_total)
     if not failures:
         return None
     return f"{PROGRESS_FAILED} {len(failures)}개: {failures[0]}"
@@ -311,7 +197,7 @@ def run(api, now):
     sync_workspaces(api, config.ss_workspaces)
     incremental.apply_reports(api, config, None, now)
     sync_sheet_info(api)
-    progress_notice = sync_sheet_progress(api, now)
+    progress_notice = sync_sheet_progress(api)
     if listed is None:
         return USERS_FALLBACK
     mark_gone_people(set(listed), now)

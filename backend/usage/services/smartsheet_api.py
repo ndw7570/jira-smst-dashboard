@@ -7,7 +7,6 @@ SHARES_PAGE_SIZE = 100
 CHILDREN_PAGE_SIZE = 100
 SHEETS_PAGE_SIZE = 50
 GROUPS_PAGE_SIZE = 100
-CONTACT_LEVEL = {"level": "1"}
 
 
 def smartsheet_http(config):
@@ -72,20 +71,16 @@ class SmartsheetApi:
                 return
             page_number += 1
 
-    def sheet_columns(self, sheet_id, with_contacts=False):
+    def sheet_columns(self, sheet_id):
         path = f"/sheets/{sheet_id}/columns"
-        params = {"includeAll": "true", **(CONTACT_LEVEL if with_contacts else {})}
-        page = self.http.get(path, params)
+        page = self.http.get(path, {"includeAll": "true"})
         if "data" not in page:
             raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
         return page["data"]
 
-    def sheet_column_rows(self, sheet_id, column_ids, with_contacts=False):
+    def sheet_column_rows(self, sheet_id, column_id):
         path = f"/sheets/{sheet_id}"
-        params = {"columnIds": ",".join(str(column_id) for column_id in column_ids)}
-        if with_contacts:
-            params.update({"include": "objectValue", **CONTACT_LEVEL})
-        sheet = self.http.get(path, params)
+        sheet = self.http.get(path, {"columnIds": str(column_id)})
         if "rows" not in sheet:
             raise ApiCallError(None, "GET", path, kind="BAD_RESPONSE")
         return sheet["rows"]

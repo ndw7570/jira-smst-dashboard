@@ -64,8 +64,9 @@ TvResponse = inline_serializer("UsageTv", {
     "people_work": serializers.JSONField(
         required=False,
         help_text="PEOPLE_WORK_ENABLED 와 PEOPLE_WORK_TV_ENABLED 가 모두 켜졌을 때만. {days, people:[{name(가림), activity, "
-                  "active_days, unit_count, task_total, rate, overdue, units:[{tool, name, todo, doing, done, rate}], "
-                  "units_more}]}",
+                  "activity_jira, activity_smartsheet, active_days, unit_count, task_total, rate, overdue, "
+                  "units:[{tool, name, todo, doing, done, rate, activity}], units_more}]}. task_total, rate, overdue 는 "
+                  "Jira 만(Jira 몫이 없는 사람은 null), Smartsheet 단위의 todo, doing, done, rate 는 null",
     ),
     "login": inline_serializer("UsageTvLogin", {
         "last": inline_serializer("UsageTvLoginLast", {

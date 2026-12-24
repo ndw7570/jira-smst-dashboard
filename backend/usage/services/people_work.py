@@ -6,9 +6,10 @@ from zoneinfo import ZoneInfo
 
 from django.db.models import Max, Q
 
-from usage.models import Activity, JiraIssue, JiraProject, JiraUser, SsSheet, SsSheetPerson, SsUser
+from usage.models import Activity, JiraIssue, JiraProject, JiraUser, SsSheet, SsUser
 from usage.services.judge import person_key
 from usage.services.period import Period
+from usage.services.tool_summary import period_accounts
 
 KST = ZoneInfo("Asia/Seoul")
 TOOLS = ("jira", "smartsheet")
@@ -16,13 +17,14 @@ TOOL_CHOICES = ("all", *TOOLS)
 UNIT_PREFIX = {"jira": "j", "smartsheet": "s"}
 JIRA_STAGES = {"new": "todo", "indeterminate": "doing", "done": "done"}
 APP_ACCOUNT = "app"
+TASK_FIELDS = ("task_total", "todo", "doing", "done", "rate", "overdue")
 
 
 class InvalidTool(ValueError):
     pass
 
 
-def rate(done: int, total: int) -> int | None:
+def rate(done: int, total: int | None) -> int | None:
     if not total:
         return None
     return int((Decimal(done) * 100 / Decimal(total)).quantize(Decimal("1"), ROUND_HALF_UP))
@@ -36,26 +38,28 @@ class UnitWork:
     todo: int = 0
     doing: int = 0
     done: int = 0
-    overdue: int | None = None
+    overdue: int = 0
     activity: int = 0
+    sheet_rate: int | None = None
 
     @property
     def task_total(self) -> int:
         return self.todo + self.doing + self.done
 
     def view(self) -> dict:
-        return {
-            "tool": self.tool,
-            "id": f"{UNIT_PREFIX[self.tool]}:{self.unit_id}",
-            "name": self.name,
-            "task_total": self.task_total,
-            "todo": self.todo,
-            "doing": self.doing,
-            "done": self.done,
-            "rate": rate(self.done, self.task_total),
-            "overdue": self.overdue,
-            "activity": self.activity,
-        }
+        view = {"tool": self.tool, "id": f"{UNIT_PREFIX[self.tool]}:{self.unit_id}", "name": self.name}
+        if self.tool == "jira":
+            return {
+                **view,
+                "task_total": self.task_total,
+                "todo": self.todo,
+                "doing": self.doing,
+                "done": self.done,
+                "rate": rate(self.done, self.task_total),
+                "overdue": self.overdue,
+                "activity": self.activity,
+            }
+        return {**view, **dict.fromkeys(TASK_FIELDS), "sheet_rate": self.sheet_rate, "activity": self.activity}
 
 
 @dataclass
@@ -68,6 +72,13 @@ class PersonWork:
     day_items: dict[date, set[tuple[str, int]]] = field(default_factory=lambda: defaultdict(set))
     units: dict[tuple[str, int], UnitWork] = field(default_factory=dict)
     tools: set[str] = field(default_factory=set)
+    account_tools: set[str] = field(default_factory=set)
+
+    def items_of(self, tool: str) -> int:
+        return sum(1 for item_tool, _ in self.items if item_tool == tool)
+
+    def has_jira_key(self) -> bool:
+        return any(tool == "jira" for tool, _ in self.user_keys)
 
 
 class People:
@@ -75,8 +86,9 @@ class People:
         self.by_user: dict[tuple[str, str], PersonWork | None] = {}
         self.people: dict[str, PersonWork] = {}
 
-    def load(self, keys: dict[str, set[str]]) -> None:
+    def load(self, keys: dict[str, set[str]], listed: dict[str, frozenset[str]]) -> None:
         jira_keys = keys.get("jira", set())
+        jira_listed = listed.get("jira", frozenset())
         jira_users = {
             account_id: (name, (email or "").lower(), account_type)
             for account_id, name, email, account_type in JiraUser.objects.filter(account_id__in=jira_keys)
@@ -87,16 +99,19 @@ class People:
             if account_type == APP_ACCOUNT:
                 self.by_user[("jira", account_id)] = None
                 continue
-            self.join("jira", account_id, name, email)
+            self.join("jira", account_id, name, email, account_id in jira_listed)
         ss_keys = keys.get("smartsheet", set())
+        ss_listed = listed.get("smartsheet", frozenset())
         ss_names = dict(SsUser.objects.filter(email__in=ss_keys).values_list("email", "name"))
         for email in sorted(ss_keys):
-            self.join("smartsheet", email, ss_names.get(email) or "", email.lower())
+            self.join("smartsheet", email, ss_names.get(email) or "", email.lower(), email in ss_listed)
 
-    def join(self, tool: str, user_key: str, name: str, email: str) -> None:
+    def join(self, tool: str, user_key: str, name: str, email: str, listed: bool) -> None:
         group_key = person_key(email, name) or f"u:{user_key}"
         found = self.people.setdefault(group_key, PersonWork(group_key))
         found.user_keys.add((tool, user_key))
+        if listed:
+            found.account_tools.add(tool)
         if name and tool not in found.names:
             found.names[tool] = name
         if email and tool not in found.emails:
@@ -111,14 +126,17 @@ def kst_start(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=KST)
 
 
-def alive_units(tools: tuple[str, ...]) -> dict[tuple[str, int], str]:
+def alive_units(tools: tuple[str, ...]) -> dict[tuple[str, int], UnitWork]:
     found = {}
     if "jira" in tools:
         for unit_id, key, name in JiraProject.objects.filter(is_deleted=False).values_list("id", "key", "name"):
-            found[("jira", unit_id)] = name or key
+            found[("jira", unit_id)] = UnitWork("jira", unit_id, name or key)
     if "smartsheet" in tools:
-        for unit_id, name in SsSheet.objects.filter(is_deleted=False).values_list("id", "name"):
-            found[("smartsheet", unit_id)] = name
+        sheets = SsSheet.objects.filter(is_deleted=False).values_list("id", "name", "row_total", "done_total")
+        for unit_id, name, row_total, done_total in sheets:
+            found[("smartsheet", unit_id)] = UnitWork(
+                "smartsheet", unit_id, name, sheet_rate=rate(done_total or 0, row_total),
+            )
     return found
 
 
@@ -142,17 +160,11 @@ def jira_tasks(p: Period) -> list[tuple]:
     )
 
 
-def sheet_tasks() -> list[tuple]:
-    return list(
-        SsSheetPerson.objects.filter(sheet__is_deleted=False)
-        .values_list("email", "sheet_id", "row_total", "done_total", "doing_total", "overdue_total")
-    )
-
-
 def unit_of(person: PersonWork, tool: str, unit_id: int, names: dict) -> UnitWork:
     unit = person.units.get((tool, unit_id))
     if unit is None:
-        unit = UnitWork(tool, unit_id, names[(tool, unit_id)], overdue=0 if tool == "jira" else None)
+        alive = names[(tool, unit_id)]
+        unit = UnitWork(tool, unit_id, alive.name, sheet_rate=alive.sheet_rate)
         person.units[(tool, unit_id)] = unit
     return unit
 
@@ -168,19 +180,6 @@ def add_jira_tasks(people: People, tasks: list[tuple], names: dict, today: date)
         if stage != "done" and due is not None and due < today:
             unit.overdue += 1
         person.tools.add("jira")
-
-
-def add_sheet_tasks(people: People, tasks: list[tuple], names: dict) -> None:
-    for email, sheet_id, row_total, done_total, doing_total, overdue_total in tasks:
-        person = people.of("smartsheet", email)
-        if person is None or ("smartsheet", sheet_id) not in names:
-            continue
-        unit = unit_of(person, "smartsheet", sheet_id, names)
-        unit.done += done_total
-        unit.doing += doing_total
-        unit.todo += row_total - done_total - doing_total
-        unit.overdue = overdue_total
-        person.tools.add("smartsheet")
 
 
 def add_activity(people: People, rows: list[tuple], names: dict) -> None:
@@ -214,16 +213,30 @@ def last_days(people: People) -> dict[tuple[str, str], date]:
     return found
 
 
-def overdue_sum(units: list[UnitWork]) -> int | None:
-    values = [unit.overdue for unit in units if unit.overdue is not None]
-    return sum(values) if values else None
+def jira_task_view(person: PersonWork) -> dict:
+    if not person.has_jira_key():
+        return dict.fromkeys(TASK_FIELDS)
+    units = [unit for unit in person.units.values() if unit.tool == "jira"]
+    done = sum(unit.done for unit in units)
+    task_total = sum(unit.task_total for unit in units)
+    return {
+        "task_total": task_total,
+        "todo": sum(unit.todo for unit in units),
+        "doing": sum(unit.doing for unit in units),
+        "done": done,
+        "rate": rate(done, task_total),
+        "overdue": sum(unit.overdue for unit in units),
+    }
+
+
+def unit_order(unit: UnitWork) -> tuple:
+    task_total = unit.task_total if unit.tool == "jira" else 0
+    return -unit.activity, -task_total, unit.name, unit.unit_id
 
 
 def person_view(person: PersonWork, p: Period, lasts: dict) -> dict:
-    units = sorted(person.units.values(), key=lambda unit: (-unit.activity, -unit.task_total, unit.name, unit.unit_id))
+    units = sorted(person.units.values(), key=unit_order)
     first_key = sorted(person.user_keys)[0][1]
-    done = sum(unit.done for unit in units)
-    task_total = sum(unit.task_total for unit in units)
     known_lasts = [lasts[user] for user in person.user_keys if user in lasts]
     return {
         "key": person.key,
@@ -231,13 +244,10 @@ def person_view(person: PersonWork, p: Period, lasts: dict) -> dict:
         "email": person.emails.get("jira") or person.emails.get("smartsheet") or "",
         "tools": [tool for tool in TOOLS if tool in person.tools],
         "unit_count": len(units),
-        "task_total": task_total,
-        "todo": sum(unit.todo for unit in units),
-        "doing": sum(unit.doing for unit in units),
-        "done": done,
-        "rate": rate(done, task_total),
-        "overdue": overdue_sum(units),
+        **jira_task_view(person),
         "activity": len(person.items),
+        "activity_jira": person.items_of("jira"),
+        "activity_smartsheet": person.items_of("smartsheet"),
         "active_days": len(person.day_items),
         "last_activity_day": max(known_lasts).isoformat() if known_lasts else None,
         "daily": [len(person.day_items.get(p.start + timedelta(days=n), ())) for n in range(p.days)],
@@ -245,11 +255,18 @@ def person_view(person: PersonWork, p: Period, lasts: dict) -> dict:
     }
 
 
-def summary_view(people: list[dict]) -> dict:
-    task_total = sum(found["task_total"] for found in people)
-    done_total = sum(found["done"] for found in people)
+def is_listed(person: PersonWork, view: dict) -> bool:
+    return bool(person.account_tools) or bool(view["task_total"]) or view["activity"] > 0
+
+
+def summary_view(people: list[dict], tools: tuple[str, ...]) -> dict:
+    counts = {"people_total": len(people), "people_active": sum(1 for found in people if found["activity"] > 0)}
+    if "jira" not in tools:
+        return {**counts, "task_total": None, "done_total": None, "rate": None, "overdue": None}
+    task_total = sum(found["task_total"] or 0 for found in people)
+    done_total = sum(found["done"] or 0 for found in people)
     return {
-        "people_active": sum(1 for found in people if found["activity"] > 0),
+        **counts,
         "task_total": task_total,
         "done_total": done_total,
         "rate": rate(done_total, task_total),
@@ -261,26 +278,22 @@ def build(p: Period, tool: str = "all") -> dict:
     if tool not in TOOL_CHOICES:
         raise InvalidTool(tool)
     tools = TOOLS if tool == "all" else (tool,)
+    listed = {each: period_accounts(each, p)[0] for each in tools}
     rows = period_rows(p, tools)
     jira = jira_tasks(p) if "jira" in tools else []
-    sheets = sheet_tasks() if "smartsheet" in tools else []
     keys = defaultdict(set)
+    for each in tools:
+        keys[each].update(listed[each])
     for row_tool, user_key, *_ in rows:
         keys[row_tool].add(user_key)
     keys["jira"].update(account_id for account_id, *_ in jira)
-    keys["smartsheet"].update(email for email, *_ in sheets)
     people = People()
-    people.load(keys)
+    people.load(keys, listed)
     names = alive_units(tools)
     add_jira_tasks(people, jira, names, p.today)
-    add_sheet_tasks(people, sheets, names)
     add_activity(people, rows, names)
     lasts = last_days(people)
-    views = [person_view(person, p, lasts) for person in people.people.values()]
-    views = [view for view in views if view["task_total"] or view["activity"]]
+    pairs = [(person, person_view(person, p, lasts)) for person in people.people.values()]
+    views = [view for person, view in pairs if is_listed(person, view)]
     views.sort(key=lambda view: (-view["activity"], view["name"], view["key"]))
-    return {
-        "summary": summary_view(views),
-        "people": views,
-        "ss_sheets_without_assignee": SsSheet.objects.filter(is_deleted=False, has_assignee_col=False).count(),
-    }
+    return {"summary": summary_view(views, tools), "people": views}

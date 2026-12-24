@@ -4,9 +4,11 @@ from zoneinfo import ZoneInfo
 from django.test import SimpleTestCase, override_settings
 from rest_framework.test import APIClient
 
-from usage.models import JiraIssue, JiraProject, SsSheet, SsSheetPerson
+from usage.models import JiraIssue, JiraProject, SsSheet, SsUser
 from usage.services.people_work import rate
-from usage.tests.factories import make_activity, make_issue, make_jira_user, make_project, make_ss_user, make_workspace
+from usage.tests.factories import (
+    make_account_days, make_activity, make_issue, make_jira_user, make_project, make_ss_user, make_workspace,
+)
 from usage.tests.test_api import NOW, ApiCase, Tier, person
 from usage.tests.test_tv_api import MASKED, TvCase
 
@@ -30,9 +32,13 @@ def jira_ticket(issue_id, project, assignee, category="indeterminate", changed=N
     return issue
 
 
-def sheet_person(sheet, email, rows, done, doing=0, overdue=0):
-    return SsSheetPerson.objects.create(sheet=sheet, email=email, row_total=rows, done_total=done, doing_total=doing,
-                                        overdue_total=overdue, counted_on=TODAY)
+JIRA_TASK_FIELDS = ("task_total", "todo", "doing", "done", "rate", "overdue")
+NO_TASKS = (None, None, None, None, None, None)
+NO_JIRA_TASKS = (0, 0, 0, 0, None, 0)
+
+
+def task_fields(found):
+    return tuple(found[name] for name in JIRA_TASK_FIELDS)
 
 
 class PeopleWorkCase(ApiCase):
@@ -103,8 +109,9 @@ class JiraTaskTests(PeopleWorkCase):
             "done": 1, "rate": 33, "overdue": 1, "activity": 0,
         }])
         self.assertEqual(results["summary"], {
-            "people_active": 0, "task_total": 3, "done_total": 1, "rate": 33, "overdue": 1,
+            "people_total": 1, "people_active": 0, "task_total": 3, "done_total": 1, "rate": 33, "overdue": 1,
         })
+        self.assertEqual((a["activity"], a["activity_jira"], a["activity_smartsheet"]), (0, 0, 0))
 
     def test_done_on_period_edges_in_kst(self):
         jira_ticket(8, self.project, self.a, category="done", changed=datetime(2026, 11, 30, 15, 0, tzinfo=ZoneInfo("UTC")))
@@ -134,60 +141,109 @@ class JiraTaskTests(PeopleWorkCase):
 
 
 @on
-class SheetTaskTests(PeopleWorkCase):
+class AllPeopleTests(PeopleWorkCase):
     def setUp(self):
         super().setUp()
-        self.sheet = SsSheet.objects.create(id=11, name="시트 하나", workspace=make_workspace(1, "개발"))
-        make_ss_user("a@example.com", "가나다")
-        sheet_person(self.sheet, "a@example.com", 3, 1, doing=1, overdue=None)
-        sheet_person(self.sheet, "b@example.com", 2, 0, doing=1, overdue=1)
+        self.sheet = SsSheet.objects.create(id=11, name="시트 A", workspace=make_workspace(1, "개발"), row_total=3,
+                                            done_total=1)
+        self.project = make_project("P01", "샘플 스페이스", project_id=10001)
+        self.a = make_jira_user("acc-a", "가나다", "a@example.com")
+        jira_ticket(1, self.project, self.a)
+        jira_ticket(2, self.project, self.a, category="done", changed=kst(date(2026, 12, 10)))
+        make_jira_user("acc-c", "다라마", "c@example.com")
+        make_ss_user("b@example.com", "나다라")
+        make_activity("smartsheet", "b@example.com", date(2026, 12, 5), 501, 11)
 
-    def test_synthetic_sheet_counts(self):
-        results = self.results(PATH + PERIOD)
-        a = self.person_of(results, "a@example.com")
-        self.assertEqual(a["units"], [{
-            "tool": "smartsheet", "id": "s:11", "name": "시트 하나", "task_total": 3, "todo": 1, "doing": 1,
-            "done": 1, "rate": 33, "overdue": None, "activity": 0,
+    def test_account_without_work_is_listed_with_zeros_and_nulls(self):
+        c = self.person_of(self.results(PATH + PERIOD), "c@example.com")
+        self.assertEqual(task_fields(c), NO_JIRA_TASKS)
+        self.assertEqual(
+            (c["name"], c["tools"], c["unit_count"], c["units"], c["activity"], c["activity_jira"],
+             c["activity_smartsheet"], c["active_days"], c["last_activity_day"]),
+            ("다라마", [], 0, [], 0, 0, 0, 0, None),
+        )
+        self.assertEqual(c["daily"], [0] * 17)
+
+    def test_account_without_work_in_period_keeps_its_last_activity_day(self):
+        make_activity("jira", "acc-c", date(2026, 11, 2), 900, 10001)
+        c = self.person_of(self.results(PATH + PERIOD), "c@example.com")
+        self.assertEqual((c["activity"], c["last_activity_day"]), (0, "2026-11-02"))
+
+    def test_sheet_editor_has_smartsheet_activity_and_no_task_numbers(self):
+        b = self.person_of(self.results(PATH + PERIOD), "b@example.com")
+        self.assertEqual((b["activity"], b["activity_jira"], b["activity_smartsheet"]), (1, 0, 1))
+        self.assertEqual(task_fields(b), NO_TASKS)
+        self.assertEqual(b["units"], [{
+            "tool": "smartsheet", "id": "s:11", "name": "시트 A", "task_total": None, "todo": None, "doing": None,
+            "done": None, "rate": None, "overdue": None, "sheet_rate": 33, "activity": 1,
         }])
-        self.assertEqual((a["name"], a["overdue"]), ("가나다", None))
-        b = self.person_of(results, "b@example.com")
-        self.assertEqual((b["name"], b["task_total"], b["todo"], b["overdue"]), ("b@example.com", 2, 1, 1))
-        self.assertEqual(results["summary"]["overdue"], 1)
 
-    def test_null_overdue_adds_only_numbers(self):
-        project = make_project("P01", project_id=10001)
-        user = make_jira_user("acc-a", "가나다", "a@example.com")
-        jira_ticket(1, project, user, due=TODAY - timedelta(days=3))
+    def test_smartsheet_only_person_without_any_account_has_null_jira_numbers(self):
+        make_activity("smartsheet", "d@example.com", date(2026, 12, 6), 502, 11)
+        d = self.person_of(self.results(PATH + PERIOD), "d@example.com")
+        self.assertEqual(task_fields(d), NO_TASKS)
+        self.assertEqual((d["activity"], d["tools"]), (1, ["smartsheet"]))
+
+    def test_jira_activity_without_jira_account_or_tickets_gives_zeros(self):
+        make_activity("jira", "acc-e", date(2026, 12, 6), 503, 10001)
+        e = next(found for found in self.results(PATH + PERIOD)["people"] if found["key"] == "u:acc-e")
+        self.assertEqual(task_fields(e), NO_JIRA_TASKS)
+
+    def test_tasks_come_from_jira_only_and_activity_is_split_by_tool(self):
+        make_activity("jira", "acc-a", date(2026, 12, 3), 1, 10001)
+        make_activity("smartsheet", "a@example.com", date(2026, 12, 3), 504, 11)
+        make_activity("smartsheet", "a@example.com", date(2026, 12, 4), 505, 11)
         a = self.person_of(self.results(PATH + PERIOD), "a@example.com")
-        self.assertEqual((a["tools"], a["unit_count"], a["task_total"], a["overdue"]), (["jira", "smartsheet"], 2, 4, 1))
-        self.assertEqual(sorted(unit["id"] for unit in a["units"]), ["j:10001", "s:11"])
+        self.assertEqual(task_fields(a), (2, 0, 1, 1, 50, 0))
+        self.assertEqual((a["activity"], a["activity_jira"], a["activity_smartsheet"]), (3, 1, 2))
+        self.assertEqual(a["tools"], ["jira", "smartsheet"])
+        self.assertEqual([(unit["id"], unit["task_total"], unit["activity"]) for unit in a["units"]],
+                         [("s:11", None, 2), ("j:10001", 2, 1)])
+        self.assertNotIn("sheet_rate", a["units"][1])
 
-    def test_sheet_without_workspace_is_a_unit_and_deleted_sheet_is_not(self):
-        other = SsSheet.objects.create(id=12, name="기타 시트")
-        gone = SsSheet.objects.create(id=13, name="지운 시트", is_deleted=True)
-        sheet_person(other, "a@example.com", 1, 1)
-        sheet_person(gone, "a@example.com", 5, 0)
-        a = self.person_of(self.results(PATH + PERIOD), "a@example.com")
-        self.assertEqual(sorted(unit["id"] for unit in a["units"]), ["s:11", "s:12"])
-        self.assertEqual(a["task_total"], 4)
+    def test_sheet_rate_rounds_half_up_and_is_null_without_rows(self):
+        for row_total, done_total, expected in ((8, 1, 13), (3, 2, 67), (0, 0, None), (None, None, None)):
+            with self.subTest(row_total=row_total):
+                SsSheet.objects.filter(id=11).update(row_total=row_total, done_total=done_total)
+                b = self.person_of(self.results(PATH + PERIOD), "b@example.com")
+                self.assertEqual(b["units"][0]["sheet_rate"], expected)
 
-    def test_sheets_without_assignee_count_alive_false_only(self):
-        SsSheet.objects.filter(id=11).update(has_assignee_col=False)
-        SsSheet.objects.create(id=12, name="둘", has_assignee_col=False)
-        SsSheet.objects.create(id=13, name="셋", has_assignee_col=False, is_deleted=True)
-        SsSheet.objects.create(id=14, name="넷", has_assignee_col=None)
-        SsSheet.objects.create(id=15, name="다섯", has_assignee_col=True)
-        self.assertEqual(self.results(PATH + PERIOD)["ss_sheets_without_assignee"], 2)
+    def test_summary_counts_everyone_and_jira_tasks_only(self):
+        results = self.results(PATH + PERIOD)
+        self.assertEqual(sorted(found["email"] for found in results["people"]),
+                         ["a@example.com", "b@example.com", "c@example.com"])
+        self.assertEqual(results["summary"], {
+            "people_total": 3, "people_active": 1, "task_total": 2, "done_total": 1, "rate": 50, "overdue": 0,
+        })
+        self.assertNotIn("ss_sheets_without_assignee", results)
 
-    def test_tool_filter(self):
-        project = make_project("P01", project_id=10001)
-        jira_ticket(1, project, make_jira_user("acc-c", "다라마", "c@example.com"))
-        jira_only = self.results(PATH + PERIOD + "&tool=jira")
-        self.assertEqual([found["email"] for found in jira_only["people"]], ["c@example.com"])
-        sheet_only = self.results(PATH + PERIOD + "&tool=smartsheet")
-        self.assertEqual(sorted(found["email"] for found in sheet_only["people"]), ["a@example.com", "b@example.com"])
-        self.assertEqual(len(self.results(PATH + PERIOD + "&tool=all")["people"]), 3)
+    def test_tool_smartsheet_has_no_task_numbers(self):
+        results = self.results(PATH + PERIOD + "&tool=smartsheet")
+        self.assertEqual([found["email"] for found in results["people"]], ["b@example.com"])
+        self.assertEqual(task_fields(results["people"][0]), NO_TASKS)
+        self.assertEqual(results["summary"], {
+            "people_total": 1, "people_active": 1, "task_total": None, "done_total": None, "rate": None,
+            "overdue": None,
+        })
 
+    def test_tool_jira_lists_jira_accounts_and_jira_work_only(self):
+        results = self.results(PATH + PERIOD + "&tool=jira")
+        self.assertEqual(sorted(found["email"] for found in results["people"]), ["a@example.com", "c@example.com"])
+        self.assertTrue(all(task_fields(found)[0] is not None for found in results["people"]))
+
+    def test_people_outside_the_account_list_without_work_are_left_out(self):
+        make_jira_user("acc-off", "꺼진이", "off@example.com", active=False)
+        make_jira_user("acc-bot", "자동봇", None, account_type="app")
+        make_ss_user("gone@example.com", "떠난이")
+        SsUser.objects.filter(email="gone@example.com").update(is_deleted=True)
+        emails = {found["email"] for found in self.results(PATH + PERIOD)["people"]}
+        self.assertEqual(emails, {"a@example.com", "b@example.com", "c@example.com"})
+
+    def test_past_period_uses_the_saved_account_list(self):
+        make_jira_user("acc-old", "예전이", "old@example.com", active=False)
+        make_account_days("jira", [date(2026, 12, 5)], ["acc-old"])
+        emails = {found["email"] for found in self.results(PATH + "?start=2026-12-01&end=2026-12-06")["people"]}
+        self.assertEqual(emails, {"old@example.com", "a@example.com", "b@example.com"})
 
 @on
 class ActivityTests(PeopleWorkCase):
@@ -214,9 +270,11 @@ class ActivityTests(PeopleWorkCase):
         self.assertEqual([(unit["id"], unit["activity"]) for unit in a["units"]], [("s:11", 1), ("j:10001", 1)])
         self.assertEqual(a["unit_count"], 2)
         self.assertEqual((a["task_total"], a["rate"], a["overdue"]), (0, None, 0))
+        self.assertEqual((a["activity_jira"], a["activity_smartsheet"]), (2, 1))
+        self.assertEqual(a["units"][0]["sheet_rate"], None)
         self.assertEqual(results["summary"]["people_active"], 1)
 
-    def test_last_activity_ignores_period_and_people_without_anything_are_left_out(self):
+    def test_last_activity_ignores_period_and_people_without_account_or_work_are_left_out(self):
         results = self.results(PATH + "?start=2026-11-19&end=2026-11-21")
         a = self.person_of(results, "a@example.com")
         self.assertEqual((a["activity"], a["last_activity_day"]), (1, "2026-12-03"))
@@ -279,11 +337,13 @@ class TvPeopleWorkTests(TvCase):
         self.assertEqual(len(found["people"]), 10)
         first = found["people"][0]
         self.assertEqual(set(first), {
-            "name", "activity", "active_days", "unit_count", "task_total", "rate", "overdue", "units", "units_more",
+            "name", "activity", "activity_jira", "activity_smartsheet", "active_days", "unit_count", "task_total",
+            "rate", "overdue", "units", "units_more",
         })
         self.assertEqual((first["name"], first["activity"], first["unit_count"], first["units_more"]), ("사○○이", 7, 7, 2))
+        self.assertEqual((first["activity_jira"], first["activity_smartsheet"]), (7, 0))
         self.assertEqual(len(first["units"]), 5)
-        self.assertEqual(set(first["units"][0]), {"tool", "name", "todo", "doing", "done", "rate"})
+        self.assertEqual(set(first["units"][0]), {"tool", "name", "todo", "doing", "done", "rate", "activity"})
         self.assertTrue(all(MASKED.match(row["name"]) for row in found["people"]))
         self.assertNotIn("@", str(found))
         self.assertNotIn("사람01이", str(found))
@@ -302,4 +362,29 @@ class TvPeopleWorkTests(TvCase):
     def test_people_without_activity_are_not_on_tv(self):
         project = make_project("P01", project_id=10001)
         jira_ticket(1, project, make_jira_user("acc-a", "가나다", "a@example.com"))
+        make_ss_user("c@example.com", "다라마")
         self.assertEqual(self.tv_results()["people_work"]["people"], [])
+
+    @both_on
+    def test_smartsheet_share_is_activity_only(self):
+        SsSheet.objects.create(id=11, name="시트 A", row_total=3, done_total=1)
+        project = make_project("P01", project_id=10001)
+        a = make_jira_user("acc-a", "가나다", "a@example.com")
+        jira_ticket(1, project, a, category="done", changed=kst(date(2026, 12, 10)))
+        make_activity("jira", "acc-a", date(2026, 12, 10), 1, project.id)
+        make_activity("smartsheet", "a@example.com", date(2026, 12, 10), 501, 11)
+        make_activity("smartsheet", "a@example.com", date(2026, 12, 11), 502, 11)
+        make_activity("smartsheet", "b@example.com", date(2026, 12, 11), 503, 11)
+        rows = self.tv_results()["people_work"]["people"]
+        first, second = rows
+        self.assertEqual(
+            (first["activity"], first["activity_jira"], first["activity_smartsheet"], first["task_total"],
+             first["rate"], first["overdue"]),
+            (3, 1, 2, 1, 100, 0),
+        )
+        self.assertEqual(first["units"][0], {
+            "tool": "smartsheet", "name": "시트 A", "todo": None, "doing": None, "done": None, "rate": None,
+            "activity": 2,
+        })
+        self.assertEqual((first["units"][1]["done"], first["units"][1]["activity"]), (1, 1))
+        self.assertEqual((second["task_total"], second["rate"], second["overdue"]), (None, None, None))

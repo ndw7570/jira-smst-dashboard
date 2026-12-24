@@ -38,7 +38,10 @@ NO_NAME = "이름 없음"
 NOTE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 WORK_PEOPLE = 10
 WORK_UNITS = 5
-WORK_UNIT_FIELDS = ("tool", "name", "todo", "doing", "done", "rate")
+WORK_PERSON_FIELDS = (
+    "activity", "activity_jira", "activity_smartsheet", "active_days", "unit_count", "task_total", "rate", "overdue",
+)
+WORK_UNIT_FIELDS = ("tool", "name", "todo", "doing", "done", "rate", "activity")
 
 
 def mask(name: str | None) -> str:
@@ -448,7 +451,7 @@ def reclaim_total_view(total: dict) -> dict:
 def work_person_view(found: dict) -> dict:
     return {
         "name": mask(found["name"]),
-        **{name: found[name] for name in ("activity", "active_days", "unit_count", "task_total", "rate", "overdue")},
+        **{name: found[name] for name in WORK_PERSON_FIELDS},
         "units": [{name: unit[name] for name in WORK_UNIT_FIELDS} for unit in found["units"][:WORK_UNITS]],
         "units_more": max(0, len(found["units"]) - WORK_UNITS),
     }
