@@ -28,7 +28,7 @@ function Arrow({ from, to, y }: { from: number; to: number; y: number }) {
   );
 }
 
-const REASON_FONT = 28;
+const REASON_FONT = 22;
 
 export function EventLine({
   totals,

@@ -1137,8 +1137,7 @@ describe("v0.0.5.4 change reasons [f7-26]", () => {
     const changedBox = line.querySelector('[data-box="changed"]');
     rows.forEach((row) => {
       expect(Number(row.getAttribute("x"))).toBe(Number(changedBox?.getAttribute("x")));
-      expect(row.getAttribute("font-size")).toBe("28");
-      expect(Number(row.getAttribute("y"))).toBeLessThanOrEqual(Number(line.getAttribute("height")));
+      expect(row.getAttribute("font-size")).toBe("22");
     });
   });
 
@@ -1359,7 +1358,7 @@ describe("v0.0.6.3 change reasons [f7-38, f7-50]", () => {
     return { ...base, events: { ...base.events, totals: { added: 1, changed: 5, removed: 1 }, changed_by_reason: { ...noReasons, inactive: 2, reactivated: 1, permission: 2 } } };
   };
 
-  it("board 6 puts one 28px line per reason under the 수정 box, name faint and normal, number ink bold, no warn color [f7-38, f7-50, v0.0.7 후속 28px]", async () => {
+  it("board 6 puts one 22px line per reason under the 수정 box, name faint and normal, number ink bold, no warn color [f7-38, f7-50]", async () => {
     serveTv(withReasons);
     openTv("/tv?board=6");
     const line = await screen.findByTestId("event-line");
@@ -1374,7 +1373,7 @@ describe("v0.0.6.3 change reasons [f7-38, f7-50]", () => {
     expect(Math.max(...ys)).toBeLessThanOrEqual(Number(line.getAttribute("height")));
     rows.forEach((row) => {
       expect(row.getAttribute("x")).toBe(box.getAttribute("x"));
-      expect(row.getAttribute("font-size")).toBe("28");
+      expect(row.getAttribute("font-size")).toBe("22");
       expect(row.getAttribute("fill")).toBe(C.ink3);
       expect(row.getAttribute("font-weight")).toBe("400");
       const count = row.querySelector("tspan")!;
@@ -1608,6 +1607,8 @@ describe("v0.0.6.4 v3 structure and words [f7-42]", () => {
 describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
   const NAMES = ["계정 현황", "사용량 현황", "활동 상위 프로젝트", "계정 추이", "미사용자", "계정 변동"];
   const FORBIDDEN = /돈|회수 목록|이용자|두 도구|합본|통합|\(고정\)|직전 \d+일과 비교/;
+  const outsideReasons = (root: Element, min: number) =>
+    smallFonts(root, min).filter((item) => !item.startsWith("text:22:") && !item.startsWith("tspan:22:"));
   const slots = (root: Element) => Array.from(root.querySelectorAll("[data-bar], [data-bar-empty]")) as HTMLElement[];
   const recordedFrom = (from: string) => () => {
     const base = buildTv();
@@ -1817,7 +1818,7 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
     expect(kpiTile("회수").querySelector("[data-kpi-row]")).not.toHaveTextContent(/\S/);
   });
 
-  it("board 6 ends the flow in a 보유 계정 box and writes the reasons 28px, name faint and normal, number ink bold [f7-50 수정, v0.0.7 후속 28px]", async () => {
+  it("board 6 ends the flow in a 보유 계정 box and writes the reasons 22px, name faint and normal, number ink bold [f7-50 수정]", async () => {
     const base = buildTv();
     serveTv(() => ({ ...base, events: { ...base.events, totals: { added: 1, changed: 5, removed: 1 }, changed_by_reason: { ...noReasons, inactive: 2, permission: 3 } } }));
     openTv("/tv?board=6");
@@ -1829,19 +1830,21 @@ describe("v0.0.6.5 TV 재구성 [f7-44 ~ 47, 50 ~ 53]", () => {
     const rows = Array.from(line.querySelectorAll("[data-reason]"));
     expect(rows.map((row) => row.textContent)).toEqual(["비활성화 2", "권한 3"]);
     rows.forEach((row) => {
-      expect(row.getAttribute("font-size")).toBe("28");
+      expect(row.getAttribute("font-size")).toBe("22");
       expect(row.getAttribute("fill")).toBe(C.ink3);
       expect(row.getAttribute("font-weight")).toBe("400");
       expect(row.querySelector("tspan[font-weight='700']")?.getAttribute("fill")).toBe(C.ink);
     });
   });
 
-  it.each([1, 2, 3, 4, 5, 6])("board %i has no font under 28px, reason lines included [끝 기준 8, v0.0.7 후속 28px]", async (n) => {
+  it.each([1, 2, 3, 4, 5, 6])("board %i has no font under 28px except the 22px reason lines [끝 기준 8]", async (n) => {
     const base = buildTv();
     serveTv(() => ({ ...base, events: { ...base.events, changed_by_reason: { ...noReasons, inactive: 2 } } }));
     openTv(`/tv?board=${n}`);
     await screen.findByTestId("tv-board");
-    expect(smallFonts(stage(), 28)).toEqual([]);
+    expect(outsideReasons(stage(), 28)).toEqual([]);
+    const reasons = stage().querySelector("[data-testid='change-reasons']");
+    if (reasons) expect(smallFonts(reasons, 22)).toEqual([]);
   });
 
   it("the combined view puts 계정 현황 4, 사용량 현황 5, 계정 추이 3 over 미사용자 4, 활동 상위 프로젝트 5, 계정 변동 3 without number badges [f7-51]", async () => {
