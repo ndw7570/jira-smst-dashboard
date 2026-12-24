@@ -39,10 +39,20 @@ function fmtCount(value: number | null): string {
 }
 
 function ActivityText({ person, choice }: { person: WorkPerson; choice: PeopleWorkTool }) {
-  const parts: string[] = [];
-  if (choice !== "smartsheet") parts.push(`티켓 ${fmtNum(person.activity_jira)}`);
-  if (choice !== "jira") parts.push(`행 ${fmtNum(person.activity_smartsheet)}`);
-  return <>{parts.join(", ")}</>;
+  const parts: [string, number][] = [];
+  if (choice !== "smartsheet") parts.push(["티켓", person.activity_jira]);
+  if (choice !== "jira") parts.push(["행", person.activity_smartsheet]);
+  return (
+    <>
+      {parts.map(([label, value], index) => (
+        <span key={label}>
+          {index > 0 ? ", " : null}
+          {`${label} `}
+          <span className="num">{fmtNum(value)}</span>
+        </span>
+      ))}
+    </>
+  );
 }
 
 function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkToolKey; units: WorkUnit[] }) {
@@ -156,8 +166,14 @@ export function WorkRow({
           <ToolTags tools={person.tools} />
         </TableCell>
         <TableCell className="num text-right">{fmtNum(person.unit_count)}</TableCell>
-        <TableCell data-testid="tasks" className="num text-right">
-          {person.task_total === null ? "-" : `티켓 ${fmtNum(person.task_total)}건`}
+        <TableCell data-testid="tasks" className="text-right">
+          {person.task_total === null ? (
+            <span className="num">-</span>
+          ) : (
+            <>
+              티켓 <span className="num">{fmtNum(person.task_total)}</span>건
+            </>
+          )}
         </TableCell>
         <TableCell>
           <StageBar stages={person} tone="stage" rate={rateText(person.rate)} />
@@ -165,7 +181,7 @@ export function WorkRow({
         <TableCell className="text-right">
           <Overdue value={person.overdue} />
         </TableCell>
-        <TableCell data-testid="activity" className="num text-right font-semibold text-ink">
+        <TableCell data-testid="activity" className="text-right font-semibold text-ink">
           <ActivityText person={person} choice={choice} />
         </TableCell>
         <TableCell>
