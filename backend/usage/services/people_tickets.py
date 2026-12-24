@@ -1,6 +1,5 @@
 from datetime import date
 
-from django.conf import settings
 from django.db.models import F, Q
 
 from usage.models import JiraIssue
@@ -8,6 +7,7 @@ from usage.services.api_time import kst_day
 from usage.services.people_work import JIRA_STAGES, OTHER_STAGE, person_jira_accounts, stage_of, task_range, ticket_start
 from usage.services.period import Period
 from usage.services.reclaim import iso_utc
+from usage.services.risk import ticket_url
 
 PAGE_SIZE = 50
 
@@ -17,13 +17,6 @@ def stage_filter(stage: str) -> Q:
     if stage == OTHER_STAGE:
         return named | ~Q(status_category__in=list(JIRA_STAGES))
     return named
-
-
-def ticket_url(key: str | None) -> str | None:
-    base = settings.JIRA_BASE_URL.rstrip("/")
-    if not base or not key:
-        return None
-    return f"{base}/browse/{key}"
 
 
 def ticket_view(issue: JiraIssue, today: date) -> dict:
