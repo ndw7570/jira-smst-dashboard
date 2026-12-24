@@ -14,7 +14,7 @@ export const mainTabs: TabItem[] = [
 
 export const accountsTab: TabItem = { to: "/accounts", label: "계정 관리", period: false };
 
-export const peopleWorkTab: TabItem = { to: "/people-work", label: "사람별 업무", period: true };
+export const peopleWorkTab: TabItem = { to: "/people-work", label: "이용자별 프로젝트 현황", period: true };
 
 export const allTabs: TabItem[] = [...mainTabs, peopleWorkTab, accountsTab];
 

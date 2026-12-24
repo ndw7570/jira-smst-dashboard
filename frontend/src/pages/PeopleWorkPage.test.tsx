@@ -5,7 +5,16 @@ import { describe, expect, it } from "vitest";
 import type { PeopleWork, PeopleWorkTool, WorkPerson } from "../api/peopleWork";
 import { addDays, todayKst } from "../period/period";
 import { serveDashboard } from "../test/fixtures/dashboard";
-import { serveMe, servePeopleWork, sheetUnit, workAdmin, workPerson, workUnit } from "../test/fixtures/peopleWork";
+import {
+  serveMe,
+  servePeopleWork,
+  serveWorkTickets,
+  sheetUnit,
+  workAdmin,
+  workPerson,
+  workTicket,
+  workUnit,
+} from "../test/fixtures/peopleWork";
 import { renderApp } from "../test/renderApp";
 import { fail, operator, server } from "../test/server";
 
@@ -142,22 +151,27 @@ const personRows = () => screen.getAllByRole("button", { name: /펼치기|접기
 
 const nameOrder = () => personRows().map((button) => button.getAttribute("data-name"));
 
+const headsOf = (table: HTMLElement) =>
+  within(within(table).getAllByRole("row")[0])
+    .getAllByRole("columnheader")
+    .map((cell) => cell.querySelector("[data-head]")?.textContent ?? cell.textContent);
+
 async function loaded() {
-  return screen.findByRole("table", { name: "사람별 업무" });
+  return screen.findByRole("table", { name: "이용자별 프로젝트 현황" });
 }
 
 describe("people work tab visibility [f8-1 f8-5 f8-8]", () => {
-  it("puts 사람별 업무 right after 이용자별 현황 for an administrator with the switch on", async () => {
+  it("puts 이용자별 프로젝트 현황 right after 이용자별 현황 for an administrator with the switch on", async () => {
     serveMe(workAdmin);
     renderApp("/");
     const tabs = await screen.findByRole("navigation", { name: "화면" });
-    await within(tabs).findByRole("link", { name: "사람별 업무" });
+    await within(tabs).findByRole("link", { name: "이용자별 프로젝트 현황" });
     expect(within(tabs).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["개요", "/"],
       ["활용 현황", "/activity"],
       ["프로젝트 현황", "/projects"],
       ["이용자별 현황", "/people"],
-      ["사람별 업무", "/people-work"],
+      ["이용자별 프로젝트 현황", "/people-work"],
       ["계정 관리", "/accounts"],
       ["판단 기준", "/criteria"],
     ]);
@@ -174,7 +188,7 @@ describe("people work tab visibility [f8-1 f8-5 f8-8]", () => {
     expect(await screen.findByRole("heading", { name: "개요" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
     const tabs = screen.getByRole("navigation", { name: "화면" });
-    expect(within(tabs).queryByRole("link", { name: "사람별 업무" })).not.toBeInTheDocument();
+    expect(within(tabs).queryByRole("link", { name: "이용자별 프로젝트 현황" })).not.toBeInTheDocument();
     expect(requests).toEqual([]);
   });
 });
@@ -208,14 +222,15 @@ describe("people work page [f8-5 f8-8]", () => {
   it("has the table columns of the mockup and the stage legend", async () => {
     open();
     const table = await loaded();
-    const heads = within(within(table).getAllByRole("row")[0]).getAllByRole("columnheader").map((cell) => cell.textContent);
-    expect(heads).toEqual([
+    expect(headsOf(table)).toEqual([
       "이름",
       "도구",
       "프로젝트",
       "맡은 티켓",
-      "티켓 진행 단계와 완료율",
+      "시작일",
+      "종료일",
       "기한 지남",
+      "단계별 수와 완료율",
       "활동",
       "12.01 - 12.10 활동",
       "마지막 활동",
@@ -284,19 +299,13 @@ describe("people work page [f8-5 f8-8]", () => {
     expect(within(detail).getByRole("heading", { name: "Jira 스페이스 1개" })).toBeInTheDocument();
     expect(within(detail).getByRole("heading", { name: "Smartsheet 시트 1개" })).toBeInTheDocument();
     const jira = within(detail).getByRole("table", { name: "가나다 Jira 스페이스" });
-    expect(within(jira).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-      "스페이스",
-      "맡은 티켓",
-      "진행 단계와 완료율",
-      "단계별 수",
-      "기한 지남",
-      "활동",
-    ]);
-    const jiraCells = within(within(jira).getAllByRole("row")[1]).getAllByRole("cell").map((cell) => cell.textContent);
-    expect(jiraCells[0]).toBe("합성 스페이스 가");
-    expect(jiraCells[3]).toBe("완료 2, 진행 중 1, 할 일 1");
+    expect(headsOf(jira)).toEqual(["스페이스", "맡은 티켓", "시작일", "종료일", "기한 지남", "단계별 수와 완료율", "활동"]);
+    const jiraCells = within(within(jira).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(jiraCells[0]).toHaveTextContent("합성 스페이스 가");
+    const counts = within(jiraCells[5]).getByRole("group", { name: "합성 스페이스 가 단계별 수" });
+    expect(within(counts).getAllByRole("button").map((button) => button.textContent)).toEqual(["완료 2", "진행 중 1", "할 일 1"]);
     const sheet = within(detail).getByRole("table", { name: "가나다 Smartsheet 시트" });
-    expect(within(sheet).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["시트", "시트 전체 완료율", "활동"]);
+    expect(headsOf(sheet)).toEqual(["시트", "시트 전체 완료율", "활동"]);
     const sheetCells = within(within(sheet).getAllByRole("row")[1]).getAllByRole("cell").map((cell) => cell.textContent);
     expect(sheetCells).toEqual(["합성 시트 가", "-", "20"]);
   });
@@ -484,5 +493,242 @@ describe("people work rule 11: everyone and Smartsheet activity only [f8-11]", (
     open(`?${PERIOD}&tool=jira`);
     const table = await loaded();
     expect(within(rowOf(table, "a@example.com")).getByTestId("activity")).toHaveTextContent(/^티켓 10$/);
+  });
+});
+
+const START_TIP = "Jira 의 Start date 값입니다. 비어 있으면 티켓을 만든 날로 대신합니다. 묶음 줄은 가장 이른 날입니다.";
+const END_TIP = "Jira 의 기한입니다. 묶음 줄은 가장 늦은 날입니다. 기한이 없으면 - 로 보입니다.";
+
+function datedBody(days: number, tool: PeopleWorkTool = "all"): PeopleWork {
+  const base = body(days, tool);
+  const [first, second, ...rest] = base.people;
+  return {
+    ...base,
+    people: [
+      {
+        ...first,
+        start_date: "2026-12-01",
+        start_is_created: true,
+        end_date: "2026-12-20",
+        units: first.units.map((unit) =>
+          unit.tool === "jira" ? { ...unit, start_date: "2026-12-01", start_is_created: true, end_date: "2026-12-20" } : unit,
+        ),
+      },
+      { ...second, start_date: "2026-11-20", start_is_created: false, end_date: null },
+      ...rest,
+    ],
+  };
+}
+
+const cellOf = (table: HTMLElement, row: HTMLElement, head: string) => {
+  const index = headsOf(table).indexOf(head);
+  if (index < 0) throw new Error(`no column ${head}`);
+  return within(row).getAllByRole("cell")[index];
+};
+
+describe("people work rule 12: start and end dates [f8-12]", () => {
+  it("shows space start 12.01 with the 만든 날 mark and end 12.20 for T1 12.03 and T2 made 12.01 [f8-12 끝 기준]", async () => {
+    open(`?${PERIOD}`, datedBody);
+    await loaded();
+    const jira = within(screen.getByTestId("detail-a@example.com")).getByRole("table", { name: "가나다 Jira 스페이스" });
+    const row = within(jira).getAllByRole("row")[1];
+    const start = cellOf(jira, row, "시작일");
+    expect(within(start).getByTestId("day")).toHaveTextContent(/^12\.01$/);
+    const mark = within(start).getByRole("button", { name: "만든 날로 대신함" });
+    expect(mark).toHaveAccessibleDescription(START_TIP);
+    expect(within(cellOf(jira, row, "종료일")).getByTestId("day")).toHaveTextContent(/^12\.20$/);
+  });
+
+  it("shows the person row dates, no mark for a real Start date and - for none", async () => {
+    open(`?${PERIOD}`, datedBody);
+    const table = await loaded();
+    const first = rowOf(table, "a@example.com");
+    expect(within(cellOf(table, first, "시작일")).getByRole("button", { name: "만든 날로 대신함" })).toBeInTheDocument();
+    const second = rowOf(table, "b@example.com");
+    expect(cellOf(table, second, "시작일")).toHaveTextContent(/^11\.20$/);
+    expect(within(cellOf(table, second, "시작일")).queryByRole("button")).not.toBeInTheDocument();
+    expect(cellOf(table, second, "종료일")).toHaveTextContent(/^-$/);
+    expect(cellOf(table, rowOf(table, "c@example.com"), "시작일")).toHaveTextContent(/^-$/);
+  });
+
+  it("explains 시작일 and 종료일 by mouse and by keyboard focus with a named ! icon", async () => {
+    open();
+    const table = await loaded();
+    const head = within(within(table).getAllByRole("row")[0]).getAllByRole("columnheader");
+    const startTip = within(head[4]).getByRole("button", { name: "시작일 안내" });
+    const endTip = within(head[5]).getByRole("button", { name: "종료일 안내" });
+    expect(startTip).toHaveTextContent("!");
+    expect(startTip).toHaveAccessibleDescription(START_TIP);
+    expect(endTip).toHaveAccessibleDescription(END_TIP);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await userEvent.hover(startTip);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(START_TIP);
+    await userEvent.unhover(startTip);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    endTip.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(END_TIP);
+  });
+
+  it("keeps start and end out of the Smartsheet sheet table [f8-12 끝 기준]", async () => {
+    open(`?${PERIOD}`, datedBody);
+    await loaded();
+    const sheet = within(screen.getByTestId("detail-a@example.com")).getByRole("table", { name: "가나다 Smartsheet 시트" });
+    expect(headsOf(sheet)).toEqual(["시트", "시트 전체 완료율", "활동"]);
+    expect(sheet).not.toHaveTextContent("시작일");
+    expect(sheet).not.toHaveTextContent("종료일");
+  });
+});
+
+function tickets(total: number, page: number) {
+  const count = Math.max(0, Math.min(50, total - (page - 1) * 50));
+  return {
+    total,
+    page,
+    page_size: 50,
+    tickets: Array.from({ length: count }, (_, index) => {
+      const key = `SYN-${(page - 1) * 50 + index + 1}`;
+      return workTicket({ key, url: `https://jira.example.com/browse/${key}` });
+    }),
+  };
+}
+
+describe("people work rule 12: stage detail [f8-12]", () => {
+  it("asks only doing for the space when 진행 중 is pressed and links the key to Jira in a new tab [f8-12 끝 기준]", async () => {
+    open();
+    const requests = serveWorkTickets(() => ({
+      total: 2,
+      page: 1,
+      page_size: 50,
+      tickets: [
+        workTicket({
+          key: "SYN-7",
+          url: "https://jira.example.com/browse/SYN-7",
+          summary: "합성 티켓 칠",
+          parent_key: "SYN-1",
+          parent_summary: "합성 에픽",
+          start_date: "2026-12-01",
+          start_is_created: true,
+          end_date: "2026-12-05",
+          overdue: true,
+          priority: "High",
+          updated_at: "2026-12-08T16:30:00+00:00",
+        }),
+        workTicket({ key: "SYN-8", url: null, summary: "합성 티켓 팔", start_date: null, end_date: null, priority: null }),
+      ],
+    }));
+    await loaded();
+    const jira = within(screen.getByTestId("detail-a@example.com")).getByRole("table", { name: "가나다 Jira 스페이스" });
+    await userEvent.click(within(jira).getByRole("button", { name: "진행 중 1" }));
+    const dialog = await screen.findByRole("dialog", { name: "가나다 합성 스페이스 가 진행 중 티켓" });
+    await within(dialog).findByText("합성 티켓 칠");
+    expect(requests).toEqual([
+      { person: "a@example.com", stage: "doing", unit: "j:1", start: "2026-12-01", end: "2026-12-10", page: "1" },
+    ]);
+    expect(screen.getByRole("button", { name: "가나다 접기", hidden: true })).toHaveAttribute("aria-expanded", "true");
+    const list = within(dialog).getByRole("table");
+    expect(headsOf(list)).toEqual([
+      "키",
+      "제목",
+      "상위 작업",
+      "단계",
+      "시작일",
+      "종료일",
+      "완료한 날",
+      "기한 지남",
+      "우선순위",
+      "고친 날",
+    ]);
+    const [, first, second] = within(list).getAllByRole("row");
+    const link = within(first).getByRole("link", { name: "SYN-7" });
+    expect(link).toHaveAttribute("href", "https://jira.example.com/browse/SYN-7");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    const cells = within(first).getAllByRole("cell");
+    expect(cells[2]).toHaveTextContent("SYN-1 합성 에픽");
+    expect(cells[3]).toHaveTextContent("진행 중");
+    expect(within(cells[4]).getByRole("button", { name: "만든 날로 대신함" })).toBeInTheDocument();
+    expect(within(cells[4]).getByTestId("day")).toHaveTextContent("12.01");
+    expect(cells[5]).toHaveTextContent("12.05");
+    expect(cells[6]).toHaveTextContent(/^-$/);
+    expect(cells[7]).toHaveTextContent("지남");
+    expect(cells[8]).toHaveTextContent("High");
+    expect(cells[9]).toHaveTextContent("12.09");
+    expect(within(second).queryByRole("link")).not.toBeInTheDocument();
+    const secondCells = within(second).getAllByRole("cell");
+    expect(secondCells[0]).toHaveTextContent("SYN-8");
+    for (const index of [2, 4, 5, 8]) expect(secondCells[index]).toHaveTextContent(/^-$/);
+    await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks the person row without a unit and shows the done day", async () => {
+    open();
+    const requests = serveWorkTickets(() => ({
+      total: 1,
+      page: 1,
+      page_size: 50,
+      tickets: [workTicket({ key: "SYN-3", stage: "done", done_date: "2026-12-04" })],
+    }));
+    const table = await loaded();
+    const row = rowOf(table, "a@example.com");
+    await userEvent.click(within(within(row).getByRole("group", { name: "가나다 단계별 수" })).getByRole("button", { name: "완료 3" }));
+    const dialog = await screen.findByRole("dialog", { name: "가나다 완료 티켓" });
+    await within(dialog).findByText("SYN-3");
+    expect(requests).toEqual([
+      { person: "a@example.com", stage: "done", unit: null, start: "2026-12-01", end: "2026-12-10", page: "1" },
+    ]);
+    const cells = within(within(within(dialog).getByRole("table")).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells[6]).toHaveTextContent("12.04");
+    expect(screen.getByRole("button", { name: "가나다 접기", hidden: true })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("cannot press a stage of 0 and has no stage buttons without Jira numbers", async () => {
+    open();
+    const table = await loaded();
+    const second = within(rowOf(table, "b@example.com")).getByRole("group", { name: "남덕가 단계별 수" });
+    expect(within(second).getByRole("button", { name: "진행 중 0" })).toBeDisabled();
+    expect(within(second).getByRole("button", { name: "할 일 9" })).toBeEnabled();
+    expect(within(rowOf(table, "c@example.com")).queryByRole("group", { name: /단계별 수/ })).not.toBeInTheDocument();
+  });
+
+  it("turns pages of 50", async () => {
+    open();
+    const requests = serveWorkTickets((asked) => tickets(120, Number(asked.page)));
+    const table = await loaded();
+    await userEvent.click(within(rowOf(table, "b@example.com")).getByRole("button", { name: "할 일 9" }));
+    const dialog = await screen.findByRole("dialog", { name: "남덕가 할 일 티켓" });
+    await within(dialog).findByText("SYN-50");
+    expect(within(within(dialog).getByRole("table")).getAllByRole("row")).toHaveLength(51);
+    expect(dialog).toHaveTextContent("120건 중 1 - 50");
+    expect(within(dialog).getByRole("button", { name: "이전 쪽" })).toBeDisabled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "다음 쪽" }));
+    await within(dialog).findByText("SYN-51");
+    await userEvent.click(within(dialog).getByRole("button", { name: "다음 쪽" }));
+    await within(dialog).findByText("SYN-120");
+    expect(dialog).toHaveTextContent("120건 중 101 - 120");
+    expect(within(dialog).getByRole("button", { name: "다음 쪽" })).toBeDisabled();
+    expect(requests.map((asked) => asked.page)).toEqual(["1", "2", "3"]);
+    expect(requests.every((asked) => asked.stage === "todo" && asked.unit === null)).toBe(true);
+  });
+
+  it("shows the failure in the list", async () => {
+    open();
+    server.use(
+      http.get("*/api/usage/people-work/tickets/", () => fail(400, "INVALID_TICKET_QUERY", "조회 조건이 틀렸습니다")),
+    );
+    const table = await loaded();
+    await userEvent.click(within(rowOf(table, "b@example.com")).getByRole("button", { name: "할 일 9" }));
+    const dialog = await screen.findByRole("dialog", { name: "남덕가 할 일 티켓" });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("조회 조건이 틀렸습니다");
+  });
+});
+
+describe("people work rule 13: new name [f8-13]", () => {
+  it("calls the page 이용자별 프로젝트 현황 and keeps the address", async () => {
+    const { router } = open();
+    await loaded();
+    expect(screen.getByRole("heading", { level: 2, name: "이용자별 프로젝트 현황" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/people-work");
+    expect(screen.getByRole("main")).not.toHaveTextContent("사람별 업무");
   });
 });

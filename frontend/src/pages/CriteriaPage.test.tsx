@@ -159,7 +159,7 @@ describe("criteria page #15", () => {
   });
 });
 
-describe("criteria 사람별 업무 group [f8-5 f8-8 f8-11]", () => {
+describe("criteria 이용자별 프로젝트 현황 group [f8-5 f8-8 f8-11 f8-12 f8-13]", () => {
   const work = () => ({
     summary: { people_total: 0, people_active: 0, task_total: 0, done_total: 0, rate: null, overdue: 0 },
     people: [],
@@ -169,12 +169,14 @@ describe("criteria 사람별 업무 group [f8-5 f8-8 f8-11]", () => {
     serveMe(workAdmin);
     const requests = servePeopleWork(work);
     renderApp("/criteria");
-    const group = await screen.findByRole("region", { name: "사람별 업무" });
+    const group = await screen.findByRole("region", { name: "이용자별 프로젝트 현황" });
     expect(within(group).getAllByRole("term").map((term) => term.textContent)).toEqual([
       "맡은 작업",
       "진행 단계",
       "완료율",
       "기한 지남",
+      "시작일",
+      "종료일",
       "Smartsheet",
       "시트 전체 완료율",
       "활동",
@@ -186,11 +188,17 @@ describe("criteria 사람별 업무 group [f8-5 f8-8 f8-11]", () => {
     ]);
     const lines = within(group).getAllByRole("definition").map((line) => line.textContent ?? "");
     for (const index of [0, 1, 2, 3]) expect(lines[index].startsWith("Jira 만.")).toBe(true);
-    expect(lines[4]).toContain("Smartsheet 는 시트마다 칸이 달라 활동만 셉니다");
-    expect(lines[5]).toContain("이 사람 몫이 아니라 시트 전체");
-    expect(lines[6]).toBe("조회 기간에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아님");
+    expect(lines[4]).toContain("Start date");
+    expect(lines[4]).toContain("만든 날");
+    expect(lines[4]).toContain("가장 이른 날");
+    expect(lines[5]).toContain("기한");
+    expect(lines[5]).toContain("가장 늦은 날");
+    expect(lines[6]).toContain("Smartsheet 는 시트마다 칸이 달라 활동만 셉니다");
+    expect(lines[7]).toContain("이 사람 몫이 아니라 시트 전체");
+    expect(lines[8]).toBe("조회 기간에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아님");
     expect(await within(group).findByText("최근 365일 안에 완료된 것만 받습니다")).toBeInTheDocument();
-    expect(lines[11]).toBe("고른 기간과 상관없이 지금 기준");
+    expect(lines[13]).toBe("고른 기간과 상관없이 지금 기준");
+    expect(screen.queryByRole("region", { name: "사람별 업무" })).not.toBeInTheDocument();
     expect(group).not.toHaveTextContent("담당자 칸 없는 시트");
     expect(group).not.toHaveTextContent("Smartsheet 기준");
     expect(group.textContent).not.toContain("·");
@@ -205,7 +213,7 @@ describe("criteria 사람별 업무 group [f8-5 f8-8 f8-11]", () => {
     const requests = servePeopleWork(work);
     renderApp("/criteria");
     await screen.findByRole("region", { name: "프로젝트" });
-    expect(screen.queryByRole("region", { name: "사람별 업무" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "이용자별 프로젝트 현황" })).not.toBeInTheDocument();
     expect(requests).toEqual([]);
   });
 });

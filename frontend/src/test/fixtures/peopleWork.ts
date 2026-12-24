@@ -1,5 +1,5 @@
 import { http } from "msw";
-import type { PeopleWork, PeopleWorkTool, WorkPerson, WorkUnit } from "../../api/peopleWork";
+import type { PeopleWork, PeopleWorkTool, WorkPerson, WorkTicket, WorkTickets, WorkUnit } from "../../api/peopleWork";
 import { periodDays } from "../../period/period";
 import { ok, operator, server, type MeBody } from "../server";
 
@@ -20,6 +20,9 @@ export function workUnit(overrides: Partial<WorkUnit> = {}): WorkUnit {
     done: 2,
     rate: 50,
     overdue: 0,
+    start_date: null,
+    start_is_created: null,
+    end_date: null,
     activity: 6,
     ...overrides,
   };
@@ -37,6 +40,9 @@ export function sheetUnit(overrides: Partial<WorkUnit> = {}): WorkUnit {
     rate: null,
     overdue: null,
     sheet_rate: null,
+    start_date: null,
+    start_is_created: null,
+    end_date: null,
     activity: 1,
     ...overrides,
   };
@@ -55,6 +61,9 @@ export function workPerson(days: number, overrides: Partial<WorkPerson> = {}): W
     done: 2,
     rate: 50,
     overdue: 0,
+    start_date: null,
+    start_is_created: null,
+    end_date: null,
     activity: 6,
     activity_jira: 6,
     activity_smartsheet: 0,
@@ -80,6 +89,54 @@ export function servePeopleWork(build: (days: number, tool: PeopleWorkTool) => P
       const asked = { start: params.get("start") ?? "", end: params.get("end") ?? "", tool: params.get("tool") ?? "" };
       requests.push(asked);
       return ok(build(periodDays(asked.start, asked.end), asked.tool as PeopleWorkTool));
+    }),
+  );
+  return requests;
+}
+
+export function workTicket(overrides: Partial<WorkTicket> = {}): WorkTicket {
+  return {
+    key: "SYN-1",
+    url: "https://jira.example.com/browse/SYN-1",
+    summary: "합성 티켓 하나",
+    parent_key: null,
+    parent_summary: null,
+    stage: "doing",
+    start_date: "2026-12-03",
+    start_is_created: false,
+    end_date: "2026-12-20",
+    done_date: null,
+    overdue: false,
+    priority: "Medium",
+    updated_at: "2026-12-09T05:00:00+00:00",
+    ...overrides,
+  };
+}
+
+export interface TicketRequest {
+  person: string | null;
+  stage: string | null;
+  unit: string | null;
+  start: string | null;
+  end: string | null;
+  page: string | null;
+}
+
+export function serveWorkTickets(build: (request: TicketRequest) => WorkTickets) {
+  const requests: TicketRequest[] = [];
+  server.use(
+    http.get("*/api/usage/people-work/tickets/", ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const asked: TicketRequest = {
+        person: params.get("person"),
+        stage: params.get("stage"),
+        unit: params.get("unit"),
+        start: params.get("start"),
+        end: params.get("end"),
+        page: params.get("page"),
+      };
+      requests.push(asked);
+      return ok(build(asked));
     }),
   );
   return requests;

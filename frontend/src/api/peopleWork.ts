@@ -25,6 +25,9 @@ export interface WorkUnit {
   rate: number | null;
   overdue: number | null;
   sheet_rate?: number | null;
+  start_date: string | null;
+  start_is_created: boolean | null;
+  end_date: string | null;
   activity: number;
 }
 
@@ -40,6 +43,9 @@ export interface WorkPerson {
   done: number | null;
   rate: number | null;
   overdue: number | null;
+  start_date: string | null;
+  start_is_created: boolean | null;
+  end_date: string | null;
   activity: number;
   activity_jira: number;
   activity_smartsheet: number;
@@ -73,6 +79,61 @@ export function usePeopleWork(query: PeopleWorkQuery, enabled: boolean) {
     queryKey: peopleWorkKey(query),
     queryFn: () => api.get<PeopleWork>(peopleWorkPath(query)),
     enabled,
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+export type WorkStage = "todo" | "doing" | "done";
+
+export interface WorkTicket {
+  key: string;
+  url: string | null;
+  summary: string;
+  parent_key: string | null;
+  parent_summary: string | null;
+  stage: WorkStage;
+  start_date: string | null;
+  start_is_created: boolean | null;
+  end_date: string | null;
+  done_date: string | null;
+  overdue: boolean;
+  priority: string | null;
+  updated_at: string | null;
+}
+
+export interface WorkTickets {
+  total: number;
+  page: number;
+  page_size: number;
+  tickets: WorkTicket[];
+}
+
+export interface WorkTicketsQuery {
+  person: string;
+  stage: WorkStage;
+  unit: string | null;
+  from: string;
+  to: string;
+  page: number;
+}
+
+export const workTicketsKey = (query: WorkTicketsQuery) =>
+  [...peopleWorkRoot, "tickets", query.person, query.stage, query.unit ?? "", query.from, query.to, query.page] as const;
+
+export function workTicketsPath({ person, stage, unit, from, to, page }: WorkTicketsQuery) {
+  const params = new URLSearchParams({ person, stage });
+  if (unit !== null) params.set("unit", unit);
+  params.set("start", from);
+  params.set("end", to);
+  params.set("page", String(page));
+  return `/api/usage/people-work/tickets/?${params.toString()}`;
+}
+
+export function useWorkTickets(query: WorkTicketsQuery) {
+  return useQuery({
+    queryKey: workTicketsKey(query),
+    queryFn: () => api.get<WorkTickets>(workTicketsPath(query)),
     retry: false,
     staleTime: Infinity,
   });

@@ -5,7 +5,7 @@ import { ErrorBox } from "../components/ErrorBox";
 import { SearchInput } from "../components/SearchInput";
 import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRoot, TableRow } from "../components/ui/Table";
+import { Table, TableBody, TableCell, TableHead, TableRoot, TableRow } from "../components/ui/Table";
 import { fmtNum } from "../format";
 import { cx, focusRing } from "../lib/cx";
 import { periodDays } from "../period/period";
@@ -13,9 +13,11 @@ import { usePeriod, useTodayKst } from "../period/usePeriod";
 import { sparkMax, StageLegend } from "./peopleWork/parts";
 import { usePeopleWorkParams } from "./peopleWork/usePeopleWorkParams";
 import { filterWork, hideIdle, parseSort, periodPhrase, sortWork, SORTS, TOOLS } from "./peopleWork/work";
-import { WORK_COLUMNS, WorkRow } from "./peopleWork/WorkRow";
+import { WorkHeads } from "./peopleWork/columns";
+import { TicketDialog } from "./peopleWork/TicketDialog";
+import { PERSON_LEAD, WORK_COLUMNS, WorkRow, type TicketTarget } from "./peopleWork/WorkRow";
 
-const TITLE = "사람별 업무";
+const TITLE = "이용자별 프로젝트 현황";
 
 const LEAD = "누가 어느 프로젝트에서 얼마나 일하고, 맡은 일을 얼마나 끝냈는지 봅니다. 사람을 누르면 프로젝트별로 펼쳐집니다.";
 
@@ -86,6 +88,7 @@ export function PeopleWorkPage() {
   const { tool, sort, query, hide, setTool, setSort, setQuery, setHide } = usePeopleWorkParams();
   const work = usePeopleWork({ from: period.from, to: period.to, tool }, true);
   const [opened, setOpened] = useState<Set<string> | null>(null);
+  const [detail, setDetail] = useState<TicketTarget | null>(null);
   const phrase = periodPhrase(period.from, period.to, period.preset);
   const data = work.data;
   const rows = data === undefined ? [] : sortWork(filterWork(hideIdle(data.people, hide), query), sort);
@@ -149,18 +152,10 @@ export function PeopleWorkPage() {
           </div>
           <Card className="p-0">
             <TableRoot>
-              <Table aria-label={TITLE} className="min-w-[1180px]">
+              <Table aria-label={TITLE} className="min-w-[1320px]">
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell>이름</TableHeaderCell>
-                    <TableHeaderCell>도구</TableHeaderCell>
-                    <TableHeaderCell className="text-right">프로젝트</TableHeaderCell>
-                    <TableHeaderCell className="text-right">맡은 티켓</TableHeaderCell>
-                    <TableHeaderCell>티켓 진행 단계와 완료율</TableHeaderCell>
-                    <TableHeaderCell className="text-right">기한 지남</TableHeaderCell>
-                    <TableHeaderCell className="text-right">활동</TableHeaderCell>
-                    <TableHeaderCell>{`${phrase} 활동`}</TableHeaderCell>
-                    <TableHeaderCell>마지막 활동</TableHeaderCell>
+                    <WorkHeads table="person" phrase={phrase} lead={PERSON_LEAD} />
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -183,6 +178,7 @@ export function PeopleWorkPage() {
                         sparkMax={barMax}
                         open={opened?.has(person.key) ?? false}
                         onToggle={() => toggle(person.key)}
+                        onStage={setDetail}
                       />
                     ))
                   )}
@@ -192,6 +188,15 @@ export function PeopleWorkPage() {
           </Card>
           <CriteriaPointer />
         </>
+      )}
+      {detail === null ? null : (
+        <TicketDialog
+          key={`${detail.personKey} ${detail.unitId ?? ""} ${detail.stage}`}
+          target={detail}
+          from={period.from}
+          to={period.to}
+          onClose={() => setDetail(null)}
+        />
       )}
     </section>
   );

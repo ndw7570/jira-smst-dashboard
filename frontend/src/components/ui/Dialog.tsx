@@ -6,10 +6,11 @@ import { useModalFocus } from "./useModalFocus";
 interface DialogProps {
   title: string;
   onEscape?: () => void;
+  className?: string;
   children: ReactNode;
 }
 
-function Dialog({ title, onEscape, children }: DialogProps) {
+function Dialog({ title, onEscape, className, children }: DialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useModalFocus(dialogRef, { onEscape });
 
@@ -25,6 +26,7 @@ function Dialog({ title, onEscape, children }: DialogProps) {
           "border-line",
           "bg-surface text-ink",
           focusRing,
+          className,
         )}
       >
         <h3 className="text-lg font-semibold text-ink">{title}</h3>

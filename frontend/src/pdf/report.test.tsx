@@ -156,7 +156,7 @@ describe("full print view [f5-2차-8 f5-16]", () => {
     expect(screen.queryByRole("button", { name: "보고서 PDF" })).not.toBeInTheDocument();
   });
 
-  it.each([FULL, SUMMARY])("%s has no 사람별 업무 even for an administrator with the switch on [f8-5]", async (path) => {
+  it.each([FULL, SUMMARY])("%s has no 사람별 업무 or 이용자별 프로젝트 현황 even for an administrator with the switch on [f8-5]", async (path) => {
     serveMe(workAdmin);
     const requests = servePeopleWork((days) => ({
       summary: { people_total: 1, people_active: 1, task_total: 4, done_total: 2, rate: 50, overdue: 0 },
@@ -164,6 +164,7 @@ describe("full print view [f5-2차-8 f5-16]", () => {
     }));
     const { root } = await openReport(path);
     expect(root).not.toHaveTextContent("사람별 업무");
+    expect(root).not.toHaveTextContent("이용자별 프로젝트 현황");
     expect(root).not.toHaveTextContent("맡은 작업");
     expect(root).not.toHaveTextContent("가나다");
     expect(requests).toEqual([]);

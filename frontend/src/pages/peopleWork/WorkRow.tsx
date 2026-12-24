@@ -1,36 +1,45 @@
-import type { PeopleWorkTool, WorkPerson, WorkToolKey, WorkUnit } from "../../api/peopleWork";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "../../components/ui/Table";
+import type { ReactNode } from "react";
+import type { PeopleWorkTool, WorkPerson, WorkStage, WorkToolKey, WorkUnit } from "../../api/peopleWork";
+import { Table, TableBody, TableCell, TableHead, TableRow } from "../../components/ui/Table";
 import { daysAgo, fmtNum } from "../../format";
 import { ToolDot } from "../overview/ToolDot";
+import { columnsFor, DayValue, StageCounts, WorkCells, WorkHeads, type WorkColumnKey } from "./columns";
 import { Overdue, Spark, StageBar, ToolTags } from "./parts";
 import { perActiveDay, rateText, unitsByActivity } from "./work";
 
-export const WORK_COLUMNS = 9;
+export const PERSON_LEAD = ["이름", "도구", "프로젝트"];
+
+export const WORK_COLUMNS = PERSON_LEAD.length + columnsFor("person").length;
+
+export interface TicketTarget {
+  personKey: string;
+  personName: string;
+  unitId: string | null;
+  unitName: string | null;
+  stage: WorkStage;
+}
 
 const GROUP: Record<WorkToolKey, { title: string; unit: string; empty: string }> = {
   jira: { title: "Jira 스페이스", unit: "스페이스", empty: "맡은 티켓이나 활동이 있는 스페이스가 없습니다." },
   smartsheet: { title: "Smartsheet 시트", unit: "시트", empty: "활동한 시트가 없습니다." },
 };
 
-const UNIT_HEADS: Record<WorkToolKey, string[]> = {
-  jira: ["맡은 티켓", "진행 단계와 완료율", "단계별 수", "기한 지남", "활동"],
-  smartsheet: ["시트 전체 완료율", "활동"],
-};
-
-const LEFT_HEADS = new Set(["진행 단계와 완료율"]);
-
-function JiraCells({ unit }: { unit: WorkUnit }) {
+function StagesCell({
+  name,
+  stages,
+  tone,
+  onPick,
+}: {
+  name: string;
+  stages: WorkUnit | WorkPerson;
+  tone: "stage" | "jira";
+  onPick: (stage: WorkStage) => void;
+}) {
   return (
-    <>
-      <TableCell className="num text-right">{fmtCount(unit.task_total)}</TableCell>
-      <TableCell>
-        <StageBar stages={unit} tone="jira" rate={rateText(unit.rate)} />
-      </TableCell>
-      <TableCell className="text-right">{`완료 ${unit.done ?? "-"}, 진행 중 ${unit.doing ?? "-"}, 할 일 ${unit.todo ?? "-"}`}</TableCell>
-      <TableCell className="text-right">
-        <Overdue value={unit.overdue} />
-      </TableCell>
-    </>
+    <div className="flex flex-col gap-1">
+      <StageBar stages={stages} tone={tone} rate={rateText(stages.rate)} />
+      <StageCounts name={name} stages={stages} onPick={onPick} />
+    </div>
   );
 }
 
@@ -55,7 +64,29 @@ function ActivityText({ person, choice }: { person: WorkPerson; choice: PeopleWo
   );
 }
 
-function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkToolKey; units: WorkUnit[] }) {
+function unitCells(unit: WorkUnit, onPick: (stage: WorkStage) => void): Partial<Record<WorkColumnKey, ReactNode>> {
+  return {
+    tasks: <span className="num">{fmtCount(unit.task_total)}</span>,
+    start: <DayValue day={unit.start_date} created={unit.start_is_created} />,
+    end: <DayValue day={unit.end_date} />,
+    overdue: <Overdue value={unit.overdue} />,
+    stages: <StagesCell name={unit.name} stages={unit} tone="jira" onPick={onPick} />,
+    sheetRate: <span className="num">{rateText(unit.sheet_rate ?? null)}</span>,
+    activity: <span className="num">{fmtNum(unit.activity)}</span>,
+  };
+}
+
+function UnitGroup({
+  person,
+  tool,
+  units,
+  onStage,
+}: {
+  person: WorkPerson;
+  tool: WorkToolKey;
+  units: WorkUnit[];
+  onStage: (target: TicketTarget) => void;
+}) {
   const group = GROUP[tool];
   return (
     <section className="flex flex-col gap-2">
@@ -67,24 +98,19 @@ function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkTool
         <Table aria-label={`${person.name} ${group.title}`} className="border-b-0">
           <TableHead>
             <TableRow>
-              <TableHeaderCell>{group.unit}</TableHeaderCell>
-              {UNIT_HEADS[tool].map((head) => (
-                <TableHeaderCell key={head} className={LEFT_HEADS.has(head) ? undefined : "text-right"}>
-                  {head}
-                </TableHeaderCell>
-              ))}
+              <WorkHeads table={tool} phrase="" lead={[group.unit]} />
             </TableRow>
           </TableHead>
           <TableBody>
             {unitsByActivity(units).map((unit) => (
               <TableRow key={unit.id}>
                 <TableCell className="whitespace-normal">{unit.name}</TableCell>
-                {tool === "jira" ? (
-                  <JiraCells unit={unit} />
-                ) : (
-                  <TableCell className="num text-right">{rateText(unit.sheet_rate ?? null)}</TableCell>
-                )}
-                <TableCell className="num text-right">{fmtNum(unit.activity)}</TableCell>
+                <WorkCells
+                  table={tool}
+                  cells={unitCells(unit, (stage) =>
+                    onStage({ personKey: person.key, personName: person.name, unitId: unit.id, unitName: unit.name, stage }),
+                  )}
+                />
               </TableRow>
             ))}
           </TableBody>
@@ -94,9 +120,9 @@ function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkTool
   );
 }
 
-function ToolPart({ person, tool }: { person: WorkPerson; tool: WorkToolKey }) {
+function ToolPart({ person, tool, onStage }: { person: WorkPerson; tool: WorkToolKey; onStage: (target: TicketTarget) => void }) {
   const units = person.units.filter((unit) => unit.tool === tool);
-  if (units.length > 0) return <UnitGroup person={person} tool={tool} units={units} />;
+  if (units.length > 0) return <UnitGroup person={person} tool={tool} units={units} onStage={onStage} />;
   return <p className="py-1.5 text-sm text-ink-3">{GROUP[tool].empty}</p>;
 }
 
@@ -127,6 +153,7 @@ export function WorkRow({
   sparkMax,
   open,
   onToggle,
+  onStage,
 }: {
   person: WorkPerson;
   choice: PeopleWorkTool;
@@ -135,6 +162,7 @@ export function WorkRow({
   sparkMax: number;
   open: boolean;
   onToggle: () => void;
+  onStage: (target: TicketTarget) => void;
 }) {
   const detailId = `work-${person.key}`;
   const last = daysAgo(person.last_activity_day, today);
@@ -166,28 +194,40 @@ export function WorkRow({
           <ToolTags tools={person.tools} />
         </TableCell>
         <TableCell className="num text-right">{fmtNum(person.unit_count)}</TableCell>
-        <TableCell data-testid="tasks" className="text-right">
-          {person.task_total === null ? (
-            <span className="num">-</span>
-          ) : (
-            <>
-              티켓 <span className="num">{fmtNum(person.task_total)}</span>건
-            </>
-          )}
-        </TableCell>
-        <TableCell>
-          <StageBar stages={person} tone="stage" rate={rateText(person.rate)} />
-        </TableCell>
-        <TableCell className="text-right">
-          <Overdue value={person.overdue} />
-        </TableCell>
-        <TableCell data-testid="activity" className="text-right font-semibold text-ink">
-          <ActivityText person={person} choice={choice} />
-        </TableCell>
-        <TableCell>
-          <Spark daily={person.daily} max={sparkMax} />
-        </TableCell>
-        <TableCell data-testid="last">{last}</TableCell>
+        <WorkCells
+          table="person"
+          cells={{
+            tasks: (
+              <span data-testid="tasks">
+                {person.task_total === null ? (
+                  <span className="num">-</span>
+                ) : (
+                  <>
+                    티켓 <span className="num">{fmtNum(person.task_total)}</span>건
+                  </>
+                )}
+              </span>
+            ),
+            start: <DayValue day={person.start_date} created={person.start_is_created} />,
+            end: <DayValue day={person.end_date} />,
+            overdue: <Overdue value={person.overdue} />,
+            stages: (
+              <StagesCell
+                name={person.name}
+                stages={person}
+                tone="stage"
+                onPick={(stage) => onStage({ personKey: person.key, personName: person.name, unitId: null, unitName: null, stage })}
+              />
+            ),
+            activity: (
+              <span data-testid="activity" className="font-semibold text-ink">
+                <ActivityText person={person} choice={choice} />
+              </span>
+            ),
+            daily: <Spark daily={person.daily} max={sparkMax} />,
+            last: <span data-testid="last">{last}</span>,
+          }}
+        />
       </TableRow>
       {open ? (
         <TableRow id={detailId} className="bg-page">
@@ -196,7 +236,7 @@ export function WorkRow({
               <Side person={person} days={days} last={last} />
               <div className="flex flex-col gap-3.5">
                 {tools.map((tool) => (
-                  <ToolPart key={tool} person={person} tool={tool} />
+                  <ToolPart key={tool} person={person} tool={tool} onStage={onStage} />
                 ))}
               </div>
             </div>
