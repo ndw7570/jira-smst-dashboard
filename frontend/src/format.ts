@@ -26,6 +26,11 @@ export function mdDot(day: string): string {
   return md(day).replace("-", ".");
 }
 
+export function dayDot(day: string, today: string): string {
+  if (day.slice(0, 4) === today.slice(0, 4)) return mdDot(day);
+  return `${day.slice(2, 4)}.${mdDot(day)}`;
+}
+
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function dayKo(day: string): string {

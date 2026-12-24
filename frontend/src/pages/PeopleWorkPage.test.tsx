@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PeopleWork, PeopleWorkTool, WorkPerson } from "../api/peopleWork";
 import { addDays, todayKst } from "../period/period";
 import { serveDashboard } from "../test/fixtures/dashboard";
@@ -526,7 +526,19 @@ const cellOf = (table: HTMLElement, row: HTMLElement, head: string) => {
   return within(row).getAllByRole("cell")[index];
 };
 
+function onKstDay(day: string) {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${day}T03:00:00Z`));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
 describe("people work rule 12: start and end dates [f8-12]", () => {
+  onKstDay("2026-12-24");
+
   it("shows space start 12.01 with the 만든 날 mark and end 12.20 for T1 12.03 and T2 made 12.01 [f8-12 끝 기준]", async () => {
     open(`?${PERIOD}`, datedBody);
     await loaded();
@@ -593,6 +605,8 @@ function tickets(total: number, page: number) {
 }
 
 describe("people work rule 12: stage detail [f8-12]", () => {
+  onKstDay("2026-12-24");
+
   it("asks only doing for the space when 진행 중 is pressed and links the key to Jira in a new tab [f8-12 끝 기준]", async () => {
     open();
     const requests = serveWorkTickets(() => ({
@@ -630,11 +644,11 @@ describe("people work rule 12: stage detail [f8-12]", () => {
       "키",
       "제목",
       "상위 작업",
-      "단계",
       "시작일",
       "종료일",
-      "완료한 날",
       "기한 지남",
+      "단계",
+      "완료한 날",
       "우선순위",
       "고친 날",
     ]);
@@ -645,18 +659,18 @@ describe("people work rule 12: stage detail [f8-12]", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     const cells = within(first).getAllByRole("cell");
     expect(cells[2]).toHaveTextContent("SYN-1 합성 에픽");
-    expect(cells[3]).toHaveTextContent("진행 중");
-    expect(within(cells[4]).getByRole("button", { name: "만든 날로 대신함" })).toBeInTheDocument();
-    expect(within(cells[4]).getByTestId("day")).toHaveTextContent("12.01");
-    expect(cells[5]).toHaveTextContent("12.05");
-    expect(cells[6]).toHaveTextContent(/^-$/);
-    expect(cells[7]).toHaveTextContent("지남");
+    expect(within(cells[3]).getByRole("button", { name: "만든 날로 대신함" })).toBeInTheDocument();
+    expect(within(cells[3]).getByTestId("day")).toHaveTextContent("12.01");
+    expect(cells[4]).toHaveTextContent("12.05");
+    expect(cells[5]).toHaveTextContent("지남");
+    expect(cells[6]).toHaveTextContent("진행 중");
+    expect(cells[7]).toHaveTextContent(/^-$/);
     expect(cells[8]).toHaveTextContent("High");
     expect(cells[9]).toHaveTextContent("12.09");
     expect(within(second).queryByRole("link")).not.toBeInTheDocument();
     const secondCells = within(second).getAllByRole("cell");
     expect(secondCells[0]).toHaveTextContent("SYN-8");
-    for (const index of [2, 4, 5, 8]) expect(secondCells[index]).toHaveTextContent(/^-$/);
+    for (const index of [2, 3, 4, 5, 7, 8]) expect(secondCells[index]).toHaveTextContent(/^-$/);
     await userEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -678,7 +692,7 @@ describe("people work rule 12: stage detail [f8-12]", () => {
       { person: "a@example.com", stage: "done", unit: null, start: "2026-12-01", end: "2026-12-10", page: "1" },
     ]);
     const cells = within(within(within(dialog).getByRole("table")).getAllByRole("row")[1]).getAllByRole("cell");
-    expect(cells[6]).toHaveTextContent("12.04");
+    expect(cells[7]).toHaveTextContent("12.04");
     expect(screen.getByRole("button", { name: "가나다 접기", hidden: true })).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -730,5 +744,62 @@ describe("people work rule 13: new name [f8-13]", () => {
     expect(screen.getByRole("heading", { level: 2, name: "이용자별 프로젝트 현황" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/people-work");
     expect(screen.getByRole("main")).not.toHaveTextContent("사람별 업무");
+  });
+});
+
+describe("people work dates of another year", () => {
+  onKstDay("2026-12-24");
+
+  it("shows MM.DD for this year and YY.MM.DD for the next and the last year in the rows and the stage detail", async () => {
+    open(`?${PERIOD}`, (days, tool) => {
+      const base = datedBody(days, tool);
+      const [first, ...rest] = base.people;
+      return {
+        ...base,
+        people: [
+          {
+            ...first,
+            start_date: "2025-11-03",
+            end_date: "2027-01-15",
+            units: first.units.map((unit) => (unit.tool === "jira" ? { ...unit, start_date: "2025-11-03", end_date: "2027-01-15" } : unit)),
+          },
+          ...rest,
+        ],
+      };
+    });
+    serveWorkTickets(() => ({
+      total: 1,
+      page: 1,
+      page_size: 50,
+      tickets: [
+        workTicket({
+          key: "SYN-9",
+          stage: "done",
+          start_date: "2025-12-30",
+          start_is_created: false,
+          end_date: "2027-01-15",
+          done_date: "2026-12-04",
+          updated_at: "2026-12-31T15:30:00+00:00",
+        }),
+      ],
+    }));
+    const table = await loaded();
+    const row = rowOf(table, "a@example.com");
+    expect(cellOf(table, row, "시작일")).toHaveTextContent(/^25\.11\.03/);
+    expect(cellOf(table, row, "종료일")).toHaveTextContent(/^27\.01\.15$/);
+    const jira = within(screen.getByTestId("detail-a@example.com")).getByRole("table", { name: "가나다 Jira 스페이스" });
+    const unitRow = within(jira).getAllByRole("row")[1];
+    expect(within(cellOf(jira, unitRow, "시작일")).getByTestId("day")).toHaveTextContent(/^25\.11\.03$/);
+    expect(cellOf(jira, unitRow, "종료일")).toHaveTextContent(/^27\.01\.15$/);
+    expect(cellOf(table, rowOf(table, "b@example.com"), "시작일")).toHaveTextContent(/^11\.20$/);
+    await userEvent.click(within(within(row).getByRole("group", { name: "가나다 단계별 수" })).getByRole("button", { name: "완료 3" }));
+    const dialog = await screen.findByRole("dialog", { name: "가나다 완료 티켓" });
+    await within(dialog).findByText("SYN-9");
+    const list = within(dialog).getByRole("table");
+    const ticket = within(list).getAllByRole("row")[1];
+    expect(cellOf(list, ticket, "시작일")).toHaveTextContent(/^25\.12\.30$/);
+    expect(cellOf(list, ticket, "종료일")).toHaveTextContent(/^27\.01\.15$/);
+    expect(cellOf(list, ticket, "완료한 날")).toHaveTextContent(/^12\.04$/);
+    expect(cellOf(list, ticket, "고친 날")).toHaveTextContent(/^27\.01\.01$/);
   });
 });

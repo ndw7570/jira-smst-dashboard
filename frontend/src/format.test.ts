@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReclaimedAccount } from "./api/dashboard";
-import { agoText, daysAgo, md, mdDot, pctHalfUp, reasonKo, reclaimDay } from "./format";
+import { agoText, dayDot, daysAgo, md, mdDot, pctHalfUp, reasonKo, reclaimDay } from "./format";
 
 const removed = (overrides: Partial<ReclaimedAccount>): ReclaimedAccount => ({
   name: "사용자 01",
@@ -33,6 +33,14 @@ describe("days", () => {
   it("formats MM-DD and MM.DD", () => {
     expect(md("2026-12-07")).toBe("12-07");
     expect(mdDot("2026-12-07")).toBe("12.07");
+  });
+
+  it("drops the year only for this year against the KST today", () => {
+    expect(dayDot("2026-12-07", "2026-12-24")).toBe("12.07");
+    expect(dayDot("2026-01-01", "2026-12-24")).toBe("01.01");
+    expect(dayDot("2027-01-15", "2026-12-24")).toBe("27.01.15");
+    expect(dayDot("2025-12-30", "2026-12-24")).toBe("25.12.30");
+    expect(dayDot("2026-12-31", "2027-01-01")).toBe("26.12.31");
   });
 
   it("says 오늘 · n일 전 · 활동 없음 against the end day", () => {

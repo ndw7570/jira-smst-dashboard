@@ -5,30 +5,20 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Dialog, DialogFooter } from "../../components/ui/Dialog";
 import { Table, TableBody, TableCell, TableHead, TableRoot, TableRow } from "../../components/ui/Table";
-import { fmtNum, mdDot } from "../../format";
+import { dayDot, fmtNum } from "../../format";
 import { cx, focusRing } from "../../lib/cx";
 import { kstStamp } from "../../lib/format";
-import { ColumnHead, DayValue, END_TIP, START_TIP, STAGE_NAME } from "./columns";
+import { useTodayKst } from "../../period/usePeriod";
+import { DayValue, STAGE_NAME, WorkCells, WorkHeads } from "./columns";
 import type { TicketTarget } from "./WorkRow";
 
-const HEADS: [string, string | undefined][] = [
-  ["키", undefined],
-  ["제목", undefined],
-  ["상위 작업", undefined],
-  ["단계", undefined],
-  ["시작일", START_TIP],
-  ["종료일", END_TIP],
-  ["완료한 날", undefined],
-  ["기한 지남", undefined],
-  ["우선순위", undefined],
-  ["고친 날", undefined],
-];
+const TICKET_LEAD = ["키", "제목", "상위 작업"];
 
-function updatedDay(iso: string | null): string {
+function updatedDay(iso: string | null, today: string): string {
   if (iso === null) return "-";
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) throw new Error(`고친 날을 읽을 수 없습니다: ${iso}`);
-  return mdDot(kstStamp(ms).day);
+  return dayDot(kstStamp(ms).day, today);
 }
 
 function parentText(ticket: WorkTicket): string {
@@ -37,6 +27,7 @@ function parentText(ticket: WorkTicket): string {
 }
 
 function TicketRow({ ticket }: { ticket: WorkTicket }) {
+  const today = useTodayKst();
   return (
     <TableRow>
       <TableCell className="num">
@@ -50,25 +41,18 @@ function TicketRow({ ticket }: { ticket: WorkTicket }) {
       </TableCell>
       <TableCell className="min-w-60 whitespace-normal">{ticket.summary}</TableCell>
       <TableCell className="min-w-40 whitespace-normal">{parentText(ticket)}</TableCell>
-      <TableCell>{STAGE_NAME[ticket.stage]}</TableCell>
-      <TableCell>
-        <DayValue day={ticket.start_date} created={ticket.start_is_created} />
-      </TableCell>
-      <TableCell>
-        <DayValue day={ticket.end_date} />
-      </TableCell>
-      <TableCell>
-        <DayValue day={ticket.done_date} />
-      </TableCell>
-      <TableCell>
-        {ticket.overdue ? (
-          <Badge variant="error">지남</Badge>
-        ) : (
-          <span className="text-ink-faint">-</span>
-        )}
-      </TableCell>
-      <TableCell>{ticket.priority ?? "-"}</TableCell>
-      <TableCell className="num">{updatedDay(ticket.updated_at)}</TableCell>
+      <WorkCells
+        table="ticket"
+        cells={{
+          start: <DayValue day={ticket.start_date} created={ticket.start_is_created} />,
+          end: <DayValue day={ticket.end_date} />,
+          overdue: ticket.overdue ? <Badge variant="error">지남</Badge> : <span className="text-ink-faint">-</span>,
+          stages: STAGE_NAME[ticket.stage],
+          done: <DayValue day={ticket.done_date} />,
+          priority: ticket.priority ?? "-",
+          updated: <span className="num">{updatedDay(ticket.updated_at, today)}</span>,
+        }}
+      />
     </TableRow>
   );
 }
@@ -101,9 +85,7 @@ export function TicketDialog({ target, from, to, onClose }: { target: TicketTarg
             <Table aria-label={title} className="border-b-0">
               <TableHead>
                 <TableRow>
-                  {HEADS.map(([head, tip]) => (
-                    <ColumnHead key={head} head={head} tip={tip} right={false} />
-                  ))}
+                  <WorkHeads table="ticket" phrase="" lead={TICKET_LEAD} />
                 </TableRow>
               </TableHead>
               <TableBody>

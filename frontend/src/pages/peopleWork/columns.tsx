@@ -2,16 +2,29 @@ import { useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { WorkStage } from "../../api/peopleWork";
 import { TableCell, TableHeaderCell } from "../../components/ui/Table";
-import { fmtNum, mdDot } from "../../format";
+import { dayDot, fmtNum } from "../../format";
 import { cx, focusRing } from "../../lib/cx";
+import { useTodayKst } from "../../period/usePeriod";
 
-export type WorkTable = "person" | "jira" | "smartsheet";
+export type WorkTable = "person" | "jira" | "smartsheet" | "ticket";
 
-export type WorkColumnKey = "tasks" | "start" | "end" | "overdue" | "stages" | "sheetRate" | "activity" | "daily" | "last";
+export type WorkColumnKey =
+  | "tasks"
+  | "start"
+  | "end"
+  | "overdue"
+  | "stages"
+  | "done"
+  | "priority"
+  | "updated"
+  | "sheetRate"
+  | "activity"
+  | "daily"
+  | "last";
 
 interface WorkColumn {
   key: WorkColumnKey;
-  head: (phrase: string) => string;
+  head: (phrase: string, table: WorkTable) => string;
   tip?: string;
   right: boolean;
   skip: WorkTable[];
@@ -22,15 +35,23 @@ export const START_TIP = "Jira 의 Start date 값입니다. 비어 있으면 티
 export const END_TIP = "Jira 의 기한입니다. 묶음 줄은 가장 늦은 날입니다. 기한이 없으면 - 로 보입니다.";
 
 const WORK_COLUMN_LIST: WorkColumn[] = [
-  { key: "tasks", head: () => "맡은 티켓", right: true, skip: ["smartsheet"] },
+  { key: "tasks", head: () => "맡은 티켓", right: true, skip: ["smartsheet", "ticket"] },
   { key: "start", head: () => "시작일", tip: START_TIP, right: false, skip: ["smartsheet"] },
   { key: "end", head: () => "종료일", tip: END_TIP, right: false, skip: ["smartsheet"] },
   { key: "overdue", head: () => "기한 지남", right: true, skip: ["smartsheet"] },
-  { key: "stages", head: () => "단계별 수와 완료율", right: false, skip: ["smartsheet"] },
-  { key: "sheetRate", head: () => "시트 전체 완료율", right: true, skip: ["person", "jira"] },
-  { key: "activity", head: () => "활동", right: true, skip: [] },
-  { key: "daily", head: (phrase) => `${phrase} 활동`, right: false, skip: ["jira", "smartsheet"] },
-  { key: "last", head: () => "마지막 활동", right: false, skip: ["jira", "smartsheet"] },
+  {
+    key: "stages",
+    head: (_phrase, table) => (table === "ticket" ? "단계" : "단계별 수와 완료율"),
+    right: false,
+    skip: ["smartsheet"],
+  },
+  { key: "done", head: () => "완료한 날", right: false, skip: ["person", "jira", "smartsheet"] },
+  { key: "priority", head: () => "우선순위", right: false, skip: ["person", "jira", "smartsheet"] },
+  { key: "updated", head: () => "고친 날", right: false, skip: ["person", "jira", "smartsheet"] },
+  { key: "sheetRate", head: () => "시트 전체 완료율", right: true, skip: ["person", "jira", "ticket"] },
+  { key: "activity", head: () => "활동", right: true, skip: ["ticket"] },
+  { key: "daily", head: (phrase) => `${phrase} 활동`, right: false, skip: ["jira", "smartsheet", "ticket"] },
+  { key: "last", head: () => "마지막 활동", right: false, skip: ["jira", "smartsheet", "ticket"] },
 ];
 
 export function columnsFor(table: WorkTable): WorkColumn[] {
@@ -110,7 +131,7 @@ export function WorkHeads({ table, phrase, lead }: { table: WorkTable; phrase: s
         </TableHeaderCell>
       ))}
       {columnsFor(table).map((column) => (
-        <ColumnHead key={column.key} head={column.head(phrase)} tip={column.tip} right={column.right} />
+        <ColumnHead key={column.key} head={column.head(phrase, table)} tip={column.tip} right={column.right} />
       ))}
     </>
   );
@@ -136,11 +157,12 @@ export function CreatedMark() {
 }
 
 export function DayValue({ day, created = false }: { day: string | null; created?: boolean | null }) {
+  const today = useTodayKst();
   if (day === null) return <span className="num">-</span>;
   return (
     <span className="inline-flex items-center gap-0.5">
       <span data-testid="day" className="num">
-        {mdDot(day)}
+        {dayDot(day, today)}
       </span>
       {created === true ? <CreatedMark /> : null}
     </span>
