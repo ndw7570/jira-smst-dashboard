@@ -349,6 +349,33 @@ class TvPeopleWorkTests(TvCase):
         self.assertNotIn("사람01이", str(found))
 
     @both_on
+    def test_tv_numbers_add_up_per_person(self):
+        make_jira_user("acc-a", "가나다", "a@example.com")
+        make_jira_user("acc-b", "나다라", "b@example.com")
+        item = 0
+        for p in range(4):
+            project = make_project(f"P0{p}", project_id=10001 + p)
+            for _ in range(p + 1):
+                item += 1
+                make_activity("jira", "acc-a", date(2026, 12, 10), item, project.id)
+        for k in range(3):
+            SsSheet.objects.create(id=11 + k, name=f"시트 {k}", row_total=4, done_total=2)
+            for _ in range(k + 2):
+                item += 1
+                make_activity("smartsheet", "a@example.com", date(2026, 12, 11), item, 11 + k)
+        item += 1
+        make_activity("smartsheet", "b@example.com", date(2026, 12, 11), item, 11)
+        for row in self.tv_results()["people_work"]["people"]:
+            with self.subTest(name=row["name"]):
+                self.assertEqual(row["activity"], row["activity_jira"] + row["activity_smartsheet"])
+                self.assertEqual(len(row["units"]) + row["units_more"], row["unit_count"])
+        first = self.tv_results()["people_work"]["people"][0]
+        self.assertEqual((first["activity_jira"], first["activity_smartsheet"], first["unit_count"]), (10, 9, 7))
+        self.assertEqual((len(first["units"]), first["units_more"]), (5, 2))
+        self.assertLessEqual(sum(unit["activity"] for unit in first["units"] if unit["tool"] == "jira"), first["activity_jira"])
+        self.assertLessEqual(sum(unit["activity"] for unit in first["units"] if unit["tool"] == "smartsheet"), first["activity_smartsheet"])
+
+    @both_on
     def test_same_activity_sorted_by_real_name_before_masking(self):
         make_jira_user("acc-x", "나중이", "x@example.com")
         make_jira_user("acc-y", "가장먼저", "y@example.com")
