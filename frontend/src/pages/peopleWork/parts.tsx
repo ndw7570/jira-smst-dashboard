@@ -4,10 +4,9 @@ import type { WorkToolKey } from "../../api/peopleWork";
 import { sparkOf } from "./work";
 
 interface Stages {
-  task_total: number;
-  todo: number;
-  doing: number;
-  done: number;
+  task_total: number | null;
+  doing: number | null;
+  done: number | null;
 }
 
 type BarTone = "stage" | WorkToolKey;
@@ -25,12 +24,14 @@ function share(part: number, whole: number): string {
 export function StageBar({ stages, tone, rate }: { stages: Stages; tone: BarTone; rate: string }) {
   return (
     <div className="flex min-w-[200px] items-center gap-2">
-      {stages.task_total === 0 ? (
-        <span className="flex-1 text-ink-faint">맡은 작업 없음</span>
+      {stages.task_total === null ? (
+        <span className="flex-1" />
+      ) : stages.task_total === 0 ? (
+        <span className="flex-1 text-ink-faint">맡은 티켓 없음</span>
       ) : (
         <div aria-hidden="true" className="flex h-2.5 flex-1 gap-0.5 overflow-hidden rounded-full bg-track">
-          <span className={cx("h-full", BAR_FILL[tone].done)} style={{ width: share(stages.done, stages.task_total) }} />
-          <span className={cx("h-full", BAR_FILL[tone].doing)} style={{ width: share(stages.doing, stages.task_total) }} />
+          <span className={cx("h-full", BAR_FILL[tone].done)} style={{ width: share(stages.done ?? 0, stages.task_total) }} />
+          <span className={cx("h-full", BAR_FILL[tone].doing)} style={{ width: share(stages.doing ?? 0, stages.task_total) }} />
         </div>
       )}
       <span data-testid="rate" className="num w-11 text-right font-semibold text-ink">

@@ -12,7 +12,7 @@ import { periodDays } from "../period/period";
 import { usePeriod, useTodayKst } from "../period/usePeriod";
 import { sparkMax, StageLegend } from "./peopleWork/parts";
 import { usePeopleWorkParams } from "./peopleWork/usePeopleWorkParams";
-import { filterWork, parseSort, periodPhrase, sortWork, SORTS, TOOLS } from "./peopleWork/work";
+import { filterWork, hideIdle, parseSort, periodPhrase, sortWork, SORTS, TOOLS } from "./peopleWork/work";
 import { WORK_COLUMNS, WorkRow } from "./peopleWork/WorkRow";
 
 const TITLE = "사람별 업무";
@@ -34,14 +34,33 @@ function Kpi({ label, value, unit, line }: { label: string; value: string; unit:
   );
 }
 
+function orDash(value: number | null, format: (value: number) => string) {
+  return value === null ? "-" : format(value);
+}
+
 function Kpis({ summary, phrase }: { summary: PeopleWorkSummary; phrase: string }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <Kpi label="전체 사람" value={fmtNum(summary.people_total)} unit="명" line="계정이 있거나 맡은 작업이나 활동이 있는 사람" />
       <Kpi label="일한 사람" value={fmtNum(summary.people_active)} unit="명" line={`${phrase}에 활동이 1건 이상`} />
-      <Kpi label="맡은 작업" value={fmtNum(summary.task_total)} unit="건" line="담당자가 정해진 Jira 티켓과 Smartsheet 행" />
-      <Kpi label="전체 완료율" value={summary.rate === null ? "-" : String(summary.rate)} unit="%" line="완료 ÷ 맡은 작업" />
-      <Kpi label="기한 지난 작업" value={fmtNum(summary.overdue)} unit="건" line="미완료이고 기한이 오늘 전" />
+      <Kpi label="Jira 맡은 티켓" value={orDash(summary.task_total, fmtNum)} unit="건" line="담당자가 정해진 Jira 티켓" />
+      <Kpi label="Jira 완료율" value={orDash(summary.rate, String)} unit="%" line="완료 ÷ 맡은 티켓" />
+      <Kpi label="Jira 기한 지난 티켓" value={orDash(summary.overdue, fmtNum)} unit="건" line="미완료이고 기한이 오늘 전" />
     </div>
+  );
+}
+
+function HideIdle({ checked, onChange }: { checked: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <label className="inline-flex items-center gap-2 text-sm text-ink-2">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className={cx("size-4 accent-ink-2", focusRing)}
+      />
+      맡은 일과 활동이 없는 사람 숨기기
+    </label>
   );
 }
 
@@ -64,12 +83,12 @@ function reasonOf(error: unknown) {
 export function PeopleWorkPage() {
   const period = usePeriod();
   const today = useTodayKst();
-  const { tool, sort, query, setTool, setSort, setQuery } = usePeopleWorkParams();
+  const { tool, sort, query, hide, setTool, setSort, setQuery, setHide } = usePeopleWorkParams();
   const work = usePeopleWork({ from: period.from, to: period.to, tool }, true);
   const [opened, setOpened] = useState<Set<string> | null>(null);
   const phrase = periodPhrase(period.from, period.to, period.preset);
   const data = work.data;
-  const rows = data === undefined ? [] : sortWork(filterWork(data.people, query), sort);
+  const rows = data === undefined ? [] : sortWork(filterWork(hideIdle(data.people, hide), query), sort);
   const barMax = sparkMax(data === undefined ? [] : data.people.map((person) => person.daily));
   const days = periodDays(period.from, period.to);
 
@@ -106,6 +125,7 @@ export function PeopleWorkPage() {
                 </SegmentedItem>
               ))}
             </SegmentedControl>
+            <HideIdle checked={hide} onChange={setHide} />
             <SearchInput
               aria-label="이름, 이메일 검색"
               placeholder="이름, 이메일 검색"
@@ -135,8 +155,8 @@ export function PeopleWorkPage() {
                     <TableHeaderCell>이름</TableHeaderCell>
                     <TableHeaderCell>도구</TableHeaderCell>
                     <TableHeaderCell className="text-right">프로젝트</TableHeaderCell>
-                    <TableHeaderCell className="text-right">맡은 작업</TableHeaderCell>
-                    <TableHeaderCell>진행 단계와 완료율</TableHeaderCell>
+                    <TableHeaderCell className="text-right">맡은 티켓</TableHeaderCell>
+                    <TableHeaderCell>티켓 진행 단계와 완료율</TableHeaderCell>
                     <TableHeaderCell className="text-right">기한 지남</TableHeaderCell>
                     <TableHeaderCell className="text-right">활동</TableHeaderCell>
                     <TableHeaderCell>{`${phrase} 활동`}</TableHeaderCell>

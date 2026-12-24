@@ -159,9 +159,8 @@ describe("full print view [f5-2차-8 f5-16]", () => {
   it.each([FULL, SUMMARY])("%s has no 사람별 업무 even for an administrator with the switch on [f8-5]", async (path) => {
     serveMe(workAdmin);
     const requests = servePeopleWork((days) => ({
-      summary: { people_active: 1, task_total: 4, done_total: 2, rate: 50, overdue: 0 },
+      summary: { people_total: 1, people_active: 1, task_total: 4, done_total: 2, rate: 50, overdue: 0 },
       people: [workPerson(days)],
-      ss_sheets_without_assignee: 0,
     }));
     const { root } = await openReport(path);
     expect(root).not.toHaveTextContent("사람별 업무");

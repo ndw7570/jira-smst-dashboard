@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { PeopleWork, PeopleWorkTool, WorkPerson } from "../api/peopleWork";
 import { addDays, todayKst } from "../period/period";
 import { serveDashboard } from "../test/fixtures/dashboard";
-import { serveMe, servePeopleWork, workAdmin, workPerson, workUnit } from "../test/fixtures/peopleWork";
+import { serveMe, servePeopleWork, sheetUnit, workAdmin, workPerson, workUnit } from "../test/fixtures/peopleWork";
 import { renderApp } from "../test/renderApp";
 import { fail, operator, server } from "../test/server";
 
@@ -27,11 +27,13 @@ function people(days: number): WorkPerson[] {
       rate: 50,
       overdue: 2,
       activity: 30,
+      activity_jira: 10,
+      activity_smartsheet: 20,
       active_days: 4,
       last_activity_day: today,
       units: [
         workUnit({ id: "j:1", name: "합성 스페이스 가", activity: 10, overdue: 2 }),
-        workUnit({ tool: "smartsheet", id: "s:9007199254740001", name: "합성 시트 가", task_total: 2, todo: 0, doing: 1, done: 1, rate: 50, overdue: null, activity: 20 }),
+        sheetUnit({ id: "s:9007199254740001", name: "합성 시트 가", sheet_rate: null, activity: 20 }),
       ],
     }),
     workPerson(days, {
@@ -47,6 +49,8 @@ function people(days: number): WorkPerson[] {
       rate: 0,
       overdue: 0,
       activity: 12,
+      activity_jira: 12,
+      activity_smartsheet: 0,
       active_days: 2,
       last_activity_day: addDays(today, -3),
       units: [workUnit({ id: "j:2", name: "합성 스페이스 나", task_total: 9, todo: 9, doing: 0, done: 0, rate: 0, activity: 12 })],
@@ -56,19 +60,45 @@ function people(days: number): WorkPerson[] {
       name: "라마바",
       email: "c@example.com",
       tools: ["smartsheet"],
-      unit_count: 0,
-      task_total: 0,
-      todo: 0,
-      doing: 0,
-      done: 0,
+      unit_count: 1,
+      task_total: null,
+      todo: null,
+      doing: null,
+      done: null,
       rate: null,
       overdue: null,
-      activity: 3,
+      activity: 1,
+      activity_jira: 0,
+      activity_smartsheet: 1,
       active_days: 1,
       last_activity_day: addDays(today, -40),
-      units: [],
+      units: [sheetUnit({ id: "s:2", name: "합성 시트 A", sheet_rate: 33, activity: 1 })],
     }),
+    idlePerson(days),
   ];
+}
+
+function idlePerson(days: number): WorkPerson {
+  return workPerson(days, {
+    key: "d@example.com",
+    name: "사바아",
+    email: "d@example.com",
+    tools: [],
+    unit_count: 0,
+    task_total: 0,
+    todo: 0,
+    doing: 0,
+    done: 0,
+    rate: null,
+    overdue: 0,
+    activity: 0,
+    activity_jira: 0,
+    activity_smartsheet: 0,
+    active_days: 0,
+    last_activity_day: null,
+    daily: Array.from({ length: days }, () => 0),
+    units: [],
+  });
 }
 
 function body(days: number, tool: PeopleWorkTool = "all"): PeopleWork {
@@ -77,9 +107,27 @@ function body(days: number, tool: PeopleWorkTool = "all"): PeopleWork {
     units: person.units.filter((unit) => tool === "all" || unit.tool === tool),
   }));
   return {
-    summary: { people_active: 3, task_total: 15, done_total: 3, rate: 20, overdue: 2 },
+    summary: { people_total: 4, people_active: 3, task_total: 15, done_total: 3, rate: 20, overdue: 2 },
     people: list,
-    ss_sheets_without_assignee: 4,
+  };
+}
+
+function smartsheetBody(days: number): PeopleWork {
+  const list = people(days).map((person) => ({
+    ...person,
+    task_total: null,
+    todo: null,
+    doing: null,
+    done: null,
+    rate: null,
+    overdue: null,
+    activity: person.activity_smartsheet,
+    activity_jira: 0,
+    units: person.units.filter((unit) => unit.tool === "smartsheet"),
+  }));
+  return {
+    summary: { people_total: 4, people_active: 2, task_total: null, done_total: null, rate: null, overdue: null },
+    people: list,
   };
 }
 
@@ -137,10 +185,11 @@ describe("people work page [f8-5 f8-8]", () => {
     await loaded();
     expect(requests[0]).toEqual({ start: "2026-12-01", end: "2026-12-10", tool: "all" });
     const expected: [string, string, string][] = [
+      ["전체 사람", "4명", "계정이 있거나 맡은 작업이나 활동이 있는 사람"],
       ["일한 사람", "3명", "12.01 - 12.10에 활동이 1건 이상"],
-      ["맡은 작업", "15건", "담당자가 정해진 Jira 티켓과 Smartsheet 행"],
-      ["전체 완료율", "20%", "완료 ÷ 맡은 작업"],
-      ["기한 지난 작업", "2건", "미완료이고 기한이 오늘 전"],
+      ["Jira 맡은 티켓", "15건", "담당자가 정해진 Jira 티켓"],
+      ["Jira 완료율", "20%", "완료 ÷ 맡은 티켓"],
+      ["Jira 기한 지난 티켓", "2건", "미완료이고 기한이 오늘 전"],
     ];
     for (const [label, value, line] of expected) {
       const card = screen.getByRole("region", { name: label });
@@ -164,8 +213,8 @@ describe("people work page [f8-5 f8-8]", () => {
       "이름",
       "도구",
       "프로젝트",
-      "맡은 작업",
-      "진행 단계와 완료율",
+      "맡은 티켓",
+      "티켓 진행 단계와 완료율",
       "기한 지남",
       "활동",
       "12.01 - 12.10 활동",
@@ -180,8 +229,8 @@ describe("people work page [f8-5 f8-8]", () => {
   it("sorts by activity first and opens only the top row at the start", async () => {
     open();
     await loaded();
-    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바"]);
-    expect(personRows().map((button) => button.getAttribute("aria-expanded"))).toEqual(["true", "false", "false"]);
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
+    expect(personRows().map((button) => button.getAttribute("aria-expanded"))).toEqual(["true", "false", "false", "false"]);
     expect(screen.getByRole("table", { name: "가나다 Jira 스페이스" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "가나다 Smartsheet 시트" })).toBeInTheDocument();
   });
@@ -190,7 +239,7 @@ describe("people work page [f8-5 f8-8]", () => {
     open();
     const table = await loaded();
     const rows = within(table).getAllByRole("row").filter((row) => row.getAttribute("data-person") !== null);
-    const [first, second, third] = rows;
+    const [first, second, third, fourth] = rows;
     expect(within(first).getByText("가나다")).toBeInTheDocument();
     expect(within(first).getByText("a@example.com")).toBeInTheDocument();
     expect(within(first).getByText("Jira")).toBeInTheDocument();
@@ -198,12 +247,14 @@ describe("people work page [f8-5 f8-8]", () => {
     expect(within(first).getByTestId("overdue")).toHaveTextContent("2");
     expect(within(first).getByTestId("rate")).toHaveTextContent("50%");
     expect(within(first).getByTestId("last")).toHaveTextContent("오늘");
+    expect(within(first).getByTestId("tasks")).toHaveTextContent("티켓 6건");
+    expect(within(first).getByTestId("activity")).toHaveTextContent("티켓 10, 행 20");
     expect(within(second).getByTestId("last")).toHaveTextContent("3일 전");
     expect(within(second).getByTestId("overdue")).toHaveTextContent("0");
     expect(within(second).getByTestId("overdue")).toHaveClass("text-ink-faint");
     expect(within(third).getByTestId("rate")).toHaveTextContent("-");
     expect(within(third).getByTestId("overdue")).toHaveTextContent("-");
-    expect(within(third).getByText("맡은 작업 없음")).toBeInTheDocument();
+    expect(within(fourth).getByText("맡은 티켓 없음")).toBeInTheDocument();
   });
 
   it("opens several rows by click and by Enter, and closes them again", async () => {
@@ -229,7 +280,7 @@ describe("people work page [f8-5 f8-8]", () => {
     expect(side).toHaveTextContent("활동한 날4 / 10일");
     expect(side).toHaveTextContent("활동한 날 평균7.5건");
     expect(side).toHaveTextContent("마지막 활동오늘");
-    expect(side).toHaveTextContent("완료율50%");
+    expect(side).toHaveTextContent("티켓 완료율50%");
     expect(within(detail).getByRole("heading", { name: "Jira 스페이스 1개" })).toBeInTheDocument();
     expect(within(detail).getByRole("heading", { name: "Smartsheet 시트 1개" })).toBeInTheDocument();
     const jira = within(detail).getByRole("table", { name: "가나다 Jira 스페이스" });
@@ -245,9 +296,9 @@ describe("people work page [f8-5 f8-8]", () => {
     expect(jiraCells[0]).toBe("합성 스페이스 가");
     expect(jiraCells[3]).toBe("완료 2, 진행 중 1, 할 일 1");
     const sheet = within(detail).getByRole("table", { name: "가나다 Smartsheet 시트" });
-    expect(within(sheet).getAllByRole("columnheader")[0]).toHaveTextContent("시트");
+    expect(within(sheet).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["시트", "시트 전체 완료율", "활동"]);
     const sheetCells = within(within(sheet).getAllByRole("row")[1]).getAllByRole("cell").map((cell) => cell.textContent);
-    expect(sheetCells[4]).toBe("-");
+    expect(sheetCells).toEqual(["합성 시트 가", "-", "20"]);
   });
 
   it("gives one line instead of a group for a tool with no units", async () => {
@@ -256,11 +307,11 @@ describe("people work page [f8-5 f8-8]", () => {
     await userEvent.click(screen.getByRole("button", { name: "남덕가 펼치기" }));
     const detail = screen.getByTestId("detail-b@example.com");
     expect(within(detail).queryByRole("heading", { name: /Smartsheet 시트/ })).not.toBeInTheDocument();
-    expect(detail).toHaveTextContent("Smartsheet 는 맡은 행이 없어 나오지 않습니다.");
+    expect(detail).toHaveTextContent("활동한 시트가 없습니다.");
     await userEvent.click(screen.getByRole("button", { name: "라마바 펼치기" }));
     const third = screen.getByTestId("detail-c@example.com");
     expect(third).toHaveTextContent("맡은 티켓이나 활동이 있는 스페이스가 없습니다.");
-    expect(within(third).getByRole("list", { name: "라마바 요약" })).toHaveTextContent("완료율-");
+    expect(within(third).getByRole("list", { name: "라마바 요약" })).toHaveTextContent("티켓 완료율-");
   });
 
   it("keeps Hangul whole while composing 남덕 and leaves only that person [f8 끝 기준]", async () => {
@@ -270,7 +321,7 @@ describe("people work page [f8-5 f8-8]", () => {
     fireEvent.compositionStart(box);
     for (const text of ["ㄴ", "나", "남", "남ㄷ", "남더", "남덕"]) fireEvent.change(box, { target: { value: text } });
     expect(box.value).toBe("남덕");
-    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바"]);
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
     fireEvent.compositionEnd(box, { target: { value: "남덕" } });
     await waitFor(() => expect(nameOrder()).toEqual(["남덕가"]));
     expect(box.value).toBe("남덕");
@@ -303,12 +354,12 @@ describe("people work page [f8-5 f8-8]", () => {
       "기한 지난 작업 많은 순",
     ]);
     await userEvent.selectOptions(select, "맡은 작업 많은 순");
-    expect(nameOrder()).toEqual(["남덕가", "가나다", "라마바"]);
+    expect(nameOrder()).toEqual(["남덕가", "가나다", "사바아", "라마바"]);
     expect(router.state.location.search).toContain("sort=tasks");
     await userEvent.selectOptions(select, "완료율 높은 순");
-    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바"]);
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
     await userEvent.selectOptions(select, "기한 지난 작업 많은 순");
-    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바"]);
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "사바아", "라마바"]);
   });
 
   it("asks again with the tool and keeps it in the address", async () => {
@@ -366,5 +417,72 @@ describe("people work page [f8-5 f8-8]", () => {
     server.use(http.get("*/api/usage/people-work/", () => fail(403, "people_work_disabled", "꺼져 있습니다")));
     renderApp(`/people-work?${PERIOD}`);
     expect(await screen.findByRole("alert")).toHaveTextContent("데이터를 불러오지 못했습니다. 꺼져 있습니다");
+  });
+});
+
+const rowOf = (table: HTMLElement, key: string) =>
+  within(table).getAllByRole("row").find((item) => item.getAttribute("data-person") === key) as HTMLElement;
+
+describe("people work rule 11: everyone and Smartsheet activity only [f8-11]", () => {
+  it("lists C with no work as 0 and -, hides C with the checkbox and keeps it in the address", async () => {
+    const { router } = open();
+    const table = await loaded();
+    const row = rowOf(table, "d@example.com");
+    expect(within(row).getByTestId("tasks")).toHaveTextContent("티켓 0건");
+    expect(within(row).getByTestId("rate")).toHaveTextContent("-");
+    expect(within(row).getByTestId("overdue")).toHaveTextContent("0");
+    expect(within(row).getByTestId("activity")).toHaveTextContent("티켓 0, 행 0");
+    expect(within(row).getByTestId("last")).toHaveTextContent("활동 없음");
+    const hide = screen.getByRole("checkbox", { name: "맡은 일과 활동이 없는 사람 숨기기" });
+    expect(hide).not.toBeChecked();
+    await userEvent.click(hide);
+    expect(hide).toBeChecked();
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바"]);
+    expect(router.state.location.search).toContain("hide=idle");
+    await userEvent.click(hide);
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
+    expect(router.state.location.search).not.toContain("hide=");
+  });
+
+  it("keeps hiding after a reload from the address and works with the search and the sort", async () => {
+    open(`?${PERIOD}&hide=idle&sort=tasks`);
+    await loaded();
+    expect(screen.getByRole("checkbox", { name: "맡은 일과 활동이 없는 사람 숨기기" })).toBeChecked();
+    expect(nameOrder()).toEqual(["남덕가", "가나다", "라마바"]);
+    await userEvent.type(screen.getByRole("searchbox", { name: "이름, 이메일 검색" }), "d@ex");
+    expect(await screen.findByText("「d@ex」에 맞는 사람이 없습니다. 이름이나 이메일 일부로 찾아 보세요.")).toBeInTheDocument();
+  });
+
+  it("shows B who changed a row of sheet A with row activity 1, no ticket numbers and 시트 전체 완료율 33%", async () => {
+    open();
+    const table = await loaded();
+    const row = rowOf(table, "c@example.com");
+    expect(within(row).getByTestId("activity")).toHaveTextContent("티켓 0, 행 1");
+    expect(within(row).getByTestId("tasks")).toHaveTextContent(/^-$/);
+    expect(within(row).getByTestId("rate")).toHaveTextContent(/^-$/);
+    expect(within(row).getByTestId("overdue")).toHaveTextContent(/^-$/);
+    expect(within(row).queryByText("맡은 티켓 없음")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "라마바 펼치기" }));
+    const sheet = within(screen.getByTestId("detail-c@example.com")).getByRole("table", { name: "라마바 Smartsheet 시트" });
+    const cells = within(within(sheet).getAllByRole("row")[1]).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(cells).toEqual(["합성 시트 A", "33%", "1"]);
+  });
+
+  it("shows - for the Jira numbers when Smartsheet is chosen and only rows in the activity", async () => {
+    open(`?${PERIOD}&tool=smartsheet`, (days) => smartsheetBody(days));
+    const table = await loaded();
+    for (const label of ["Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지난 티켓"]) {
+      expect(within(screen.getByRole("region", { name: label })).getByText("-")).toBeInTheDocument();
+    }
+    expect(screen.getByRole("region", { name: "전체 사람" })).toHaveTextContent("4명");
+    const row = rowOf(table, "a@example.com");
+    expect(within(row).getByTestId("activity")).toHaveTextContent(/^행 20$/);
+    expect(within(row).getByTestId("tasks")).toHaveTextContent(/^-$/);
+  });
+
+  it("shows only tickets in the activity when Jira is chosen", async () => {
+    open(`?${PERIOD}&tool=jira`);
+    const table = await loaded();
+    expect(within(rowOf(table, "a@example.com")).getByTestId("activity")).toHaveTextContent(/^티켓 10$/);
   });
 });

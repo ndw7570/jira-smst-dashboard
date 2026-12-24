@@ -26,7 +26,7 @@ export function parseWorkTool(value: string | null): PeopleWorkTool {
 
 const SORT_VALUE: Record<WorkSort, (person: WorkPerson) => number> = {
   activity: (person) => person.activity,
-  tasks: (person) => person.task_total,
+  tasks: (person) => person.task_total ?? -1,
   rate: (person) => person.rate ?? -1,
   overdue: (person) => person.overdue ?? -1,
 };
@@ -40,6 +40,11 @@ export function filterWork(people: WorkPerson[], query: string): WorkPerson[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") return people;
   return people.filter((person) => person.name.toLowerCase().includes(needle) || person.email.toLowerCase().includes(needle));
+}
+
+export function hideIdle(people: WorkPerson[], hide: boolean): WorkPerson[] {
+  if (!hide) return people;
+  return people.filter((person) => person.activity > 0 || (person.task_total ?? 0) > 0);
 }
 
 export function unitsByActivity(units: WorkUnit[]): WorkUnit[] {

@@ -159,14 +159,13 @@ describe("criteria page #15", () => {
   });
 });
 
-describe("criteria 사람별 업무 group [f8-5 f8-8]", () => {
+describe("criteria 사람별 업무 group [f8-5 f8-8 f8-11]", () => {
   const work = () => ({
-    summary: { people_active: 0, task_total: 0, done_total: 0, rate: null, overdue: 0 },
+    summary: { people_total: 0, people_active: 0, task_total: 0, done_total: 0, rate: null, overdue: 0 },
     people: [],
-    ss_sheets_without_assignee: 7,
   });
 
-  it("defines the people work words, says Smartsheet is not by period and counts sheets without an assignee column", async () => {
+  it("says ticket words are Jira only, Smartsheet counts activity only, defines 시트 전체 완료율 and needs no people work call", async () => {
     serveMe(workAdmin);
     const requests = servePeopleWork(work);
     renderApp("/criteria");
@@ -176,22 +175,26 @@ describe("criteria 사람별 업무 group [f8-5 f8-8]", () => {
       "진행 단계",
       "완료율",
       "기한 지남",
+      "Smartsheet",
+      "시트 전체 완료율",
       "활동",
       "일한 사람",
+      "전체 사람",
       "프로젝트",
       "완료 티켓 범위",
       "지금 미완료",
-      "Smartsheet 기준",
-      "담당자 칸 없는 시트",
     ]);
-    const lines = within(group).getAllByRole("definition").map((line) => line.textContent);
-    expect(lines[4]).toBe("조회 기간에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아님");
-    expect(lines[7]).toBe("최근 365일 안에 완료된 것만 받습니다");
-    expect(lines[8]).toBe("고른 기간과 상관없이 지금 기준");
-    expect(lines[9]).toBe("조회 기간 기준이 아니라 마지막으로 읽은 날(하루 1회) 기준. 기한 지남도 읽은 날 기준");
-    expect(await within(group).findByText("7개. 이 시트의 행은 맡은 작업에 들어가지 않습니다")).toBeInTheDocument();
-    expect(requests[0].tool).toBe("all");
+    const lines = within(group).getAllByRole("definition").map((line) => line.textContent ?? "");
+    for (const index of [0, 1, 2, 3]) expect(lines[index].startsWith("Jira 만.")).toBe(true);
+    expect(lines[4]).toContain("Smartsheet 는 시트마다 칸이 달라 활동만 셉니다");
+    expect(lines[5]).toContain("이 사람 몫이 아니라 시트 전체");
+    expect(lines[6]).toBe("조회 기간에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아님");
+    expect(await within(group).findByText("최근 365일 안에 완료된 것만 받습니다")).toBeInTheDocument();
+    expect(lines[11]).toBe("고른 기간과 상관없이 지금 기준");
+    expect(group).not.toHaveTextContent("담당자 칸 없는 시트");
+    expect(group).not.toHaveTextContent("Smartsheet 기준");
     expect(group.textContent).not.toContain("·");
+    expect(requests).toEqual([]);
   });
 
   it.each([

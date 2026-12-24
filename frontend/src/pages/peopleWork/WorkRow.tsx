@@ -9,12 +9,41 @@ export const WORK_COLUMNS = 9;
 
 const GROUP: Record<WorkToolKey, { title: string; unit: string; empty: string }> = {
   jira: { title: "Jira 스페이스", unit: "스페이스", empty: "맡은 티켓이나 활동이 있는 스페이스가 없습니다." },
-  smartsheet: { title: "Smartsheet 시트", unit: "시트", empty: "맡은 행이나 활동이 있는 시트가 없습니다." },
+  smartsheet: { title: "Smartsheet 시트", unit: "시트", empty: "활동한 시트가 없습니다." },
 };
 
-const SHEETS_LEFT_OUT = "Smartsheet 는 맡은 행이 없어 나오지 않습니다.";
+const UNIT_HEADS: Record<WorkToolKey, string[]> = {
+  jira: ["맡은 작업", "진행 단계와 완료율", "단계별 수", "기한 지남", "활동"],
+  smartsheet: ["시트 전체 완료율", "활동"],
+};
 
-const UNIT_HEADS = ["맡은 작업", "진행 단계와 완료율", "단계별 수", "기한 지남", "활동"];
+const LEFT_HEADS = new Set(["진행 단계와 완료율"]);
+
+function JiraCells({ unit }: { unit: WorkUnit }) {
+  return (
+    <>
+      <TableCell className="num text-right">{fmtCount(unit.task_total)}</TableCell>
+      <TableCell>
+        <StageBar stages={unit} tone="jira" rate={rateText(unit.rate)} />
+      </TableCell>
+      <TableCell className="text-right">{`완료 ${unit.done ?? "-"}, 진행 중 ${unit.doing ?? "-"}, 할 일 ${unit.todo ?? "-"}`}</TableCell>
+      <TableCell className="text-right">
+        <Overdue value={unit.overdue} />
+      </TableCell>
+    </>
+  );
+}
+
+function fmtCount(value: number | null): string {
+  return value === null ? "-" : fmtNum(value);
+}
+
+function ActivityText({ person, choice }: { person: WorkPerson; choice: PeopleWorkTool }) {
+  const parts: string[] = [];
+  if (choice !== "smartsheet") parts.push(`티켓 ${fmtNum(person.activity_jira)}`);
+  if (choice !== "jira") parts.push(`행 ${fmtNum(person.activity_smartsheet)}`);
+  return <>{parts.join(", ")}</>;
+}
 
 function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkToolKey; units: WorkUnit[] }) {
   const group = GROUP[tool];
@@ -29,8 +58,8 @@ function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkTool
           <TableHead>
             <TableRow>
               <TableHeaderCell>{group.unit}</TableHeaderCell>
-              {UNIT_HEADS.map((head) => (
-                <TableHeaderCell key={head} className={head === "진행 단계와 완료율" ? undefined : "text-right"}>
+              {UNIT_HEADS[tool].map((head) => (
+                <TableHeaderCell key={head} className={LEFT_HEADS.has(head) ? undefined : "text-right"}>
                   {head}
                 </TableHeaderCell>
               ))}
@@ -40,14 +69,11 @@ function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkTool
             {unitsByActivity(units).map((unit) => (
               <TableRow key={unit.id}>
                 <TableCell className="whitespace-normal">{unit.name}</TableCell>
-                <TableCell className="num text-right">{fmtNum(unit.task_total)}</TableCell>
-                <TableCell>
-                  <StageBar stages={unit} tone={tool} rate={rateText(unit.rate)} />
-                </TableCell>
-                <TableCell className="text-right">{`완료 ${unit.done}, 진행 중 ${unit.doing}, 할 일 ${unit.todo}`}</TableCell>
-                <TableCell className="text-right">
-                  <Overdue value={unit.overdue} />
-                </TableCell>
+                {tool === "jira" ? (
+                  <JiraCells unit={unit} />
+                ) : (
+                  <TableCell className="num text-right">{rateText(unit.sheet_rate ?? null)}</TableCell>
+                )}
                 <TableCell className="num text-right">{fmtNum(unit.activity)}</TableCell>
               </TableRow>
             ))}
@@ -58,11 +84,10 @@ function UnitGroup({ person, tool, units }: { person: WorkPerson; tool: WorkTool
   );
 }
 
-function ToolPart({ person, tool, choice }: { person: WorkPerson; tool: WorkToolKey; choice: PeopleWorkTool }) {
+function ToolPart({ person, tool }: { person: WorkPerson; tool: WorkToolKey }) {
   const units = person.units.filter((unit) => unit.tool === tool);
   if (units.length > 0) return <UnitGroup person={person} tool={tool} units={units} />;
-  const line = tool === "smartsheet" && choice === "all" ? SHEETS_LEFT_OUT : GROUP[tool].empty;
-  return <p className="py-1.5 text-sm text-ink-3">{line}</p>;
+  return <p className="py-1.5 text-sm text-ink-3">{GROUP[tool].empty}</p>;
 }
 
 function Side({ person, days, last }: { person: WorkPerson; days: number; last: string }) {
@@ -70,7 +95,7 @@ function Side({ person, days, last }: { person: WorkPerson; days: number; last: 
     ["활동한 날", `${person.active_days} / ${days}일`],
     ["활동한 날 평균", `${perActiveDay(person.activity, person.active_days)}건`],
     ["마지막 활동", last],
-    ["완료율", rateText(person.rate)],
+    ["티켓 완료율", rateText(person.rate)],
   ];
   return (
     <ul aria-label={`${person.name} 요약`} className="flex flex-col">
@@ -131,14 +156,18 @@ export function WorkRow({
           <ToolTags tools={person.tools} />
         </TableCell>
         <TableCell className="num text-right">{fmtNum(person.unit_count)}</TableCell>
-        <TableCell className="num text-right">{fmtNum(person.task_total)}</TableCell>
+        <TableCell data-testid="tasks" className="num text-right">
+          {person.task_total === null ? "-" : `티켓 ${fmtNum(person.task_total)}건`}
+        </TableCell>
         <TableCell>
           <StageBar stages={person} tone="stage" rate={rateText(person.rate)} />
         </TableCell>
         <TableCell className="text-right">
           <Overdue value={person.overdue} />
         </TableCell>
-        <TableCell className="num text-right font-semibold text-ink">{fmtNum(person.activity)}</TableCell>
+        <TableCell data-testid="activity" className="num text-right font-semibold text-ink">
+          <ActivityText person={person} choice={choice} />
+        </TableCell>
         <TableCell>
           <Spark daily={person.daily} max={sparkMax} />
         </TableCell>
@@ -151,7 +180,7 @@ export function WorkRow({
               <Side person={person} days={days} last={last} />
               <div className="flex flex-col gap-3.5">
                 {tools.map((tool) => (
-                  <ToolPart key={tool} person={person} tool={tool} choice={choice} />
+                  <ToolPart key={tool} person={person} tool={tool} />
                 ))}
               </div>
             </div>

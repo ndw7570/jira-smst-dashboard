@@ -25,6 +25,23 @@ export function workUnit(overrides: Partial<WorkUnit> = {}): WorkUnit {
   };
 }
 
+export function sheetUnit(overrides: Partial<WorkUnit> = {}): WorkUnit {
+  return {
+    tool: "smartsheet",
+    id: "s:20001",
+    name: "합성 시트 가",
+    task_total: null,
+    todo: null,
+    doing: null,
+    done: null,
+    rate: null,
+    overdue: null,
+    sheet_rate: null,
+    activity: 1,
+    ...overrides,
+  };
+}
+
 export function workPerson(days: number, overrides: Partial<WorkPerson> = {}): WorkPerson {
   return {
     key: "a@example.com",
@@ -39,6 +56,8 @@ export function workPerson(days: number, overrides: Partial<WorkPerson> = {}): W
     rate: 50,
     overdue: 0,
     activity: 6,
+    activity_jira: 6,
+    activity_smartsheet: 0,
     active_days: 3,
     last_activity_day: null,
     daily: Array.from({ length: days }, (_, index) => (index % 3 === 0 ? 2 : 0)),
