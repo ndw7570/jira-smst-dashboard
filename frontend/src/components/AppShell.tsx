@@ -5,7 +5,7 @@ import { ApiError } from "../api/envelope";
 import { useIsAdmin, useShowsPeopleWork } from "../auth/useMe";
 import { PeriodControl } from "../period/PeriodControl";
 import { periodSearch, usePeriod, usePresetFollowsToday } from "../period/usePeriod";
-import { allTabs, showsPeriod, visibleTabs } from "../tabs";
+import { allTabs, showsPeriod, subTabsFor, visibleTabs, type TabItem } from "../tabs";
 import { ownSearch, tabSearch, TabMemoryContext, type TabMemory } from "../tabMemory";
 import { UnitPanelProvider } from "../unit/UnitPanelProvider";
 import { TopBar } from "./TopBar";
@@ -44,11 +44,13 @@ export function AppShell() {
   const [params] = useSearchParams();
   const search = periodSearch(params);
   const tabs = visibleTabs(isAdmin, peopleWork);
+  const subTabs = subTabsFor(tabs, pathname);
   const withPeriod = showsPeriod(pathname);
   const [memory, setMemory] = useState<TabMemory>({});
   const own = ownSearch(params);
   const known = allTabs.some((tab) => tab.to === pathname);
   if (known && (memory[pathname] ?? "") !== own) setMemory({ ...memory, [pathname]: own });
+  const linkTo = (tab: TabItem) => ({ pathname: tab.to, search: tabSearch(search, memory[tab.to]) });
 
   return (
     <TabMemoryContext.Provider value={memory}>
@@ -62,7 +64,8 @@ export function AppShell() {
                   {tabs.map((tab) => (
                     <TabNavigationLink
                       key={tab.to}
-                      to={{ pathname: tab.to, search: tabSearch(search, memory[tab.to]) }}
+                      to={linkTo(tab)}
+                      active={subTabs.length > 0 && tab.to === subTabs[0].to}
                     >
                       {tab.label}
                     </TabNavigationLink>
@@ -74,6 +77,15 @@ export function AppShell() {
                   </div>
                 ) : null}
               </div>
+              {subTabs.length === 0 ? null : (
+                <TabNavigation aria-label="이용자별 프로젝트 현황 메뉴" className="-mx-3">
+                  {subTabs.map((tab) => (
+                    <TabNavigationLink key={tab.to} to={linkTo(tab)} className="py-2">
+                      {tab.label}
+                    </TabNavigationLink>
+                  ))}
+                </TabNavigation>
+              )}
             </div>
           </header>
           <main className="px-6 py-6">{withPeriod ? <Main /> : <Outlet />}</main>

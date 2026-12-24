@@ -1,14 +1,14 @@
 import type { PeopleWorkTool, WorkPerson, WorkUnit } from "../../api/peopleWork";
 import { periodLabel, type Preset } from "../../period/period";
 
-export type WorkSort = "activity" | "tasks" | "rate" | "overdue";
+export type WorkSortColumn = "projects" | "tasks" | "start" | "end" | "overdue" | "stages" | "activity" | "last";
 
-export const SORTS: [WorkSort, string][] = [
-  ["activity", "활동 많은 순"],
-  ["tasks", "맡은 작업 많은 순"],
-  ["rate", "완료율 높은 순"],
-  ["overdue", "기한 지난 작업 많은 순"],
-];
+export interface WorkSort {
+  column: WorkSortColumn;
+  direction: "asc" | "desc";
+}
+
+export const DEFAULT_WORK_SORT: WorkSort = { column: "activity", direction: "desc" };
 
 export const TOOLS: [PeopleWorkTool, string][] = [
   ["all", "전체"],
@@ -16,24 +16,51 @@ export const TOOLS: [PeopleWorkTool, string][] = [
   ["smartsheet", "Smartsheet"],
 ];
 
+const SORT_VALUE: Record<WorkSortColumn, (person: WorkPerson) => number | string | null> = {
+  projects: (person) => person.unit_count,
+  tasks: (person) => person.task_total,
+  start: (person) => person.start_date,
+  end: (person) => person.end_date,
+  overdue: (person) => person.overdue,
+  stages: (person) => person.rate,
+  activity: (person) => person.activity,
+  last: (person) => person.last_activity_day,
+};
+
+function isSortColumn(value: string): value is WorkSortColumn {
+  return value in SORT_VALUE;
+}
+
 export function parseSort(value: string | null): WorkSort {
-  return SORTS.find(([key]) => key === value)?.[0] ?? "activity";
+  const [column, direction] = (value ?? "").split(":");
+  if (!isSortColumn(column) || (direction !== "asc" && direction !== "desc")) return DEFAULT_WORK_SORT;
+  return { column, direction };
+}
+
+export function formatSort(sort: WorkSort): string | null {
+  const isDefault = sort.column === DEFAULT_WORK_SORT.column && sort.direction === DEFAULT_WORK_SORT.direction;
+  return isDefault ? null : `${sort.column}:${sort.direction}`;
+}
+
+export function nextWorkSort(current: WorkSort, column: WorkSortColumn): WorkSort {
+  if (current.column !== column) return { column, direction: "asc" };
+  return { column, direction: current.direction === "asc" ? "desc" : "asc" };
 }
 
 export function parseWorkTool(value: string | null): PeopleWorkTool {
   return TOOLS.find(([key]) => key === value)?.[0] ?? "all";
 }
 
-const SORT_VALUE: Record<WorkSort, (person: WorkPerson) => number> = {
-  activity: (person) => person.activity,
-  tasks: (person) => person.task_total ?? -1,
-  rate: (person) => person.rate ?? -1,
-  overdue: (person) => person.overdue ?? -1,
-};
-
 export function sortWork(people: WorkPerson[], sort: WorkSort): WorkPerson[] {
-  const value = SORT_VALUE[sort];
-  return [...people].sort((a, b) => value(b) - value(a));
+  const value = SORT_VALUE[sort.column];
+  const sign = sort.direction === "asc" ? 1 : -1;
+  return [...people].sort((a, b) => {
+    const left = value(a);
+    const right = value(b);
+    if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+    if (left === right) return 0;
+    return (left < right ? -1 : 1) * sign;
+  });
 }
 
 export function filterWork(people: WorkPerson[], query: string): WorkPerson[] {

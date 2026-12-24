@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useDashboard, type Person } from "../api/dashboard";
 import { ErrorBox } from "../components/ErrorBox";
 import { SearchInput } from "../components/SearchInput";
+import { ariaSortOf, SortButton } from "../components/SortButton";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { SegmentedControl, SegmentedItem } from "../components/ui/SegmentedControl";
@@ -105,9 +106,7 @@ export function PeoplePage() {
       return next;
     });
 
-  const ariaSort = (column: SortColumn) =>
-    sort?.column === column ? (sort.direction === "asc" ? "ascending" : "descending") : "none";
-  const arrow = (column: SortColumn) => (sort?.column === column ? (sort.direction === "asc" ? " ▲" : " ▼") : "");
+  const directionOf = (column: SortColumn) => (sort?.column === column ? sort.direction : null);
 
   return (
     <section className="flex min-w-0 flex-col gap-4">
@@ -157,18 +156,16 @@ export function PeoplePage() {
                   ) : (
                     <TableHeaderCell
                       key={column}
-                      aria-sort={ariaSort(column)}
+                      aria-sort={ariaSortOf(directionOf(column))}
                       className={cx(columnClass(column, mirrored), column === "name" && NAME_HEAD)}
                     >
-                      <button
-                        type="button"
-                        aria-label={wide ? COUNT_NAME[column] : undefined}
+                      <SortButton
+                        direction={directionOf(column)}
+                        label={wide ? COUNT_NAME[column] : undefined}
                         onClick={() => toggleSort(column)}
-                        className="font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                       >
                         {wide && COUNT_NAME[column] !== undefined ? COUNT_LABEL : COLUMN_LABEL[column]}
-                        <span aria-hidden="true">{arrow(column)}</span>
-                      </button>
+                      </SortButton>
                     </TableHeaderCell>
                   ),
                 )}

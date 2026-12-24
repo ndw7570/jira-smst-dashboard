@@ -1,10 +1,12 @@
 import { useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { WorkStage } from "../../api/peopleWork";
+import { ariaSortOf, SortButton, type SortArrow } from "../../components/SortButton";
 import { TableCell, TableHeaderCell } from "../../components/ui/Table";
 import { dayDot, fmtNum } from "../../format";
 import { cx, focusRing } from "../../lib/cx";
 import { useTodayKst } from "../../period/usePeriod";
+import type { WorkSort, WorkSortColumn } from "./work";
 
 export type WorkTable = "person" | "jira" | "smartsheet" | "ticket";
 
@@ -109,11 +111,57 @@ export function InfoTip({ label, text, glyph, className }: { label: string; text
   );
 }
 
-export function ColumnHead({ head, tip, right }: { head: string; tip?: string; right: boolean }) {
+export interface HeadSort {
+  sort: WorkSort;
+  onSort: (column: WorkSortColumn) => void;
+}
+
+const SORT_BY_KEY: Partial<Record<WorkColumnKey, WorkSortColumn>> = {
+  tasks: "tasks",
+  start: "start",
+  end: "end",
+  overdue: "overdue",
+  stages: "stages",
+  activity: "activity",
+  last: "last",
+};
+
+const SORT_BY_LEAD: Record<string, WorkSortColumn> = { 프로젝트: "projects" };
+
+function HeadText({ head, column, sorting }: { head: string; column: WorkSortColumn | undefined; sorting?: HeadSort }) {
+  if (column === undefined || sorting === undefined) return <span data-head>{head}</span>;
   return (
-    <TableHeaderCell className={right ? "text-right" : undefined}>
+    <SortButton direction={arrowFor(column, sorting)} onClick={() => sorting.onSort(column)}>
+      <span data-head>{head}</span>
+    </SortButton>
+  );
+}
+
+function arrowFor(column: WorkSortColumn | undefined, sorting: HeadSort | undefined): SortArrow {
+  return sorting !== undefined && sorting.sort.column === column ? sorting.sort.direction : null;
+}
+
+function ariaSortFor(column: WorkSortColumn | undefined, sorting: HeadSort | undefined) {
+  return column === undefined || sorting === undefined ? undefined : ariaSortOf(arrowFor(column, sorting));
+}
+
+export function ColumnHead({
+  head,
+  tip,
+  right,
+  column,
+  sorting,
+}: {
+  head: string;
+  tip?: string;
+  right: boolean;
+  column?: WorkSortColumn;
+  sorting?: HeadSort;
+}) {
+  return (
+    <TableHeaderCell aria-sort={ariaSortFor(column, sorting)} className={right ? "text-right" : undefined}>
       <span className={cx("inline-flex items-center gap-1", right && "justify-end")}>
-        <span data-head>{head}</span>
+        <HeadText head={head} column={column} sorting={sorting} />
         {tip === undefined ? null : (
           <InfoTip label={`${head} 안내`} text={tip} glyph="!" className="border border-line-strong text-ink-3" />
         )}
@@ -122,16 +170,23 @@ export function ColumnHead({ head, tip, right }: { head: string; tip?: string; r
   );
 }
 
-export function WorkHeads({ table, phrase, lead }: { table: WorkTable; phrase: string; lead: string[] }) {
+export function WorkHeads({ table, phrase, lead, sorting }: { table: WorkTable; phrase: string; lead: string[]; sorting?: HeadSort }) {
   return (
     <>
       {lead.map((head) => (
-        <TableHeaderCell key={head}>
-          <span data-head>{head}</span>
+        <TableHeaderCell key={head} aria-sort={ariaSortFor(SORT_BY_LEAD[head], sorting)}>
+          <HeadText head={head} column={SORT_BY_LEAD[head]} sorting={sorting} />
         </TableHeaderCell>
       ))}
       {columnsFor(table).map((column) => (
-        <ColumnHead key={column.key} head={column.head(phrase, table)} tip={column.tip} right={column.right} />
+        <ColumnHead
+          key={column.key}
+          head={column.head(phrase, table)}
+          tip={column.tip}
+          right={column.right}
+          column={SORT_BY_KEY[column.key]}
+          sorting={sorting}
+        />
       ))}
     </>
   );

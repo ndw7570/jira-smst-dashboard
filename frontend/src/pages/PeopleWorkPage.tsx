@@ -12,7 +12,7 @@ import { periodDays } from "../period/period";
 import { usePeriod, useTodayKst } from "../period/usePeriod";
 import { sparkMax, StageLegend } from "./peopleWork/parts";
 import { usePeopleWorkParams } from "./peopleWork/usePeopleWorkParams";
-import { filterWork, hideIdle, parseSort, periodPhrase, sortWork, SORTS, TOOLS } from "./peopleWork/work";
+import { filterWork, hideIdle, periodPhrase, sortWork, TOOLS } from "./peopleWork/work";
 import { WorkHeads } from "./peopleWork/columns";
 import { TicketDialog } from "./peopleWork/TicketDialog";
 import { PERSON_LEAD, WORK_COLUMNS, WorkRow, type TicketTarget } from "./peopleWork/WorkRow";
@@ -20,8 +20,6 @@ import { PERSON_LEAD, WORK_COLUMNS, WorkRow, type TicketTarget } from "./peopleW
 const TITLE = "이용자별 프로젝트 현황";
 
 const LEAD = "누가 어느 프로젝트에서 얼마나 일하고, 맡은 일을 얼마나 끝냈는지 봅니다. 사람을 누르면 프로젝트별로 펼쳐집니다.";
-
-const selectClass = cx("min-h-9 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink-2", focusRing);
 
 function Kpi({ label, value, unit, line }: { label: string; value: string; unit: string; line: string }) {
   return (
@@ -61,7 +59,7 @@ function HideIdle({ checked, onChange }: { checked: boolean; onChange: (next: bo
         onChange={(event) => onChange(event.target.checked)}
         className={cx("size-4 accent-ink-2", focusRing)}
       />
-      맡은 일과 활동이 없는 사람 숨기기
+      활동인원만
     </label>
   );
 }
@@ -85,7 +83,7 @@ function reasonOf(error: unknown) {
 export function PeopleWorkPage() {
   const period = usePeriod();
   const today = useTodayKst();
-  const { tool, sort, query, hide, setTool, setSort, setQuery, setHide } = usePeopleWorkParams();
+  const { tool, sort, query, hide, setTool, toggleSort, setQuery, setHide } = usePeopleWorkParams();
   const work = usePeopleWork({ from: period.from, to: period.to, tool }, true);
   const [opened, setOpened] = useState<Set<string> | null>(null);
   const [detail, setDetail] = useState<TicketTarget | null>(null);
@@ -136,18 +134,6 @@ export function PeopleWorkPage() {
               onCommit={setQuery}
               className="w-60 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-sm"
             />
-            <select
-              aria-label="정렬"
-              value={sort}
-              onChange={(event) => setSort(parseSort(event.target.value))}
-              className={selectClass}
-            >
-              {SORTS.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
             <StageLegend />
           </div>
           <Card className="p-0">
@@ -155,7 +141,7 @@ export function PeopleWorkPage() {
               <Table aria-label={TITLE} className="min-w-[1320px]">
                 <TableHead>
                   <TableRow>
-                    <WorkHeads table="person" phrase={phrase} lead={PERSON_LEAD} />
+                    <WorkHeads table="person" phrase={phrase} lead={PERSON_LEAD} sorting={{ sort, onSort: toggleSort }} />
                   </TableRow>
                 </TableHead>
                 <TableBody>

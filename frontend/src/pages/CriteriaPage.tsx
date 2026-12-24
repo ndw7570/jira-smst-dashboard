@@ -58,6 +58,7 @@ function PeopleWorkWords() {
     ...PEOPLE_WORK_WORDS,
     ["완료 티켓 범위", `최근 ${maxDays}일 안에 완료된 것만 받습니다`],
     ["지금 미완료", "고른 기간과 상관없이 지금 기준"],
+    ["활동인원만", "고른 기간에 맡은 일이나 활동이 1건 이상인 사람만 보입니다."],
   ];
   return <Words title="이용자별 프로젝트 현황" words={words} />;
 }

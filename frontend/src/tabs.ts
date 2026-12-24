@@ -16,13 +16,22 @@ export const accountsTab: TabItem = { to: "/accounts", label: "계정 관리", p
 
 export const peopleWorkTab: TabItem = { to: "/people-work", label: "이용자별 프로젝트 현황", period: true };
 
+export const peopleSubTabs: TabItem[] = [
+  { to: "/people-work", label: "프로젝트 현황", period: true },
+  { to: "/people", label: "이용자 현황", period: true },
+];
+
 export const allTabs: TabItem[] = [...mainTabs, peopleWorkTab, accountsTab];
 
 export function visibleTabs(isAdmin: boolean, peopleWork = false): TabItem[] {
   if (!isAdmin) return mainTabs;
-  const work = peopleWork ? [peopleWorkTab] : [];
-  const withWork = mainTabs.flatMap((tab) => (tab.to === "/people" ? [tab, ...work] : [tab]));
+  const withWork = peopleWork ? mainTabs.map((tab) => (tab.to === "/people" ? peopleWorkTab : tab)) : mainTabs;
   return [...withWork.filter((tab) => tab.to !== "/criteria"), accountsTab, ...withWork.filter((tab) => tab.to === "/criteria")];
+}
+
+export function subTabsFor(tabs: TabItem[], pathname: string): TabItem[] {
+  if (!tabs.includes(peopleWorkTab)) return [];
+  return peopleSubTabs.some((tab) => tab.to === pathname) ? peopleSubTabs : [];
 }
 
 export function showsPeriod(pathname: string) {

@@ -17,7 +17,6 @@ import { C, MotionContext, SAFE, STAGE_H, STAGE_W, STALE_MS, fadeIn, fmt, useMot
 import "./tv.css";
 
 export const HELP_SHOWN_MS = 5_000;
-export const PEOPLE_BOARD_MS = 40_000;
 export const PERSON_MS = 8_000;
 
 interface BoardEntry {
@@ -48,20 +47,32 @@ function boardsUpTo(count: number) {
   return Array.from({ length: count }, (_, i) => i + 1);
 }
 
-const BoardView = memo(function BoardView({ n, entry, tv, person }: { n: number; entry: BoardEntry | undefined; tv: Tv; person: number }) {
+const BoardView = memo(function BoardView({
+  n,
+  entry,
+  tv,
+  person,
+  onPick,
+}: {
+  n: number;
+  entry: BoardEntry | undefined;
+  tv: Tv;
+  person: number;
+  onPick: (index: number) => void;
+}) {
   const motion = useMotion();
   if (!entry) throw new Error(`보드 ${n} 은 없는 보드입니다`);
   const { Board } = entry;
   return (
     <div data-testid="tv-board" data-board={n} style={{ flex: 1, display: "flex", minHeight: 0, ...fadeIn(motion) }}>
-      {Board ? <Board tv={tv} n={n} /> : <PeopleWorkBoard tv={tv} n={n} person={person} />}
+      {Board ? <Board tv={tv} n={n} /> : <PeopleWorkBoard tv={tv} n={n} person={person} onPick={onPick} />}
     </div>
   );
 });
 
 function Clock({ all }: { all: boolean }) {
   const now = useNow(1000);
-  return <span style={{ fontSize: all ? 32 : 36, fontWeight: 600, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{kstTime(now, false)}</span>;
+  return <span data-testid="tv-clock" style={{ fontSize: all ? 32 : 36, fontWeight: 600, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{kstTime(now, false)}</span>;
 }
 
 function useStale(updatedAt: number, hasData: boolean) {
@@ -328,8 +339,20 @@ export function TvPage() {
     startedAt.current = Date.now();
     elapsedRef.current = 0;
     setElapsed(0);
+    setCursor(0);
     restartPerson();
   }, [restartPerson]);
+
+  const pickPerson = useCallback((index: number) => {
+    const now = Date.now();
+    const spent = index * PERSON_MS;
+    setCursor(index);
+    personAt.current = now;
+    personSpent.current = 0;
+    startedAt.current = now - spent;
+    elapsedRef.current = spent;
+    setElapsed(spent);
+  }, []);
 
   const go = useCallback(
     (delta: number) => {
@@ -352,7 +375,7 @@ export function TvPage() {
 
   const step = order[pos] ?? order[0];
   const onPeople = step === peopleBoard && !all;
-  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : step === peopleBoard ? PEOPLE_BOARD_MS : params.intervalMs;
+  const stepMs = step === ALL_STEP ? params.intervalMs * ALL_STEP_SCALE : step === peopleBoard && peopleCount > 0 ? peopleCount * PERSON_MS : params.intervalMs;
   const rotating = fixed === null && !paused && !all;
   const ticking = rotating || (onPeople && !paused);
   useEffect(() => {
@@ -373,6 +396,7 @@ export function TvPage() {
       const spent = now - startedAt.current;
       if (spent >= stepMs) {
         setPos((p) => (p + 1) % order.length);
+        setCursor(0);
         startedAt.current = now;
         elapsedRef.current = 0;
         setElapsed(0);
@@ -415,7 +439,7 @@ export function TvPage() {
   const hasData = data !== undefined;
 
   let body: ReactNode;
-  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} entry={shown[step - 1]} tv={data} person={person} />;
+  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} entry={shown[step - 1]} tv={data} person={person} onPick={pickPerson} />;
   else if (tv.isError) body = <Message {...failure(tv.error)} />;
   else body = <Message title="불러오는 중" lines={[]} />;
 
@@ -434,7 +458,7 @@ export function TvPage() {
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
               <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
-              <Clock all={showingAll} />
+              {onPeople ? null : <Clock all={showingAll} />}
             </div>
           )}
         </header>

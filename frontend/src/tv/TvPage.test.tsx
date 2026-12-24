@@ -2362,7 +2362,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(screen.getByRole("contentinfo").querySelectorAll("i")).toHaveLength(6);
   });
 
-  it("rotates 전체, 1 ~ 3, 4, 5 ~ 7, 전체 and stays 40 seconds on board 4 whatever the interval [f8-8 TV 순환, f7-57]", async () => {
+  it("rotates 전체, 1 ~ 3, 4, 5 ~ 7, 전체 and stays 8 seconds a person on board 4 whatever the interval [f8-8 TV 순환, f8-14]", async () => {
     serveTv(withPeople());
     openTv("/tv?interval=10");
     await toBoardOne();
@@ -2373,7 +2373,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     }
     expect(seen).toEqual(["1", "2", "3", "4"]);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("이용자별 프로젝트 현황");
-    await advance(39_000);
+    await advance(79_000);
     expect(stepShown()).toBe("4");
     await advance(1_000);
     expect(stepShown()).toBe("5");
@@ -2423,7 +2423,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 2 / 10");
   });
 
-  it("shows people 1 ~ 5 on one visit, 6 ~ 10 on the next and starts over after the last [f8-6]", async () => {
+  it("shows all 10 people one by one on each visit and then goes to board 5 [f8-14]", async () => {
     serveTv(withPeople());
     openTv();
     await toBoardOne();
@@ -2438,7 +2438,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     const visit = async () => {
       expect(stepShown()).toBe("4");
       const names: (string | null)[] = [];
-      for (let k = 0; k < 5; k += 1) {
+      for (let k = 0; k < 10; k += 1) {
         names.push(focusName());
         await advance(8_000);
       }
@@ -2446,11 +2446,88 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
       return names;
     };
     await toFour(false);
-    expect(await visit()).toEqual(PW_NAMES.slice(0, 5));
+    expect(await visit()).toEqual(PW_NAMES.slice(0, 10));
     await toFour(true);
-    expect(await visit()).toEqual(PW_NAMES.slice(5, 10));
-    await toFour(true);
-    expect(await visit()).toEqual(PW_NAMES.slice(0, 5));
+    expect(await visit()).toEqual(PW_NAMES.slice(0, 10));
+  });
+
+  it("stays as long as the other boards on board 4 when nobody was active [f8-14]", async () => {
+    serveTv(withPeople(peopleWork(0)));
+    openTv("/tv?interval=10");
+    await toBoardOne();
+    for (let n = 0; n < 3; n += 1) await advance(10_000);
+    expect(stepShown()).toBe("4");
+    await advance(9_000);
+    expect(stepShown()).toBe("4");
+    await advance(1_000);
+    expect(stepShown()).toBe("5");
+  });
+
+  it("shows no clock on board 4 and keeps it on the other boards [f8-14]", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toBoardOne();
+    expect(screen.getByTestId("tv-clock")).toBeInTheDocument();
+    for (let n = 0; n < 3; n += 1) press("ArrowRight");
+    expect(boardNumber()).toBe("4");
+    expect(screen.queryByTestId("tv-clock")).toBeNull();
+    press("ArrowRight");
+    expect(screen.getByTestId("tv-clock")).toBeInTheDocument();
+  });
+
+  const pickRow = (index: number) => fireEvent.click(document.querySelectorAll<HTMLElement>("[data-pw-row]")[index]);
+
+  it("shows the pressed person at once, counts 8 seconds again and goes on to the last before board 5 [f8-14]", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toBoardOne();
+    for (let n = 0; n < 3; n += 1) await advance(30_000);
+    expect(stepShown()).toBe("4");
+    await advance(3_000);
+    pickRow(5);
+    expect(focusName()).toBe(PW_NAMES[5]);
+    expect(currentRow()).toBe(5);
+    expect(screen.getByTestId("tv-person")).toHaveTextContent("사람 6 / 10");
+    await advance(7_900);
+    expect(focusName()).toBe(PW_NAMES[5]);
+    await advance(100);
+    expect(focusName()).toBe(PW_NAMES[6]);
+    await advance(24_000);
+    expect(focusName()).toBe(PW_NAMES[9]);
+    await advance(7_900);
+    expect(stepShown()).toBe("4");
+    await advance(100);
+    expect(stepShown()).toBe("5");
+  });
+
+  it("shows the pressed person and stays paused when paused [f8-14]", async () => {
+    serveTv(withPeople());
+    openTv();
+    await toPeopleBoard();
+    press(" ");
+    pickRow(2);
+    expect(focusName()).toBe(PW_NAMES[2]);
+    expect(screen.getByRole("button", { name: "순환 재생" })).toBeInTheDocument();
+    await advance(30_000);
+    expect(focusName()).toBe(PW_NAMES[2]);
+    expect(stepShown()).toBe("4");
+    press(" ");
+    await advance(8_000);
+    expect(focusName()).toBe(PW_NAMES[3]);
+  });
+
+  it("lets a person be pressed on ?board=4 and moves on from there [f8-14]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?board=4");
+    await screen.findByTestId("tv-board");
+    await advance(5_000);
+    pickRow(8);
+    expect(focusName()).toBe(PW_NAMES[8]);
+    await advance(8_000);
+    expect(focusName()).toBe(PW_NAMES[9]);
+    await advance(8_000);
+    expect(focusName()).toBe(PW_NAMES[0]);
+    expect(boardNumber()).toBe("4");
   });
 
   it("wraps to the first person when fewer than 10 people are sent", async () => {
@@ -2807,13 +2884,13 @@ describe("v0.0.7 순환 순서와 이용자별 프로젝트 현황 [f7-57, f7-58
     expect(boardNumber()).toBe("4");
   });
 
-  it("stays 40 seconds on board 4 in rotation and then goes to 5 계정 추이", async () => {
+  it("stays 10 people × 8 seconds on board 4 in rotation and then goes to 5 계정 추이", async () => {
     serveTv(() => buildTv({ people_work: work() }));
     openTv("/tv?interval=10");
     await toBoardOne();
     await advance(30_000);
     expect(stepShown()).toBe("4");
-    await advance(39_000);
+    await advance(79_000);
     expect(stepShown()).toBe("4");
     await advance(1_000);
     expect(stepShown()).toBe("5");

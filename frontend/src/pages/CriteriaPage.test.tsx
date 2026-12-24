@@ -185,6 +185,7 @@ describe("criteria 이용자별 프로젝트 현황 group [f8-5 f8-8 f8-11 f8-12
       "프로젝트",
       "완료 티켓 범위",
       "지금 미완료",
+      "활동인원만",
     ]);
     const lines = within(group).getAllByRole("definition").map((line) => line.textContent ?? "");
     for (const index of [0, 1, 2, 3]) expect(lines[index].startsWith("Jira 만.")).toBe(true);
@@ -198,6 +199,7 @@ describe("criteria 이용자별 프로젝트 현황 group [f8-5 f8-8 f8-11 f8-12
     expect(lines[8]).toBe("조회 기간에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아님");
     expect(await within(group).findByText("최근 365일 안에 완료된 것만 받습니다")).toBeInTheDocument();
     expect(lines[13]).toBe("고른 기간과 상관없이 지금 기준");
+    expect(lines[14]).toBe("고른 기간에 맡은 일이나 활동이 1건 이상인 사람만 보입니다.");
     expect(screen.queryByRole("region", { name: "사람별 업무" })).not.toBeInTheDocument();
     expect(group).not.toHaveTextContent("담당자 칸 없는 시트");
     expect(group).not.toHaveTextContent("Smartsheet 기준");

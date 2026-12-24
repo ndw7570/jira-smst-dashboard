@@ -16,7 +16,7 @@ function percent(rate: number | null) {
   return rate === null ? "-" : `${rate}%`;
 }
 
-function Ranking({ people, current }: { people: TvPeopleWorkPerson[]; current: number }) {
+function Ranking({ people, current, onPick }: { people: TvPeopleWorkPerson[]; current: number; onPick: (index: number) => void }) {
   const max = Math.max(0, ...people.map((person) => person.activity));
   return (
     <Card title="활동 많은 순">
@@ -32,11 +32,23 @@ function Ranking({ people, current }: { people: TvPeopleWorkPerson[]; current: n
       {people.map((person, i) => {
         const on = i === current;
         return (
-          <div
+          <button
+            type="button"
             key={`${person.name}-${i}`}
             data-pw-row
+            aria-label={`${person.name} 보기`}
             aria-current={on ? "true" : undefined}
-            style={{ ...rankGrid, height: 58, borderRadius: 12, fontSize: ROTATION_SCALE.body, background: on ? C.surface2 : undefined }}
+            onClick={() => onPick(i)}
+            style={{
+              all: "unset",
+              ...rankGrid,
+              boxSizing: "border-box",
+              cursor: "pointer",
+              height: 58,
+              borderRadius: 12,
+              fontSize: ROTATION_SCALE.body,
+              background: on ? C.surface2 : undefined,
+            }}
           >
             <span style={{ color: C.ink3, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{person.name}</span>
@@ -45,7 +57,7 @@ function Ranking({ people, current }: { people: TvPeopleWorkPerson[]; current: n
             </div>
             <span style={{ ...right, fontWeight: 700 }}>{fmt(person.activity)}</span>
             <span style={{ ...right, color: C.ink2 }}>{percent(person.rate)}</span>
-          </div>
+          </button>
         );
       })}
     </Card>
@@ -150,24 +162,24 @@ function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
   );
 }
 
-function Body({ work, person }: { work: TvPeopleWork; person: number }) {
+function Body({ work, person, onPick }: { work: TvPeopleWork; person: number; onPick: (index: number) => void }) {
   if (work.people.length === 0) return <Waiting font={ROTATION_SCALE.title}>최근 {fmt(work.days)}일에 활동한 사람이 없습니다</Waiting>;
   const current = person % work.people.length;
   return (
     <div style={midRow("720px 1fr")}>
-      <Ranking people={work.people} current={current} />
+      <Ranking people={work.people} current={current} onPick={onPick} />
       <Focus person={work.people[current]} days={work.days} />
     </div>
   );
 }
 
-export function PeopleWorkBoard({ tv, n, person }: { tv: Tv; n: number; person: number }) {
+export function PeopleWorkBoard({ tv, n, person, onPick }: { tv: Tv; n: number; person: number; onPick: (index: number) => void }) {
   const work = tv.people_work;
   if (!work) throw new Error(`people_work 가 없는데 보드 ${n} 에 이용자별 프로젝트 현황을 그리려 했습니다`);
   return (
     <section style={boardStyle} aria-label={PEOPLE_BOARD_TITLE}>
       <BoardHead n={n} title={PEOPLE_BOARD_TITLE} />
-      <Body work={work} person={person} />
+      <Body work={work} person={person} onPick={onPick} />
     </section>
   );
 }

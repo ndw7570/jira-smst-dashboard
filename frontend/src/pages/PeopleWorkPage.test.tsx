@@ -161,20 +161,39 @@ async function loaded() {
 }
 
 describe("people work tab visibility [f8-1 f8-5 f8-8]", () => {
-  it("puts 이용자별 프로젝트 현황 right after 이용자별 현황 for an administrator with the switch on", async () => {
+  it("merges 이용자별 현황 under one 이용자별 프로젝트 현황 tab with two sub menus [f8-14]", async () => {
     serveMe(workAdmin);
-    renderApp("/");
+    servePeopleWork(body);
+    const router = renderApp("/people-work");
     const tabs = await screen.findByRole("navigation", { name: "화면" });
     await within(tabs).findByRole("link", { name: "이용자별 프로젝트 현황" });
     expect(within(tabs).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["개요", "/"],
       ["활용 현황", "/activity"],
       ["프로젝트 현황", "/projects"],
-      ["이용자별 현황", "/people"],
       ["이용자별 프로젝트 현황", "/people-work"],
       ["계정 관리", "/accounts"],
       ["판단 기준", "/criteria"],
     ]);
+    const sub = screen.getByRole("navigation", { name: "이용자별 프로젝트 현황 메뉴" });
+    expect(within(sub).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["프로젝트 현황", "/people-work"],
+      ["이용자 현황", "/people"],
+    ]);
+    expect(within(sub).getByRole("link", { name: "프로젝트 현황" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(within(sub).getByRole("link", { name: "이용자 현황" }));
+    expect(router.state.location.pathname).toBe("/people");
+    const after = screen.getByRole("navigation", { name: "이용자별 프로젝트 현황 메뉴" });
+    expect(within(after).getByRole("link", { name: "이용자 현황" })).toHaveAttribute("aria-current", "page");
+    expect(within(tabs).getByRole("link", { name: "이용자별 프로젝트 현황" })).toHaveAttribute("data-active", "true");
+  });
+
+  it("shows no sub menu on other tabs", async () => {
+    serveMe(workAdmin);
+    renderApp("/");
+    const tabs = await screen.findByRole("navigation", { name: "화면" });
+    await within(tabs).findByRole("link", { name: "이용자별 프로젝트 현황" });
+    expect(screen.queryByRole("navigation", { name: "이용자별 프로젝트 현황 메뉴" })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -189,6 +208,8 @@ describe("people work tab visibility [f8-1 f8-5 f8-8]", () => {
     expect(router.state.location.pathname).toBe("/");
     const tabs = screen.getByRole("navigation", { name: "화면" });
     expect(within(tabs).queryByRole("link", { name: "이용자별 프로젝트 현황" })).not.toBeInTheDocument();
+    expect(within(tabs).getByRole("link", { name: "이용자별 현황" })).toHaveAttribute("href", "/people");
+    expect(screen.queryByRole("navigation", { name: "이용자별 프로젝트 현황 메뉴" })).not.toBeInTheDocument();
     expect(requests).toEqual([]);
   });
 });
@@ -352,23 +373,62 @@ describe("people work page [f8-5 f8-8]", () => {
     ).toBeInTheDocument();
   });
 
-  it("sorts by the four choices and keeps the choice in the address", async () => {
+  it("sorts by the column heads with arrows, activity high first at the start, with no sort box [f8-14]", async () => {
     const { router } = open();
-    await loaded();
-    const select = screen.getByRole("combobox", { name: "정렬" });
-    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "활동 많은 순",
-      "맡은 작업 많은 순",
-      "완료율 높은 순",
-      "기한 지난 작업 많은 순",
-    ]);
-    await userEvent.selectOptions(select, "맡은 작업 많은 순");
+    const table = await loaded();
+    expect(screen.queryByRole("combobox", { name: "정렬" })).not.toBeInTheDocument();
+    const sortParam = () => new URLSearchParams(router.state.location.search).get("sort");
+    const headCell = (name: string) => within(table).getByRole("button", { name }).closest("th") as HTMLElement;
+    const click = (name: string) => userEvent.click(within(table).getByRole("button", { name }));
+    expect(headCell("활동")).toHaveAttribute("aria-sort", "descending");
+    expect(headCell("활동")).toHaveTextContent("▼");
+    expect(headCell("맡은 티켓")).toHaveAttribute("aria-sort", "none");
+    for (const head of ["이름", "도구", "12.01 - 12.10 활동"]) {
+      expect(within(table).queryByRole("button", { name: head })).not.toBeInTheDocument();
+    }
+    await click("맡은 티켓");
+    expect(nameOrder()).toEqual(["사바아", "가나다", "남덕가", "라마바"]);
+    expect(headCell("맡은 티켓")).toHaveAttribute("aria-sort", "ascending");
+    expect(headCell("맡은 티켓")).toHaveTextContent("▲");
+    expect(headCell("활동")).toHaveAttribute("aria-sort", "none");
+    expect(sortParam()).toBe("tasks:asc");
+    await click("맡은 티켓");
     expect(nameOrder()).toEqual(["남덕가", "가나다", "사바아", "라마바"]);
-    expect(router.state.location.search).toContain("sort=tasks");
-    await userEvent.selectOptions(select, "완료율 높은 순");
+    expect(sortParam()).toBe("tasks:desc");
+    await click("마지막 활동");
+    expect(nameOrder()).toEqual(["라마바", "남덕가", "가나다", "사바아"]);
+    await click("프로젝트");
+    expect(nameOrder()).toEqual(["사바아", "남덕가", "라마바", "가나다"]);
+    await click("단계별 수와 완료율");
+    expect(nameOrder()).toEqual(["남덕가", "가나다", "라마바", "사바아"]);
+    await click("기한 지남");
+    expect(nameOrder()).toEqual(["남덕가", "사바아", "가나다", "라마바"]);
+    await click("활동");
+    expect(nameOrder()).toEqual(["사바아", "라마바", "남덕가", "가나다"]);
+    await click("활동");
     expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
-    await userEvent.selectOptions(select, "기한 지난 작업 많은 순");
-    expect(nameOrder()).toEqual(["가나다", "남덕가", "사바아", "라마바"]);
+    expect(sortParam()).toBeNull();
+  });
+
+  it("sorts the start and end date columns", async () => {
+    const dated = (days: number, tool: PeopleWorkTool) => {
+      const base = body(days, tool);
+      const dates: [string | null, string | null][] = [
+        ["2026-11-02", "2027-01-15"],
+        ["2026-10-01", "2026-12-20"],
+        [null, null],
+        ["2026-12-01", null],
+      ];
+      return { ...base, people: base.people.map((person, i) => ({ ...person, start_date: dates[i][0], end_date: dates[i][1] })) };
+    };
+    open(`?${PERIOD}`, dated);
+    const table = await loaded();
+    await userEvent.click(within(table).getByRole("button", { name: "시작일" }));
+    expect(nameOrder()).toEqual(["남덕가", "가나다", "사바아", "라마바"]);
+    await userEvent.click(within(table).getByRole("button", { name: "종료일" }));
+    expect(nameOrder()).toEqual(["남덕가", "가나다", "라마바", "사바아"]);
+    await userEvent.click(within(table).getByRole("button", { name: "종료일" }));
+    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
   });
 
   it("asks again with the tool and keeps it in the address", async () => {
@@ -442,7 +502,7 @@ describe("people work rule 11: everyone and Smartsheet activity only [f8-11]", (
     expect(within(row).getByTestId("overdue")).toHaveTextContent("0");
     expect(within(row).getByTestId("activity")).toHaveTextContent("티켓 0, 행 0");
     expect(within(row).getByTestId("last")).toHaveTextContent("활동 없음");
-    const hide = screen.getByRole("checkbox", { name: "맡은 일과 활동이 없는 사람 숨기기" });
+    const hide = screen.getByRole("checkbox", { name: "활동인원만" });
     expect(hide).not.toBeChecked();
     await userEvent.click(hide);
     expect(hide).toBeChecked();
@@ -454,9 +514,9 @@ describe("people work rule 11: everyone and Smartsheet activity only [f8-11]", (
   });
 
   it("keeps hiding after a reload from the address and works with the search and the sort", async () => {
-    open(`?${PERIOD}&hide=idle&sort=tasks`);
+    open(`?${PERIOD}&hide=idle&sort=tasks:desc`);
     await loaded();
-    expect(screen.getByRole("checkbox", { name: "맡은 일과 활동이 없는 사람 숨기기" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "활동인원만" })).toBeChecked();
     expect(nameOrder()).toEqual(["남덕가", "가나다", "라마바"]);
     await userEvent.type(screen.getByRole("searchbox", { name: "이름, 이메일 검색" }), "d@ex");
     expect(await screen.findByText("「d@ex」에 맞는 사람이 없습니다. 이름이나 이메일 일부로 찾아 보세요.")).toBeInTheDocument();
