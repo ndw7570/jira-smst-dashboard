@@ -70,11 +70,6 @@ const BoardView = memo(function BoardView({
   );
 });
 
-function Clock({ all }: { all: boolean }) {
-  const now = useNow(1000);
-  return <span data-testid="tv-clock" style={{ fontSize: all ? 32 : 36, fontWeight: 600, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{kstTime(now, false)}</span>;
-}
-
 function useStale(updatedAt: number, hasData: boolean) {
   const now = useNow(1000);
   return hasData && now - updatedAt > STALE_MS;
@@ -93,12 +88,17 @@ function StaleBand({ updatedAt, hasData }: { updatedAt: number; hasData: boolean
   );
 }
 
-function UpdatedAt({ updatedAt, hasData }: { updatedAt: number; hasData: boolean }) {
+function secondsUntil(at: number, now: number) {
+  return Math.max(0, Math.ceil((at - now) / 1000));
+}
+
+function NextRefresh({ updatedAt, fetchedAt, hasData }: { updatedAt: number; fetchedAt: number; hasData: boolean }) {
+  const now = useNow(1000);
   const stale = useStale(updatedAt, hasData);
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
+    <span data-testid="tv-refresh" style={{ display: "inline-flex", alignItems: "center", gap: 9, fontVariantNumeric: "tabular-nums" }}>
       <i style={{ width: 15, height: 15, borderRadius: "50%", display: "inline-block", background: stale ? C.bad : C.ok }} />
-      갱신 {hasData ? kstTime(updatedAt, false) : "-"}
+      갱신 {hasData ? `${secondsUntil(fetchedAt + TV_REFRESH_MS, now)}초 후` : "-"}
     </span>
   );
 }
@@ -457,8 +457,7 @@ export function TvPage() {
               {all || (fixed !== null && fixed !== peopleBoard) ? null : <PauseButton paused={paused} onClick={togglePause} />}
               <ModeSwitch all={all} onChange={switchMode} />
               <WebButton onClick={openWeb} />
-              <UpdatedAt updatedAt={tv.dataUpdatedAt} hasData={hasData} />
-              {onPeople ? null : <Clock all={showingAll} />}
+              <NextRefresh updatedAt={tv.dataUpdatedAt} fetchedAt={Math.max(tv.dataUpdatedAt, tv.errorUpdatedAt)} hasData={hasData} />
             </div>
           )}
         </header>

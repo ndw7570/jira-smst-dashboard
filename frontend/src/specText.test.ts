@@ -82,7 +82,8 @@ describe("spec text search in frontend/src", () => {
     }
   });
 
-  it("has no 맡은 프로젝트 column anywhere [A2-14]", () => {
-    expect(filesWith(/맡은 프로젝트/)).toEqual([]);
+  it("has no 맡은 프로젝트 column anywhere, only the people sub menu name in tabs.ts [A2-14, f8-14]", () => {
+    expect(filesWith(/맡은 프로젝트/)).toEqual(["tabs.ts"]);
+    expect(readFileSync(join(SRC, "tabs.ts"), "utf-8").match(/맡은 프로젝트/g)).toHaveLength(1);
   });
 });
