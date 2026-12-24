@@ -271,9 +271,9 @@ export interface BarRow {
   color: string;
 }
 
-export function HBars({ rows, font, nameWidth }: { rows: BarRow[]; font: number; nameWidth?: number }) {
+export function HBars({ rows, font, nameWidth, max: sharedMax }: { rows: BarRow[]; font: number; nameWidth?: number; max?: number }) {
   const motion = useMotion();
-  const max = Math.max(1, ...rows.map((row) => row.value));
+  const max = Math.max(1, sharedMax ?? 0, ...rows.map((row) => row.value));
   const oneLine = nameWidth !== undefined;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 11, flex: 1, justifyContent: "center" }}>

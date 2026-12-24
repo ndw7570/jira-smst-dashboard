@@ -133,12 +133,12 @@ function Accounts({ tv }: { tv: Tv }) {
 const ACTIVE_FONT = 28;
 const ACTIVE_NAME_WIDTH = 100;
 
-function ActiveGroup({ kind, title, people, empty }: { kind: "top" | "least"; title: string; people: TvActivePerson[]; empty: string }) {
+function ActiveGroup({ kind, title, people, empty, max }: { kind: "top" | "least"; title: string; people: TvActivePerson[]; empty: string; max: number }) {
   return (
     <div data-active-group={kind} style={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
       <div style={{ fontSize: ACTIVE_FONT, color: C.ink3, whiteSpace: "nowrap", marginBottom: 6 }}>{title}</div>
       {people.length ? (
-        <HBars rows={people.map((person) => ({ name: person.name, value: person.activity, color: C.act }))} font={ACTIVE_FONT} nameWidth={ACTIVE_NAME_WIDTH} />
+        <HBars rows={people.map((person) => ({ name: person.name, value: person.activity, color: C.act }))} font={ACTIVE_FONT} nameWidth={ACTIVE_NAME_WIDTH} max={max} />
       ) : (
         <Waiting font={ACTIVE_FONT}>{empty}</Waiting>
       )}
@@ -148,14 +148,15 @@ function ActiveGroup({ kind, title, people, empty }: { kind: "top" | "least"; ti
 
 function ActiveUsage({ tv, top, least }: { tv: Tv; top: TvActivePerson[]; least: TvActivePerson[] }) {
   const all = overall(tv);
+  const max = Math.max(0, ...top.map((person) => person.activity), ...least.map((person) => person.activity));
   return (
     <Cell span={5} title="사용량 현황">
       <div data-testid="usage-active-line" style={{ fontSize: ACTIVE_FONT, color: C.ink3, whiteSpace: "nowrap", marginBottom: 8 }}>
         활동 <b style={{ color: C.ink }}>{fmt(all?.items ?? null)}</b>건, 1인당 <b style={{ color: C.ink }}>{fmt(all?.per_person ?? null)}</b>건, {periodWord(tv)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 28 }}>
-        <ActiveGroup kind="top" title="활동 많은 사람" people={top} empty="활동한 사람이 없습니다" />
-        <ActiveGroup kind="least" title="활동 적은 사람" people={least} empty="활동한 사람이 더 없습니다" />
+        <ActiveGroup kind="top" title="활동 많은 사람" people={top} empty="활동한 사람이 없습니다" max={max} />
+        <ActiveGroup kind="least" title="활동 적은 사람" people={least} empty="활동한 사람이 더 없습니다" max={max} />
       </div>
     </Cell>
   );

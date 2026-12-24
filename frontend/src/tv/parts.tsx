@@ -22,7 +22,7 @@ export function BoardHead({ n, title, children }: { n: number; title: string; ch
       >
         {n}
       </span>
-      <h2 style={{ fontSize: ROTATION_SCALE.title, margin: 0 }}>{title}</h2>
+      <h2 style={{ fontSize: ROTATION_SCALE.title, lineHeight: 1.25, margin: 0 }}>{title}</h2>
       {children}
     </div>
   );
