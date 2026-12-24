@@ -195,7 +195,7 @@ describe("route guard", () => {
     await submitLogin("kim", "Temp-pass-1!");
     await waitFor(() => expect(screen.getByRole("heading", { name: "비밀번호 바꾸기" })).toBeInTheDocument());
     expect(router.state.location.pathname).toBe("/password");
-    expect(screen.getByText("8자 이상 3가지 또는 12자 이상 2가지(대소문자, 숫자, 특수문자)")).toBeInTheDocument();
+    expect(screen.getByText("8자 이상 3종류 또는 12자 이상 2종류(대문자, 소문자, 숫자, 특수문자)")).toBeInTheDocument();
 
     await user().type(screen.getByLabelText("현재 비밀번호"), "Temp-pass-1!");
     await user().type(screen.getByLabelText("새 비밀번호"), "Brand-new-pass-2!");

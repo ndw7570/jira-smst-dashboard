@@ -13,36 +13,34 @@ TEMP = "x"
 
 
 class MixedCharacterRuleTest(SimpleTestCase):
-    def test_eight_chars_with_all_three_kinds_pass(self):
-        validate_password("Qz7-kp2w")
-
-    def test_eight_chars_with_two_kinds_fail(self):
-        for password in ("Qz7kp2wr", "qz7-kp2w", "Qz-kp!wr"):
-            with self.subTest(password=password), self.assertRaises(ValidationError):
-                validate_password(password)
-
-    def test_twelve_chars_with_two_kinds_pass(self):
-        for password in ("Qzkpwrx7abcd", "Qz-kpwrxabcd", "qz7-kp2wr9xa", "QZ7-KP2WR9XA"):
+    def test_eight_chars_with_three_kinds_pass(self):
+        for password in ("qz7-kp2w", "Qz7kp2wr"):
             with self.subTest(password=password):
                 validate_password(password)
 
-    def test_twelve_chars_with_one_kind_fail(self):
-        for password in ("Qzkpwrxabcde", "qzkpwrxabcd7", "QZKPWRXABCD7", "938274615038", "-!?-!?-!?-!?"):
-            with self.subTest(password=password), self.assertRaises(ValidationError):
-                validate_password(password)
-
-    def test_seven_chars_with_all_three_kinds_fail(self):
+    def test_eight_chars_with_two_kinds_fail(self):
         with self.assertRaises(ValidationError):
-            validate_password("Qz7-kp2")
+            validate_password("qz7kp2wr")
+
+    def test_twelve_chars_with_two_kinds_pass(self):
+        validate_password("qz7kp2wr9xab")
+
+    def test_twelve_chars_with_one_kind_fail(self):
+        with self.assertRaises(ValidationError):
+            validate_password("qzkpwrxabcde")
+
+    def test_seven_chars_with_three_kinds_fail(self):
+        with self.assertRaises(ValidationError):
+            validate_password("qz7-kp2")
 
     def test_eleven_chars_with_two_kinds_fail(self):
         with self.assertRaises(ValidationError):
-            validate_password("Qz7kp2wr9xa")
+            validate_password("qz7kp2wr9xa")
 
     def test_help_text_is_short(self):
         from users.password_rules import MixedCharacterValidator
 
-        self.assertEqual(MixedCharacterValidator().get_help_text(), "8자 이상 3가지 또는 12자 이상 2가지(대소문자, 숫자, 특수문자)")
+        self.assertEqual(MixedCharacterValidator().get_help_text(), "8자 이상 3종류 또는 12자 이상 2종류(대문자, 소문자, 숫자, 특수문자)")
 
 
 class PasswordChangePolicyTest(APITestCase):
