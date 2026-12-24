@@ -98,7 +98,7 @@ function NextRefresh({ updatedAt, fetchedAt, hasData }: { updatedAt: number; fet
   return (
     <span data-testid="tv-refresh" style={{ display: "inline-flex", alignItems: "center", gap: 9, fontVariantNumeric: "tabular-nums" }}>
       <i style={{ width: 15, height: 15, borderRadius: "50%", display: "inline-block", background: stale ? C.bad : C.ok }} />
-      갱신 {hasData ? `${kstTime(updatedAt, false)} (${secondsUntil(fetchedAt + TV_REFRESH_MS, now)}초 후)` : "-"}
+      갱신 {hasData ? `${secondsUntil(fetchedAt + TV_REFRESH_MS, now)}초 후` : "-"}
     </span>
   );
 }

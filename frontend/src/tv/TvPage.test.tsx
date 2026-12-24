@@ -11,6 +11,7 @@ import { setViewport } from "../test/viewport";
 import { TV_REFRESH_MS, type TvPeopleWork, type TvPeopleWorkPerson, type TvPeopleWorkUnit } from "../api/tv";
 import { tv as tokens } from "../styles/tokens";
 import { parseTvParams } from "./params";
+import { pieceFits } from "./charts";
 import { C } from "./theme";
 
 const CURRENCY = /\d\s*(원|만원)/;
@@ -249,21 +250,21 @@ describe("refresh and stale band", () => {
     await waitFor(() => expect(screen.queryByText(/데이터 멈춤/)).not.toBeInTheDocument());
   });
 
-  it("shows 갱신 HH:MM (n초 후), counting down every second and starting at 60 with the new time after the next answer [f8-14]", async () => {
+  it("shows 갱신 n초 후 without the time, counting down every second and starting at 60 after the next answer [f8-15]", async () => {
     serveTv();
     openTv();
     await toBoardOne();
     const refresh = screen.getByTestId("tv-refresh");
-    expect(refresh).toHaveTextContent(/^갱신 10:00 \(60초 후\)$/);
+    expect(refresh).toHaveTextContent(/^갱신 60초 후$/);
     expect(parseFloat(getComputedStyle(refresh).fontSize)).toBeGreaterThanOrEqual(28);
     await advance(1_000);
-    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:00 \(59초 후\)$/);
+    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 59초 후$/);
     await advance(9_000);
-    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:00 \(50초 후\)$/);
+    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 50초 후$/);
     await advance(50_000);
-    await waitFor(() => expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:01 \(60초 후\)$/));
+    await waitFor(() => expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 60초 후$/));
     await advance(1_000);
-    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:01 \(59초 후\)$/);
+    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 59초 후$/);
   });
 });
 
@@ -1349,6 +1350,34 @@ describe("v0.0.6.2 stacked monthly bars [f7-31, f7-36]", () => {
     expect((bar.parentElement as HTMLElement).style.paddingBottom).toBe("40px");
   });
 
+  it("writes each piece's count inside it at 28px on board 4 and 22px in the combined cell [f8-15]", async () => {
+    serveTv();
+    openTv("/tv?board=4");
+    await screen.findByTestId("tv-board");
+    const base = buildTv();
+    monthBars().forEach((bar, n) => {
+      const i = n + 1;
+      const [ss, jira] = segments(bar);
+      expect(ss.textContent).toBe(String(base.tools.smartsheet!.seat_months[i].value));
+      expect(jira.textContent).toBe(String(base.tools.jira!.seat_months[i].value));
+      expect((ss.firstElementChild as HTMLElement).style.fontSize).toBe("28px");
+    });
+    cleanup();
+    serveTv();
+    openTv("/tv?view=all");
+    const cell = within(await screen.findByTestId("tv-all")).getByRole("region", { name: "계정 추이" });
+    const [ss] = segments(monthBars(cell)[0]);
+    expect((ss.firstElementChild as HTMLElement).style.fontSize).toBe("22px");
+  });
+
+  it("drops the count only from a piece lower than the text [f8-15]", () => {
+    expect(pieceFits(0, 28)).toBe(true);
+    expect(pieceFits(33, 28)).toBe(false);
+    expect(pieceFits(34, 28)).toBe(true);
+    expect(pieceFits(26, 22)).toBe(false);
+    expect(pieceFits(27, 22)).toBe(true);
+  });
+
   it("the combined 계정 추이 cell stacks the monthly account count the same way with a legend line [f7-31, f7-51]", async () => {
     serveTv();
     openTv("/tv?view=all");
@@ -1601,15 +1630,15 @@ describe("v0.0.6.4 v3 structure and words [f7-42]", () => {
     arrows.forEach((arrow) => expect([cssColor(C.okInk), cssColor(C.badInk)]).toContain(arrow.style.color));
   });
 
-  it("has no clock in the header on the combined view and any board, only the update time [f8-14]", async () => {
+  it("has no clock in the header on the combined view and any board, no time at all [f8-14, f8-15]", async () => {
     serveTv();
     openTv();
     await screen.findByTestId("tv-all");
-    expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toEqual(["10:00"]);
+    expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toBeNull();
     expect(screen.queryByTestId("tv-clock")).toBeNull();
     expect(screen.getByTestId("tv-refresh")).toBeInTheDocument();
     press("ArrowRight");
-    expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toEqual(["10:00"]);
+    expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toBeNull();
     expect(screen.queryByTestId("tv-clock")).toBeNull();
   });
 });
@@ -2473,14 +2502,14 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(stepShown()).toBe("5");
   });
 
-  it("shows no clock on any of the seven boards, only the update time [f8-14]", async () => {
+  it("shows no clock on any of the seven boards, no time at all [f8-14, f8-15]", async () => {
     serveTv(withPeople());
     openTv();
     await toBoardOne();
     for (let n = 1; n <= 7; n += 1) {
       expect(boardNumber()).toBe(String(n));
       expect(screen.queryByTestId("tv-clock")).toBeNull();
-      expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toEqual(["10:00"]);
+      expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toBeNull();
       press("ArrowRight");
     }
   });
@@ -2953,15 +2982,15 @@ describe("v0.0.7 순환 순서와 이용자별 프로젝트 현황 [f7-57, f7-58
     expect(cell.textContent).not.toMatch(/○/);
   });
 
-  it("puts two HBars groups, 활동 많은 사람 and 활동 적은 사람, in the combined 사용량 현황 cell when both lists come", async () => {
+  it("puts two HBars groups, 활동 상위 5명 and 활동 하위 5명 [f8-15], in the combined 사용량 현황 cell when both lists come", async () => {
     serveTv(() => buildTv({ people_work: work({ top_active: TOP, least_active: LEAST }) }));
     openTv("/tv?view=all");
     await screen.findByTestId("tv-all");
     const cell = usageCell();
     const groups = Array.from(cell.querySelectorAll("[data-active-group]")) as HTMLElement[];
     expect(groups.map((group) => group.dataset.activeGroup)).toEqual(["top", "least"]);
-    expect(within(groups[0]).getByText("활동 많은 사람")).toBeInTheDocument();
-    expect(within(groups[1]).getByText("활동 적은 사람")).toBeInTheDocument();
+    expect(within(groups[0]).getByText("활동 상위 5명")).toBeInTheDocument();
+    expect(within(groups[1]).getByText("활동 하위 5명")).toBeInTheDocument();
     const rows = (group: HTMLElement) => Array.from(group.querySelectorAll("[data-top-row]")).map((row) => row.textContent);
     expect(rows(groups[0])).toEqual(["강○일500", "남○이450", "도○삼400", "류○사350", "문○오300"]);
     expect(rows(groups[1])).toEqual(["박○육1", "서○칠2", "오○팔3", "장○구4", "최○십5"]);

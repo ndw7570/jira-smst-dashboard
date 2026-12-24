@@ -155,8 +155,8 @@ function ActiveUsage({ tv, top, least }: { tv: Tv; top: TvActivePerson[]; least:
         활동 <b style={{ color: C.ink }}>{fmt(all?.items ?? null)}</b>건, 1인당 <b style={{ color: C.ink }}>{fmt(all?.per_person ?? null)}</b>건, {periodWord(tv)}
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 28 }}>
-        <ActiveGroup kind="top" title="활동 많은 사람" people={top} empty="활동한 사람이 없습니다" max={max} />
-        <ActiveGroup kind="least" title="활동 적은 사람" people={least} empty="활동한 사람이 더 없습니다" max={max} />
+        <ActiveGroup kind="top" title="활동 상위 5명" people={top} empty="활동한 사람이 없습니다" max={max} />
+        <ActiveGroup kind="least" title="활동 하위 5명" people={least} empty="활동한 사람이 더 없습니다" max={max} />
       </div>
     </Cell>
   );

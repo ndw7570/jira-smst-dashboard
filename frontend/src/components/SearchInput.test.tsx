@@ -10,14 +10,22 @@ function setup(value = "") {
 }
 
 describe("SearchInput", () => {
-  it("keeps the composing Hangul in the box and does not commit until composition ends", () => {
+  it("filters with the composing Hangul right away and keeps it in the box [f8-15]", () => {
     const { onCommit, box } = setup();
     fireEvent.compositionStart(box);
     fireEvent.change(box, { target: { value: "ㄴ" } });
     fireEvent.change(box, { target: { value: "나" } });
     fireEvent.change(box, { target: { value: "남" } });
     expect(box.value).toBe("남");
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(onCommit.mock.calls.map(([text]) => text)).toEqual(["ㄴ", "나", "남"]);
+  });
+
+  it("does not let the parent's value overwrite the box while composing [8a76f00]", () => {
+    const { onCommit, box, view } = setup();
+    fireEvent.compositionStart(box);
+    fireEvent.change(box, { target: { value: "남ㄷ" } });
+    view.rerender(<SearchInput aria-label="검색" value="남" onCommit={onCommit} />);
+    expect(box.value).toBe("남ㄷ");
   });
 
   it("commits the finished syllable when composition ends", () => {
@@ -25,8 +33,7 @@ describe("SearchInput", () => {
     fireEvent.compositionStart(box);
     fireEvent.change(box, { target: { value: "남" } });
     fireEvent.compositionEnd(box, { target: { value: "남" } });
-    expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(onCommit).toHaveBeenCalledWith("남");
+    expect(onCommit).toHaveBeenLastCalledWith("남");
   });
 
   it("commits plain typing right away", () => {

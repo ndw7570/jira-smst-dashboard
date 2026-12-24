@@ -20,7 +20,7 @@ export function SearchInput({ value, onCommit, onCompositionStart, onComposition
       value={text}
       onChange={(event) => {
         setText(event.target.value);
-        if (!composing.current) onCommit(event.target.value);
+        onCommit(event.target.value);
       }}
       onCompositionStart={(event) => {
         composing.current = true;

@@ -303,7 +303,51 @@ export interface StackPiece {
 const PIECE_MIN = 4;
 const PIECE_ROUND = "4px 4px 0 0";
 
-function Stack({ pieces, width, height, maxHeight }: { pieces: StackPiece[]; width: string; height: string; maxHeight: string }) {
+export function pieceFits(height: number, font: number) {
+  if (height <= 0) return true;
+  return height >= Math.ceil(font * 1.2);
+}
+
+function usePieceFits(ref: { current: HTMLElement | null }, font: number) {
+  const [fits, setFits] = useState(true);
+  useEffect(() => {
+    const piece = ref.current;
+    if (!piece || typeof ResizeObserver === "undefined") return;
+    const measure = () => setFits(pieceFits(piece.clientHeight, font));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(piece);
+    return () => observer.disconnect();
+  }, [ref, font]);
+  return fits;
+}
+
+function Piece({ piece, top, font }: { piece: StackPiece; top: boolean; font: number }) {
+  const ref = useRef<HTMLElement | null>(null);
+  const fits = usePieceFits(ref, font);
+  return (
+    <i
+      ref={ref}
+      data-seg={piece.key}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        flexGrow: piece.value,
+        flexShrink: 1,
+        flexBasis: 0,
+        minHeight: PIECE_MIN,
+        background: piece.color,
+        borderRadius: top ? PIECE_ROUND : 0,
+      }}
+    >
+      {fits ? <b style={{ fontSize: font, lineHeight: 1.2, fontStyle: "normal", color: C.onAccent, whiteSpace: "nowrap" }}>{fmt(piece.value)}</b> : null}
+    </i>
+  );
+}
+
+function Stack({ pieces, width, height, maxHeight, font }: { pieces: StackPiece[]; width: string; height: string; maxHeight: string; font: number }) {
   const motion = useMotion();
   const drawn = pieces.filter((piece) => piece.value > 0).reverse();
   return (
@@ -312,11 +356,7 @@ function Stack({ pieces, width, height, maxHeight }: { pieces: StackPiece[]; wid
       style={{ display: "flex", flexDirection: "column", width, height, minHeight: PIECE_MIN, maxHeight, gap: chart.segmentGap, ...growY(motion) }}
     >
       {drawn.map((piece, i) => (
-        <i
-          key={piece.key}
-          data-seg={piece.key}
-          style={{ display: "block", flexGrow: piece.value, flexShrink: 1, flexBasis: 0, minHeight: PIECE_MIN, background: piece.color, borderRadius: i === 0 ? PIECE_ROUND : 0 }}
-        />
+        <Piece key={piece.key} piece={piece} top={i === 0} font={font} />
       ))}
     </span>
   );
@@ -359,7 +399,7 @@ export function VBars({
           <div key={labels[i]} data-bar style={slot}>
             <b style={{ fontSize: font, marginBottom: 6, whiteSpace: "nowrap" }}>{format(value)}</b>
             {stacks ? (
-              <Stack pieces={stacks[i]} width={barWidth} height={`${(value / max) * 100}%`} maxHeight={maxHeight} />
+              <Stack pieces={stacks[i]} width={barWidth} height={`${(value / max) * 100}%`} maxHeight={maxHeight} font={font} />
             ) : (
               <i
                 style={{

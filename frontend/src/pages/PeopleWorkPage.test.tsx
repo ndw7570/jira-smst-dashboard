@@ -351,7 +351,8 @@ describe("people work page [f8-5 f8-8]", () => {
     fireEvent.compositionStart(box);
     for (const text of ["ㄴ", "나", "남", "남ㄷ", "남더", "남덕"]) fireEvent.change(box, { target: { value: text } });
     expect(box.value).toBe("남덕");
-    expect(nameOrder()).toEqual(["가나다", "남덕가", "라마바", "사바아"]);
+    await waitFor(() => expect(nameOrder()).toEqual(["남덕가"]));
+    expect(box.value).toBe("남덕");
     fireEvent.compositionEnd(box, { target: { value: "남덕" } });
     await waitFor(() => expect(nameOrder()).toEqual(["남덕가"]));
     expect(box.value).toBe("남덕");
