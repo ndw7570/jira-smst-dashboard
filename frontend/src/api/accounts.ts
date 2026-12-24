@@ -35,15 +35,20 @@ export const tierLabels: Record<Tier, string> = {
 const rank = (tier: Tier) => tierOrder.indexOf(tier);
 
 export function grantableTiers(actor: Tier): Tier[] {
+  if (actor === "admin") return tierOrder.filter((tier) => rank(tier) <= rank("admin"));
   return rank(actor) >= rank("admin")
     ? tierOrder.filter((tier) => rank(tier) < rank(actor))
     : [];
 }
 
 export function canManage(actor: Tier, target: Tier) {
-  return (
-    (actor === "master" && target === "master") || rank(target) < rank(actor)
-  );
+  if (actor === "master" && target === "master") return true;
+  if (actor === "admin") return rank(target) <= rank("admin");
+  return rank(target) < rank(actor);
+}
+
+export function outranks(actor: Tier, target: Tier) {
+  return rank(target) < rank(actor);
 }
 
 export function useAccounts() {

@@ -48,6 +48,8 @@ def at_least(user, tier: str) -> bool:
 def can_manage(actor, target) -> bool:
     if is_master(actor) and is_master(target):
         return True
+    if tier_of(actor) == Tier.ADMIN:
+        return rank_of(target) <= RANK[Tier.ADMIN]
     return rank_of(target) < rank_of(actor)
 
 
@@ -80,7 +82,7 @@ def require_outranks(actor, target) -> None:
 def require_can_manage(actor, target) -> None:
     require_not_removed(target)
     if not can_manage(actor, target):
-        raise PermissionDenied("자기보다 높거나 같은 권한의 계정은 바꿀 수 없습니다.")
+        raise PermissionDenied("이 계정을 바꿀 권한이 없습니다.")
 
 
 def other_system_admin_holders(target):
@@ -125,5 +127,7 @@ def set_tier(target, tier: str) -> None:
 def grantable_tiers(actor) -> tuple[str, ...]:
     if not has_full_power(actor):
         return ()
+    if tier_of(actor) == Tier.ADMIN:
+        return tuple(t for t, rank in RANK.items() if rank <= RANK[Tier.ADMIN])
     mine = rank_of(actor)
     return tuple(t for t, rank in RANK.items() if rank < mine)

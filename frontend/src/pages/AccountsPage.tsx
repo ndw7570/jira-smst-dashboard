@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   accountsKey,
   canManage,
+  outranks,
   changeTier,
   createAccount,
   grantableTiers,
@@ -72,13 +73,15 @@ function AccountRow({
         <div className="flex items-center gap-1.5">
           {manageable ? (
             <>
-              <Button
-                disabled={busy}
-                onClick={() => onReset(account)}
-                aria-label={`${account.username} 비밀번호 재발급`}
-              >
-                비밀번호 재발급
-              </Button>
+              {outranks(actor, account.tier) ? (
+                <Button
+                  disabled={busy}
+                  onClick={() => onReset(account)}
+                  aria-label={`${account.username} 비밀번호 재발급`}
+                >
+                  비밀번호 재발급
+                </Button>
+              ) : null}
               {selected ? (
                 <>
                   <select

@@ -290,7 +290,7 @@ describe("AccountsPage actions", () => {
     expect(document.documentElement.outerHTML).not.toContain(secret);
   });
 
-  it("offers only tiers below the actor and PATCHes {tier}", async () => {
+  it("lets an admin give user, operator and admin and PATCHes {tier} [f5 /accounts, 2026-12-24]", async () => {
     serve(admin, people);
     let seen: { method: string; body: unknown } | null = null;
     server.use(
@@ -304,6 +304,7 @@ describe("AccountsPage actions", () => {
     const select = await screen.findByLabelText("a@example.com 등급");
     expect([...select.querySelectorAll("option")].map((o) => o.value)).toEqual([
       "operator",
+      "admin",
     ]);
     await user.click(
       screen.getByRole("button", { name: "a@example.com 등급 변경" }),
@@ -311,6 +312,18 @@ describe("AccountsPage actions", () => {
     await vi.waitFor(() =>
       expect(seen).toEqual({ method: "PATCH", body: { tier: "operator" } }),
     );
+  });
+
+  it("lets an admin change and lock another admin but not reissue the password, and leaves a system admin alone [2026-12-24]", async () => {
+    serve(admin, [...people, row(4, "peer@example.com", "admin"), row(5, "root@example.com", "master")]);
+    await open();
+    const select = await screen.findByLabelText("peer@example.com 등급");
+    expect([...select.querySelectorAll("option")].map((o) => o.value)).toEqual(["user", "operator"]);
+    expect(screen.getByRole("button", { name: "peer@example.com 잠금" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "peer@example.com 비밀번호 재발급" })).not.toBeInTheDocument();
+    const root = document.querySelector('[data-account="root@example.com"]') as HTMLElement;
+    expect(within(root).queryAllByRole("button")).toHaveLength(0);
+    expect(within(root).queryByRole("combobox")).toBeNull();
   });
 
   it("shows the server message when a tier change is refused", async () => {

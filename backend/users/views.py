@@ -325,8 +325,7 @@ class TierAssignView(APIView):
         allowed = tier_svc.grantable_tiers(actor)
         if tier not in allowed:
             raise PermissionDenied(
-                f"「{_TIER_NAME[tier]}」 권한을 세울 자격이 없습니다. "
-                "자기보다 낮은 권한만 줄 수 있습니다.",
+                f"「{_TIER_NAME[tier]}」 권한을 세울 자격이 없습니다.",
             )
 
         tier_svc.require_can_manage(actor, target)
