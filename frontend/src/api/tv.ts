@@ -150,6 +150,7 @@ export interface TvActivePerson {
 export interface TvPeopleWork {
   days: number;
   people: TvPeopleWorkPerson[];
+  least_people: TvPeopleWorkPerson[];
   top_active?: TvActivePerson[];
   least_active?: TvActivePerson[];
 }

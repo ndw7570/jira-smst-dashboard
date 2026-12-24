@@ -731,6 +731,23 @@ class TvActiveRankTests(TvCase):
         self.assertEqual(found["least_active"], [])
 
     @both_on
+    def test_least_people_carry_the_people_fields_for_those_not_in_people_least_first(self):
+        for n in (10, 11):
+            active_person(30 + n, RANK_NAMES[n][::-1], n + 1)
+        found = self.tv_results()["people_work"]
+        people, least = found["people"], found["least_people"]
+        self.assertEqual([row["activity"] for row in people], [12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
+        self.assertEqual([row["activity"] for row in least], [1, 2])
+        self.assertEqual(set(least[0]), set(people[0]))
+        self.assertFalse({row["name"] for row in people} & {row["name"] for row in least})
+        self.assertTrue(all(MASKED.match(row["name"]) for row in least))
+        self.assertNotIn("@", str(least))
+
+    @both_on
+    def test_least_people_is_empty_when_everyone_fits_in_people(self):
+        self.assertEqual(self.tv_results()["people_work"]["least_people"], [])
+
+    @both_on
     def test_ties_sort_by_masked_name(self):
         Activity.objects.all().delete()
         active_person(20, "하나중", 2)

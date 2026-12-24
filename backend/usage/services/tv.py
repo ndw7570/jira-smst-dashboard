@@ -470,9 +470,11 @@ def active_ranks(busy: list[dict]) -> dict:
 def people_work_view(p: Period) -> dict:
     busy = [found for found in people_work.build(p)["people"] if found["activity"] > 0]
     busy.sort(key=lambda found: (-found["activity"], found["name"], found["key"]))
+    least = sorted(busy[WORK_PEOPLE:], key=lambda found: (found["activity"], mask(found["name"]), found["key"]))
     return {
         "days": p.days,
         "people": [work_person_view(found) for found in busy[:WORK_PEOPLE]],
+        "least_people": [work_person_view(found) for found in least[:WORK_PEOPLE]],
         **active_ranks(busy),
     }
 

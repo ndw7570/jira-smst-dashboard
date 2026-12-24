@@ -13,17 +13,28 @@ TEMP = "x"
 
 
 class MixedCharacterRuleTest(SimpleTestCase):
-    def test_each_missing_kind_is_rejected(self):
-        for password in ("abcdefghijkl1", "ABCDEFGHIJKL-", "abcdefghijk-!", "123456789-0-1"):
+    def test_two_kinds_out_of_mixed_case_digit_symbol_pass(self):
+        for password in ("Qzkpwrx7abcd", "Qz-kpwrxabcd", "qz7-kp2wr9xa", "QZ7-KP2WR9XA", "Qz7-kp2-wr9x"):
+            with self.subTest(password=password):
+                validate_password(password)
+
+    def test_one_kind_is_rejected(self):
+        for password in ("Qzkpwrxabcde", "qzkpwrxabcde", "QZKPWRXABCD7", "938274615038", "-!?-!?-!?-!?"):
             with self.subTest(password=password), self.assertRaises(ValidationError):
                 validate_password(password)
 
-    def test_letter_digit_symbol_twelve_chars_accepted(self):
-        validate_password("Qz7-kp2-wr9x")
+    def test_lower_case_alone_does_not_count_as_a_kind(self):
+        with self.assertRaises(ValidationError):
+            validate_password("qzkpwrxabcd7")
 
     def test_eleven_characters_rejected(self):
         with self.assertRaises(ValidationError):
             validate_password("Qz7-kp2-wr9")
+
+    def test_help_text_is_short(self):
+        from users.password_rules import MixedCharacterValidator
+
+        self.assertEqual(MixedCharacterValidator().get_help_text(), "12자 이상, 대소문자 숫자 특수문자 중 2가지")
 
 
 class PasswordChangePolicyTest(APITestCase):
@@ -42,8 +53,8 @@ class PasswordChangePolicyTest(APITestCase):
     def test_eleven_characters_gives_400(self):
         self.assertEqual(self.change("Qz7-kp2-wr9").status_code, 400)
 
-    def test_no_symbol_gives_400(self):
-        self.assertEqual(self.change("Qz7kp2wr9xabc").status_code, 400)
+    def test_one_kind_gives_400(self):
+        self.assertEqual(self.change("qzkpwrxabcdef").status_code, 400)
 
     def test_valid_password_changes(self):
         self.assertEqual(self.change("Qz7-kp2-wr9x").status_code, 200)

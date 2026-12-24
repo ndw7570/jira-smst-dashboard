@@ -52,20 +52,24 @@ const BoardView = memo(function BoardView({
   entry,
   tv,
   person,
+  least,
   onPick,
+  onPickLeast,
 }: {
   n: number;
   entry: BoardEntry | undefined;
   tv: Tv;
   person: number;
+  least: number | null;
   onPick: (index: number) => void;
+  onPickLeast: (index: number) => void;
 }) {
   const motion = useMotion();
   if (!entry) throw new Error(`보드 ${n} 은 없는 보드입니다`);
   const { Board } = entry;
   return (
     <div data-testid="tv-board" data-board={n} style={{ flex: 1, display: "flex", minHeight: 0, ...fadeIn(motion) }}>
-      {Board ? <Board tv={tv} n={n} /> : <PeopleWorkBoard tv={tv} n={n} person={person} onPick={onPick} />}
+      {Board ? <Board tv={tv} n={n} /> : <PeopleWorkBoard tv={tv} n={n} person={person} least={least} onPick={onPick} onPickLeast={onPickLeast} />}
     </div>
   );
 });
@@ -316,6 +320,8 @@ export function TvPage() {
   const [elapsed, setElapsed] = useState(0);
   const [cursor, setCursor] = useState(0);
   const person = cursor < peopleCount ? cursor : 0;
+  const [leastPick, setLeastPick] = useState<number | null>(null);
+  const least = leastPick !== null && leastPick < (peopleWork?.least_people.length ?? 0) ? leastPick : null;
   const startedAt = useRef(0);
   const elapsedRef = useRef(0);
   const personAt = useRef(0);
@@ -340,6 +346,7 @@ export function TvPage() {
     elapsedRef.current = 0;
     setElapsed(0);
     setCursor(0);
+    setLeastPick(null);
     restartPerson();
   }, [restartPerson]);
 
@@ -347,12 +354,21 @@ export function TvPage() {
     const now = Date.now();
     const spent = index * PERSON_MS;
     setCursor(index);
+    setLeastPick(null);
     personAt.current = now;
     personSpent.current = 0;
     startedAt.current = now - spent;
     elapsedRef.current = spent;
     setElapsed(spent);
   }, []);
+
+  const pickLeast = useCallback(
+    (index: number) => {
+      pickPerson(person);
+      setLeastPick(index);
+    },
+    [pickPerson, person],
+  );
 
   const go = useCallback(
     (delta: number) => {
@@ -388,6 +404,7 @@ export function TvPage() {
         const steps = Math.floor((now - personAt.current) / PERSON_MS);
         if (steps > 0) {
           setCursor((c) => ((c < peopleCount ? c : 0) + steps) % peopleCount);
+          setLeastPick(null);
           personAt.current += steps * PERSON_MS;
         }
         personSpent.current = now - personAt.current;
@@ -397,6 +414,7 @@ export function TvPage() {
       if (spent >= stepMs) {
         setPos((p) => (p + 1) % order.length);
         setCursor(0);
+        setLeastPick(null);
         startedAt.current = now;
         elapsedRef.current = 0;
         setElapsed(0);
@@ -439,7 +457,7 @@ export function TvPage() {
   const hasData = data !== undefined;
 
   let body: ReactNode;
-  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} entry={shown[step - 1]} tv={data} person={person} onPick={pickPerson} />;
+  if (data) body = showingAll ? <AllView tv={data} /> : <BoardView key={step} n={step} entry={shown[step - 1]} tv={data} person={person} least={least} onPick={pickPerson} onPickLeast={pickLeast} />;
   else if (tv.isError) body = <Message {...failure(tv.error)} />;
   else body = <Message title="불러오는 중" lines={[]} />;
 

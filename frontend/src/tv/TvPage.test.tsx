@@ -2360,7 +2360,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
   }
 
   function peopleWork(count = 10, over: Partial<TvPeopleWork> = {}): TvPeopleWork {
-    return { days: 30, people: Array.from({ length: count }, (_, i) => pwPerson(i)), ...over };
+    return { days: 30, people: Array.from({ length: count }, (_, i) => pwPerson(i)), least_people: [], ...over };
   }
 
   const withPeople =
@@ -2368,6 +2368,10 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     () =>
       buildTv({ people_work: pw });
 
+  const LEAST_NAMES = ["카○타", "타○파", "파○하"];
+  const leastPerson = (j: number) => pwPerson(0, { name: LEAST_NAMES[j], activity: 1 + j, activity_jira: 1 + j, activity_smartsheet: 0, active_days: 1, rate: 10 + j });
+  const withLeast = (count = 3) => peopleWork(10, { least_people: Array.from({ length: count }, (_, j) => leastPerson(j)) });
+  const leastRows = () => Array.from(document.querySelectorAll<HTMLElement>("[data-pw-least-row]"));
   const focusName = () => screen.getByTestId("pw-focus-name").textContent;
   const currentRow = () => Array.from(document.querySelectorAll("[data-pw-row]")).findIndex((row) => row.getAttribute("aria-current") === "true");
 
@@ -2629,6 +2633,75 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(stepShown()).toBe("전체");
   });
 
+  it("puts 활동 많은 순, the detail and 활동 적은 순 in three columns, the right list least first [f8-15 A]", async () => {
+    serveTv(withPeople(withLeast()));
+    openTv("/tv?board=4");
+    const board = await screen.findByRole("region", { name: "이용자별 프로젝트 현황" });
+    const columns = board.querySelector("[data-pw-columns]") as HTMLElement;
+    expect(columns.style.gridTemplateColumns).toBe("500px 1fr 500px");
+    expect(within(columns.children[0] as HTMLElement).getByText("활동 많은 순")).toBeInTheDocument();
+    expect(within(columns.children[1] as HTMLElement).getByTestId("pw-focus-name")).toBeInTheDocument();
+    expect(within(columns.children[2] as HTMLElement).getByText("활동 적은 순")).toBeInTheDocument();
+    expect(leastRows().map((row) => row.textContent)).toEqual(["1카○타1", "2타○파2", "3파○하3"]);
+    expect(leastRows().map((row) => row.getAttribute("aria-label"))).toEqual(["카○타 보기", "타○파 보기", "파○하 보기"]);
+  });
+
+  it("never rotates into the 활동 적은 순 people [f8-15 A]", async () => {
+    serveTv(withPeople(withLeast()));
+    openTv("/tv?board=4");
+    await screen.findByTestId("tv-board");
+    const names: (string | null)[] = [];
+    for (let k = 0; k < 11; k += 1) {
+      names.push(focusName());
+      await advance(8_000);
+    }
+    expect(names).toEqual([...PW_NAMES, PW_NAMES[0]]);
+  });
+
+  it("shows a pressed 활동 적은 순 person for 8 seconds, then goes on with the next of 활동 많은 순 [f8-15 A, f8-14]", async () => {
+    serveTv(withPeople(withLeast()));
+    openTv("/tv?board=4");
+    await screen.findByTestId("tv-board");
+    await advance(8_000 * 2 + 3_000);
+    expect(focusName()).toBe(PW_NAMES[2]);
+    fireEvent.click(leastRows()[1]);
+    expect(focusName()).toBe(LEAST_NAMES[1]);
+    expect(leastRows()[1]).toHaveAttribute("aria-current", "true");
+    expect(currentRow()).toBe(-1);
+    expect(screen.getByTestId("pw-focus-line")).toHaveTextContent("활동 티켓 2건, 행 0건, 활동한 날 1 / 30일");
+    await advance(7_900);
+    expect(focusName()).toBe(LEAST_NAMES[1]);
+    await advance(100);
+    expect(focusName()).toBe(PW_NAMES[3]);
+    expect(leastRows().some((row) => row.getAttribute("aria-current") === "true")).toBe(false);
+    expect(currentRow()).toBe(3);
+  });
+
+  it("keeps the board for the rest of the people after a 활동 적은 순 press in rotation [f8-15 A]", async () => {
+    serveTv(withPeople(withLeast()));
+    openTv();
+    await toBoardOne();
+    for (let n = 0; n < 3; n += 1) await advance(30_000);
+    expect(stepShown()).toBe("4");
+    await advance(8_000 * 9 + 3_000);
+    expect(focusName()).toBe(PW_NAMES[9]);
+    fireEvent.click(leastRows()[0]);
+    await advance(7_900);
+    expect(stepShown()).toBe("4");
+    expect(focusName()).toBe(LEAST_NAMES[0]);
+    await advance(100);
+    expect(stepShown()).toBe("5");
+  });
+
+  it("says nobody else is in 활동 적은 순 when the server sends no least_people [f8-15 A]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?board=4");
+    const board = await screen.findByRole("region", { name: "이용자별 프로젝트 현황" });
+    expect(leastRows()).toHaveLength(0);
+    expect(within(board).getByText("활동 적은 순")).toBeInTheDocument();
+    expect(within(board).getByText("더 보일 사람이 없습니다")).toBeInTheDocument();
+  });
+
   it("keeps board 4 with a notice when nobody was active [f8-8]", async () => {
     serveTv(withPeople(peopleWork(0, { days: 14 })));
     openTv("/tv?board=4");
@@ -2689,17 +2762,17 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(focusName()).toBe(PW_NAMES[7]);
   });
 
-  it("shrinks a number of 1,000 or more to 54px so 1,234건 is not cut [기획 답 5]", async () => {
+  it("shrinks a number of 1,000 or more to 44px so 1,234건 is not cut [기획 답 5, f8-15]", async () => {
     serveTv(withPeople(peopleWork(1, { people: [pwPerson(0, { task_total: 1234, unit_count: 999 })] })));
     openTv("/tv?board=4");
     await screen.findByTestId("tv-board");
     const total = screen.getByTestId("pw-kpi-Jira 맡은 티켓");
     expect(total.textContent).toBe("1,234건");
-    expect(total.style.fontSize).toBe("54px");
-    expect(screen.getByTestId("pw-kpi-프로젝트").style.fontSize).toBe("88px");
+    expect(total.style.fontSize).toBe("44px");
+    expect(screen.getByTestId("pw-kpi-프로젝트").style.fontSize).toBe("54px");
   });
 
-  it("lists the top 10 by activity on the left with rank, name, bar, count and rate [f8-6 왼쪽 카드]", async () => {
+  it("lists the top 10 by activity on the left with rank, name, bar and count [f8-6 왼쪽 카드, f8-15]", async () => {
     const pw = peopleWork();
     pw.people[2] = pwPerson(2, { rate: null });
     serveTv(withPeople(pw));
@@ -2708,11 +2781,9 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(within(board).getByText("활동 많은 순")).toBeInTheDocument();
     const rows = Array.from(board.querySelectorAll("[data-pw-row]")) as HTMLElement[];
     expect(rows).toHaveLength(10);
-    expect(rows[0].textContent).toBe("1가○나12042%");
-    const head = board.querySelector("[data-pw-head-rate]") as HTMLElement;
-    expect(head.textContent).toBe("Jira 완료율");
-    expect(parseFloat(getComputedStyle(head.parentElement as HTMLElement).fontSize)).toBeGreaterThanOrEqual(28);
-    expect(rows[2].textContent).toBe("3다○라100-");
+    expect(rows[0].textContent).toBe("1가○나120");
+    expect(board.querySelector("[data-pw-head-rate]")).toBeNull();
+    expect(rows[2].textContent).toBe("3다○라100");
     const bars = rows.map((row) => (row.querySelector("[data-pw-bar]") as HTMLElement).style.width);
     expect(bars[0]).toBe("100%");
     expect(bars[9]).toBe("25%");
@@ -2720,7 +2791,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(rows[1].style.background).toBe("");
   });
 
-  it("puts the masked name at 54px and four 88px numbers on the right, overdue red when 1 or more, rate - when null [f8-6 오른쪽 카드]", async () => {
+  it("puts the masked name at 54px and four 54px numbers in the middle [f8-15], overdue red when 1 or more, rate - when null [f8-6 오른쪽 카드]", async () => {
     const pw = peopleWork();
     pw.people[0] = pwPerson(0, { overdue: 3, rate: null, unit_count: 4, task_total: 0, active_days: 9 });
     serveTv(withPeople(pw));
@@ -2733,7 +2804,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(value("Jira 맡은 티켓").textContent).toBe("0건");
     expect(value("Jira 완료율").textContent).toBe("-");
     expect(value("Jira 기한 지남").textContent).toBe("3건");
-    for (const label of ["프로젝트", "Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지남"]) expect(value(label).style.fontSize).toBe("88px");
+    for (const label of ["프로젝트", "Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지남"]) expect(value(label).style.fontSize).toBe("54px");
     expect(value("Jira 기한 지남").style.color).toBe(cssColor(C.bad));
     expect(value("프로젝트").style.color).not.toBe(cssColor(C.bad));
     await advance(8_000);
@@ -2760,7 +2831,7 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(value("Jira 기한 지남").style.color).not.toBe(cssColor(C.bad));
     expect(value("프로젝트").textContent).toBe("7개");
     const row = board.querySelector("[data-pw-row]") as HTMLElement;
-    expect(row.textContent).toBe("1가○나120-");
+    expect(row.textContent).toBe("1가○나120");
   });
 
   it("names the four numbers so Jira 맡은 티켓, Jira 완료율 and Jira 기한 지남 read as Jira only [f8-11 표기 나눔]", async () => {
@@ -2875,7 +2946,7 @@ describe("v0.0.7 순환 순서와 이용자별 프로젝트 현황 [f7-57, f7-58
   const LEAST = ["박○육", "서○칠", "오○팔", "장○구", "최○십"].map((name, i) => ({ name, activity: 1 + i }));
 
   function work(over: Partial<TvPeopleWork> = {}): TvPeopleWork {
-    return { days: 30, people: Array.from({ length: 10 }, (_, i) => person(i)), ...over };
+    return { days: 30, people: Array.from({ length: 10 }, (_, i) => person(i)), least_people: [], ...over };
   }
 
   const usageCell = () => within(screen.getByTestId("tv-all")).getByRole("region", { name: "사용량 현황" });

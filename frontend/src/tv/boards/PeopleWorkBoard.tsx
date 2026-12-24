@@ -8,7 +8,8 @@ export const PEOPLE_BOARD_TITLE = "이용자별 프로젝트 현황";
 
 const STAGE_COLOR = { done: C.jira3, doing: C.jira1 };
 
-const RANK_COLUMNS = "44px 150px 1fr 100px 160px";
+const RANK_COLUMNS = "40px 130px 1fr 100px";
+const COLUMNS = "500px 1fr 500px";
 const rankGrid: CSSProperties = { display: "grid", gridTemplateColumns: RANK_COLUMNS, gap: 16, padding: "0 14px", alignItems: "center" };
 const right: CSSProperties = { textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
@@ -16,26 +17,38 @@ function percent(rate: number | null) {
   return rate === null ? "-" : `${rate}%`;
 }
 
-function Ranking({ people, current, onPick }: { people: TvPeopleWorkPerson[]; current: number; onPick: (index: number) => void }) {
+function Ranking({
+  title,
+  people,
+  current,
+  onPick,
+  rowMark,
+  empty,
+}: {
+  title: string;
+  people: TvPeopleWorkPerson[];
+  current: number | null;
+  onPick: (index: number) => void;
+  rowMark: "data-pw-row" | "data-pw-least-row";
+  empty: string;
+}) {
   const max = Math.max(0, ...people.map((person) => person.activity));
   return (
-    <Card title="활동 많은 순">
+    <Card title={title}>
       <div style={{ ...rankGrid, fontSize: 28, color: C.ink3, marginBottom: 6 }}>
         <span />
         <span>이름</span>
         <span>활동</span>
         <span style={right}>건</span>
-        <span data-pw-head-rate style={{ ...right, whiteSpace: "nowrap" }}>
-          Jira 완료율
-        </span>
       </div>
+      {people.length === 0 ? <div style={{ fontSize: 28, color: C.ink3, padding: "12px 14px" }}>{empty}</div> : null}
       {people.map((person, i) => {
         const on = i === current;
         return (
           <button
             type="button"
             key={`${person.name}-${i}`}
-            data-pw-row
+            {...{ [rowMark]: "" }}
             aria-label={`${person.name} 보기`}
             aria-current={on ? "true" : undefined}
             onClick={() => onPick(i)}
@@ -56,7 +69,6 @@ function Ranking({ people, current, onPick }: { people: TvPeopleWorkPerson[]; cu
               <i data-pw-bar style={{ display: "block", height: "100%", width: `${max === 0 ? 0 : (person.activity / max) * 100}%`, background: C.act, borderRadius: 6 }} />
             </div>
             <span style={{ ...right, fontWeight: 700 }}>{fmt(person.activity)}</span>
-            <span style={{ ...right, color: C.ink2 }}>{percent(person.rate)}</span>
           </button>
         );
       })}
@@ -64,20 +76,21 @@ function Ranking({ people, current, onPick }: { people: TvPeopleWorkPerson[]; cu
   );
 }
 
+const NUMBER_FONT = 54;
 const LONG_NUMBER = 1_000;
-const LONG_NUMBER_FONT = 54;
+const LONG_NUMBER_FONT = 44;
 
 function PersonNumber({ label, value, unit, bad }: { label: string; value: number | null; unit: string; bad?: boolean }) {
-  const font = value !== null && value >= LONG_NUMBER ? LONG_NUMBER_FONT : ROTATION_SCALE.big;
+  const font = value !== null && value >= LONG_NUMBER ? LONG_NUMBER_FONT : NUMBER_FONT;
   return (
-    <div style={{ background: C.page, borderRadius: 14, padding: "14px 20px", minWidth: 0, overflow: "hidden" }}>
+    <div style={{ background: C.page, borderRadius: 14, padding: "10px 18px", minWidth: 0, overflow: "hidden", display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
       <div style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>{label}</div>
       <div
         data-testid={`pw-kpi-${label}`}
-        style={{ fontSize: font, fontWeight: 700, lineHeight: `${ROTATION_SCALE.big * 1.05}px`, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: bad ? C.bad : C.ink }}
+        style={{ fontSize: font, fontWeight: 700, lineHeight: 1.2, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: bad ? C.bad : C.ink }}
       >
         {value === null ? "-" : fmt(value)}
-        {value === null ? null : <small style={{ fontSize: ROTATION_SCALE.title, fontWeight: 600, color: C.ink2, marginLeft: 4 }}>{unit}</small>}
+        {value === null ? null : <small style={{ fontSize: 28, fontWeight: 600, color: C.ink2, marginLeft: 4 }}>{unit}</small>}
       </div>
     </div>
   );
@@ -107,7 +120,7 @@ function StageBar({ stages }: { stages: Stages }) {
 
 function UnitRow({ unit }: { unit: TvPeopleWorkUnit }) {
   return (
-    <div data-pw-unit style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr) 420px 100px", alignItems: "center", gap: 18, height: 54, fontSize: ROTATION_SCALE.body }}>
+    <div data-pw-unit style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr) 220px 90px", alignItems: "center", gap: 16, height: 48, fontSize: ROTATION_SCALE.body }}>
       <ToolDot tool={unit.tool} size={20} />
       <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{unit.name}</span>
       {unit.tool === "jira" ? (
@@ -127,21 +140,21 @@ function UnitRow({ unit }: { unit: TvPeopleWorkUnit }) {
 function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
   return (
     <Card>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 22, marginBottom: 18, minWidth: 0 }}>
-        <b data-testid="pw-focus-name" style={{ fontSize: 54, whiteSpace: "nowrap" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 14, minWidth: 0 }}>
+        <b data-testid="pw-focus-name" style={{ fontSize: 54, lineHeight: 1.15, whiteSpace: "nowrap" }}>
           {person.name}
         </b>
         <span data-testid="pw-focus-line" style={{ fontSize: 28, color: C.ink3, whiteSpace: "nowrap" }}>
           활동 티켓 {fmt(person.activity_jira)}건, 행 {fmt(person.activity_smartsheet)}건, 활동한 날 {fmt(person.active_days)} / {fmt(days)}일
         </span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18, marginBottom: 22 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginBottom: 16 }}>
         <PersonNumber label="프로젝트" value={person.unit_count} unit="개" />
         <PersonNumber label="Jira 맡은 티켓" value={person.task_total} unit="건" />
         <PersonNumber label="Jira 완료율" value={person.rate} unit="%" />
         <PersonNumber label="Jira 기한 지남" value={person.overdue} unit="건" bad={(person.overdue ?? 0) >= 1} />
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         {person.units.map((unit, i) => (
           <UnitRow key={`${unit.tool}-${unit.name}-${i}`} unit={unit} />
         ))}
@@ -162,24 +175,52 @@ function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
   );
 }
 
-function Body({ work, person, onPick }: { work: TvPeopleWork; person: number; onPick: (index: number) => void }) {
+function Body({
+  work,
+  person,
+  least,
+  onPick,
+  onPickLeast,
+}: {
+  work: TvPeopleWork;
+  person: number;
+  least: number | null;
+  onPick: (index: number) => void;
+  onPickLeast: (index: number) => void;
+}) {
   if (work.people.length === 0) return <Waiting font={ROTATION_SCALE.title}>최근 {fmt(work.days)}일에 활동한 사람이 없습니다</Waiting>;
   const current = person % work.people.length;
+  const shown = least === null ? work.people[current] : work.least_people[least];
   return (
-    <div style={midRow("720px 1fr")}>
-      <Ranking people={work.people} current={current} onPick={onPick} />
-      <Focus person={work.people[current]} days={work.days} />
+    <div data-pw-columns style={midRow(COLUMNS)}>
+      <Ranking title="활동 많은 순" people={work.people} current={least === null ? current : null} onPick={onPick} rowMark="data-pw-row" empty="" />
+      <Focus person={shown} days={work.days} />
+      <Ranking title="활동 적은 순" people={work.least_people} current={least} onPick={onPickLeast} rowMark="data-pw-least-row" empty="더 보일 사람이 없습니다" />
     </div>
   );
 }
 
-export function PeopleWorkBoard({ tv, n, person, onPick }: { tv: Tv; n: number; person: number; onPick: (index: number) => void }) {
+export function PeopleWorkBoard({
+  tv,
+  n,
+  person,
+  least,
+  onPick,
+  onPickLeast,
+}: {
+  tv: Tv;
+  n: number;
+  person: number;
+  least: number | null;
+  onPick: (index: number) => void;
+  onPickLeast: (index: number) => void;
+}) {
   const work = tv.people_work;
   if (!work) throw new Error(`people_work 가 없는데 보드 ${n} 에 이용자별 프로젝트 현황을 그리려 했습니다`);
   return (
     <section style={boardStyle} aria-label={PEOPLE_BOARD_TITLE}>
       <BoardHead n={n} title={PEOPLE_BOARD_TITLE} />
-      <Body work={work} person={person} onPick={onPick} />
+      <Body work={work} person={person} least={least} onPick={onPick} onPickLeast={onPickLeast} />
     </section>
   );
 }
