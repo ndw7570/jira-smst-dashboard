@@ -121,18 +121,21 @@ export interface TvPeople {
 export interface TvPeopleWorkUnit {
   tool: TvToolKey;
   name: string;
-  todo: number;
-  doing: number;
-  done: number;
+  todo: number | null;
+  doing: number | null;
+  done: number | null;
   rate: number | null;
+  activity: number;
 }
 
 export interface TvPeopleWorkPerson {
   name: string;
   activity: number;
+  activity_jira: number;
+  activity_smartsheet: number;
   active_days: number;
   unit_count: number;
-  task_total: number;
+  task_total: number | null;
   rate: number | null;
   overdue: number | null;
   units: TvPeopleWorkUnit[];

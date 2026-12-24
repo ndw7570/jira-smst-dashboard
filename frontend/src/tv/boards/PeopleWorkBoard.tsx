@@ -1,15 +1,12 @@
 import type { CSSProperties } from "react";
-import type { Tv, TvPeopleWork, TvPeopleWorkPerson, TvPeopleWorkUnit, TvToolKey } from "../../api/tv";
+import type { Tv, TvPeopleWork, TvPeopleWorkPerson, TvPeopleWorkUnit } from "../../api/tv";
 import { Card, Legend, Waiting } from "../charts";
 import { BoardHead, ToolDot, boardStyle, midRow } from "../parts";
 import { C, ROTATION_SCALE, fmt } from "../theme";
 
 export const PEOPLE_BOARD_TITLE = "사람별 업무";
 
-const STAGE_COLOR: Record<TvToolKey, { done: string; doing: string }> = {
-  jira: { done: C.jira3, doing: C.jira1 },
-  smartsheet: { done: C.ss3, doing: C.ss1 },
-};
+const STAGE_COLOR = { done: C.jira3, doing: C.jira1 };
 
 const RANK_COLUMNS = "44px 150px 1fr 90px 110px";
 const rankGrid: CSSProperties = { display: "grid", gridTemplateColumns: RANK_COLUMNS, gap: 16, padding: "0 14px", alignItems: "center" };
@@ -72,16 +69,43 @@ function PersonNumber({ label, value, unit, bad }: { label: string; value: numbe
   );
 }
 
-function StageBar({ unit }: { unit: TvPeopleWorkUnit }) {
-  const total = unit.todo + unit.doing + unit.done;
-  const pieces = (["done", "doing"] as const).filter((stage) => unit[stage] > 0);
+type Stages = { todo: number; doing: number; done: number };
+
+function jiraStages(unit: TvPeopleWorkUnit): Stages {
+  const { todo, doing, done } = unit;
+  if (todo === null || doing === null || done === null) throw new Error(`Jira 단위 ${unit.name} 의 단계 수가 비어 있습니다`);
+  return { todo, doing, done };
+}
+
+function StageBar({ stages }: { stages: Stages }) {
+  const total = stages.todo + stages.doing + stages.done;
+  const pieces = (["done", "doing"] as const).filter((stage) => stages[stage] > 0);
   return (
     <div style={{ display: "flex", height: 26, gap: 3, borderRadius: 7, overflow: "hidden", background: C.track }}>
       {total === 0
         ? null
         : pieces.map((stage) => (
-            <span key={stage} data-pw-stage={stage} style={{ display: "block", height: "100%", width: `${(unit[stage] / total) * 100}%`, background: STAGE_COLOR[unit.tool][stage] }} />
+            <span key={stage} data-pw-stage={stage} style={{ display: "block", height: "100%", width: `${(stages[stage] / total) * 100}%`, background: STAGE_COLOR[stage] }} />
           ))}
+    </div>
+  );
+}
+
+function UnitRow({ unit }: { unit: TvPeopleWorkUnit }) {
+  return (
+    <div data-pw-unit style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr) 420px 100px", alignItems: "center", gap: 18, height: 54, fontSize: ROTATION_SCALE.body }}>
+      <ToolDot tool={unit.tool} size={20} />
+      <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{unit.name}</span>
+      {unit.tool === "jira" ? (
+        <>
+          <StageBar stages={jiraStages(unit)} />
+          <span style={{ ...right, fontWeight: 700 }}>{percent(unit.rate)}</span>
+        </>
+      ) : (
+        <span data-testid="pw-unit-activity" style={{ ...right, gridColumn: "3 / 5", fontSize: ROTATION_SCALE.body, fontWeight: 700, whiteSpace: "nowrap" }}>
+          활동 {fmt(unit.activity)}건
+        </span>
+      )}
     </div>
   );
 }
@@ -99,22 +123,13 @@ function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 18, marginBottom: 22 }}>
         <PersonNumber label="프로젝트" value={person.unit_count} unit="개" />
-        <PersonNumber label="맡은 작업" value={person.task_total} unit="건" />
-        <PersonNumber label="완료율" value={person.rate} unit="%" />
-        <PersonNumber label="기한 지남" value={person.overdue} unit="건" bad={(person.overdue ?? 0) >= 1} />
+        <PersonNumber label="Jira 맡은 티켓" value={person.task_total} unit="건" />
+        <PersonNumber label="Jira 완료율" value={person.rate} unit="%" />
+        <PersonNumber label="Jira 기한 지남" value={person.overdue} unit="건" bad={(person.overdue ?? 0) >= 1} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         {person.units.map((unit, i) => (
-          <div
-            key={`${unit.tool}-${unit.name}-${i}`}
-            data-pw-unit
-            style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr) 420px 100px", alignItems: "center", gap: 18, height: 54, fontSize: ROTATION_SCALE.body }}
-          >
-            <ToolDot tool={unit.tool} size={20} />
-            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{unit.name}</span>
-            <StageBar unit={unit} />
-            <span style={{ ...right, fontWeight: 700 }}>{percent(unit.rate)}</span>
-          </div>
+          <UnitRow key={`${unit.tool}-${unit.name}-${i}`} unit={unit} />
         ))}
       </div>
       {person.units_more > 0 ? <div style={{ fontSize: 28, color: C.ink3, marginTop: 8 }}>그 밖 {fmt(person.units_more)}개</div> : null}
@@ -126,7 +141,7 @@ function Focus({ person, days }: { person: TvPeopleWorkPerson; days: number }) {
             { label: "Smartsheet", color: C.ss },
           ]}
         >
-          <span>밝은 칸 완료, 어두운 칸 진행 중, 빈 칸 할 일</span>
+          <span>Jira 막대: 밝은 칸 완료, 어두운 칸 진행 중, 빈 칸 할 일</span>
         </Legend>
       </div>
     </Card>

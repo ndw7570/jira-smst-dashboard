@@ -2298,13 +2298,16 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
   const TOKENS = new Set([88, 54, 36, 32, 28]);
 
   function pwUnit(i: number, over: Partial<TvPeopleWorkUnit> = {}): TvPeopleWorkUnit {
-    return { tool: i % 2 === 0 ? "jira" : "smartsheet", name: `합성 단위 ${i + 1}`, todo: 2, doing: 3, done: 5, rate: 50, ...over };
+    const stages = i % 2 === 0 ? { tool: "jira" as const, todo: 2, doing: 3, done: 5, rate: 50 } : { tool: "smartsheet" as const, todo: null, doing: null, done: null, rate: null };
+    return { ...stages, name: `합성 단위 ${i + 1}`, activity: 7, ...over };
   }
 
   function pwPerson(i: number, over: Partial<TvPeopleWorkPerson> = {}): TvPeopleWorkPerson {
     return {
       name: PW_NAMES[i],
       activity: 120 - i * 10,
+      activity_jira: 80 - i * 5,
+      activity_smartsheet: 40 - i * 5,
       active_days: 20 - i,
       unit_count: 7,
       task_total: 12,
@@ -2566,7 +2569,7 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     serveTv(withPeople(peopleWork(1, { people: [pwPerson(0, { task_total: 1234, unit_count: 999 })] })));
     openTv("/tv?board=7");
     await screen.findByTestId("tv-board");
-    const total = screen.getByTestId("pw-kpi-맡은 작업");
+    const total = screen.getByTestId("pw-kpi-Jira 맡은 티켓");
     expect(total.textContent).toBe("1,234건");
     expect(total.style.fontSize).toBe("54px");
     expect(screen.getByTestId("pw-kpi-프로젝트").style.fontSize).toBe("88px");
@@ -2600,34 +2603,72 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     expect(screen.getByTestId("pw-focus-line")).toHaveTextContent("활동 120건, 활동한 날 9 / 30일");
     const value = (label: string) => screen.getByTestId(`pw-kpi-${label}`);
     expect(value("프로젝트").textContent).toBe("4개");
-    expect(value("맡은 작업").textContent).toBe("0건");
-    expect(value("완료율").textContent).toBe("-");
-    expect(value("기한 지남").textContent).toBe("3건");
-    for (const label of ["프로젝트", "맡은 작업", "완료율", "기한 지남"]) expect(value(label).style.fontSize).toBe("88px");
-    expect(value("기한 지남").style.color).toBe(cssColor(C.bad));
+    expect(value("Jira 맡은 티켓").textContent).toBe("0건");
+    expect(value("Jira 완료율").textContent).toBe("-");
+    expect(value("Jira 기한 지남").textContent).toBe("3건");
+    for (const label of ["프로젝트", "Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지남"]) expect(value(label).style.fontSize).toBe("88px");
+    expect(value("Jira 기한 지남").style.color).toBe(cssColor(C.bad));
     expect(value("프로젝트").style.color).not.toBe(cssColor(C.bad));
     await advance(8_000);
-    expect(value("기한 지남").textContent).toBe("0건");
-    expect(value("기한 지남").style.color).not.toBe(cssColor(C.bad));
+    expect(value("Jira 기한 지남").textContent).toBe("0건");
+    expect(value("Jira 기한 지남").style.color).not.toBe(cssColor(C.bad));
   });
 
   it("shows - for overdue when the server sends null", async () => {
     serveTv(withPeople(peopleWork(1, { people: [pwPerson(0, { overdue: null })] })));
     openTv("/tv?board=7");
     await screen.findByTestId("tv-board");
-    expect(screen.getByTestId("pw-kpi-기한 지남").textContent).toBe("-");
+    expect(screen.getByTestId("pw-kpi-Jira 기한 지남").textContent).toBe("-");
+  });
+
+  it("shows - for Jira 맡은 티켓, Jira 완료율 and Jira 기한 지남 and the left rate when a Smartsheet only person has null Jira numbers [f8-11 개발 판단 확인]", async () => {
+    const ssOnly = pwPerson(0, { activity: 120, activity_jira: 0, activity_smartsheet: 120, task_total: null, rate: null, overdue: null, units: [pwUnit(1)], units_more: 0 });
+    serveTv(withPeople(peopleWork(1, { people: [ssOnly] })));
+    openTv("/tv?board=7");
+    const board = await screen.findByRole("region", { name: "사람별 업무" });
+    const value = (label: string) => screen.getByTestId(`pw-kpi-${label}`);
+    expect(value("Jira 맡은 티켓").textContent).toBe("-");
+    expect(value("Jira 완료율").textContent).toBe("-");
+    expect(value("Jira 기한 지남").textContent).toBe("-");
+    expect(value("Jira 기한 지남").style.color).not.toBe(cssColor(C.bad));
+    expect(value("프로젝트").textContent).toBe("7개");
+    const row = board.querySelector("[data-pw-row]") as HTMLElement;
+    expect(row.textContent).toBe("1가○나120-");
+  });
+
+  it("names the four numbers so Jira 맡은 티켓, Jira 완료율 and Jira 기한 지남 read as Jira only [f8-11 표기 나눔]", async () => {
+    serveTv(withPeople());
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    for (const label of ["프로젝트", "Jira 맡은 티켓", "Jira 완료율", "Jira 기한 지남"]) expect(within(stage()).getByText(label)).toBeInTheDocument();
+    expect(within(stage()).queryByText("맡은 작업")).toBeNull();
+  });
+
+  it("shows 활동 n건 at 32px or more instead of a stage bar and rate on a Smartsheet unit, and keeps the bar and rate on a Jira unit [f8-11 TV 보드 7]", async () => {
+    const pw = peopleWork();
+    pw.people[0] = pwPerson(0, { units: [pwUnit(0), pwUnit(1, { activity: 1234 })], units_more: 0 });
+    serveTv(withPeople(pw));
+    openTv("/tv?board=7");
+    await screen.findByTestId("tv-board");
+    const units = Array.from(document.querySelectorAll("[data-pw-unit]")) as HTMLElement[];
+    expect(units[0].textContent).toBe("합성 단위 150%");
+    expect(units[0].querySelectorAll("[data-pw-stage]")).toHaveLength(2);
+    expect(units[1].textContent).toBe("합성 단위 2활동 1,234건");
+    expect(units[1].querySelector("[data-pw-stage]")).toBeNull();
+    const activity = within(units[1]).getByTestId("pw-unit-activity");
+    expect(sizeOf(activity) ?? 0).toBeGreaterThanOrEqual(32);
   });
 
   it("lists up to 5 units with tool dot, stage bar and rate, then 그 밖 n개 and the legend [f8-6]", async () => {
     const pw = peopleWork();
-    pw.people[0] = pwPerson(0, { units: [pwUnit(0, { rate: null, todo: 0, doing: 0, done: 0 }), pwUnit(1)], units_more: 0 });
+    pw.people[0] = pwPerson(0, { units: [pwUnit(0, { rate: null, todo: 0, doing: 0, done: 0 }), pwUnit(2)], units_more: 0 });
     serveTv(withPeople(pw));
     openTv("/tv?board=7");
     await screen.findByTestId("tv-board");
     let units = Array.from(document.querySelectorAll("[data-pw-unit]")) as HTMLElement[];
     expect(units).toHaveLength(2);
     expect(units[0].textContent).toBe("합성 단위 1-");
-    expect(units[1].textContent).toBe("합성 단위 250%");
+    expect(units[1].textContent).toBe("합성 단위 350%");
     expect(units[1].querySelector("[data-tool-dot]")).not.toBeNull();
     const pieces = Array.from(units[1].querySelectorAll("[data-pw-stage]")) as HTMLElement[];
     expect(pieces.map((piece) => [piece.dataset.pwStage, piece.style.width])).toEqual([
@@ -2642,7 +2683,7 @@ describe("v0.0.6.7 board 7 사람별 업무 [f8-6, f8-8]", () => {
     const legend = screen.getByTestId("pw-legend");
     expect(legend).toHaveTextContent("Jira");
     expect(legend).toHaveTextContent("Smartsheet");
-    expect(legend).toHaveTextContent("밝은 칸 완료, 어두운 칸 진행 중, 빈 칸 할 일");
+    expect(legend).toHaveTextContent("Jira 막대: 밝은 칸 완료, 어두운 칸 진행 중, 빈 칸 할 일");
   });
 
   it("uses only the 88, 54, 36, 32, 28 sizes, nothing under 28px and nothing outside the safe area [f8-6, 끝 기준 TV]", async () => {
