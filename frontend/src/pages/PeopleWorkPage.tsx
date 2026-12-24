@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { usePeopleWork, type PeopleWorkSummary } from "../api/peopleWork";
 import { ErrorBox } from "../components/ErrorBox";
 import { SearchInput } from "../components/SearchInput";
@@ -44,19 +45,15 @@ function Kpis({ summary, phrase }: { summary: PeopleWorkSummary; phrase: string 
   );
 }
 
-function Basis({ phrase }: { phrase: string }) {
+function CriteriaPointer() {
   return (
-    <Card role="region" aria-label="기준" className="p-4 text-sm leading-7 text-ink-2">
-      <h3 className="font-semibold text-ink">기준</h3>
-      <p>
-        맡은 작업: 담당자가 이 사람인 Jira 티켓(하위 작업 제외)과 Smartsheet 행. 진행 단계: Jira 상태 범주(할 일, 진행 중,
-        완료)와 Smartsheet 상태 칸을 같은 세 단계로 나눈 것.
-      </p>
-      <p>
-        완료율: 완료 ÷ 맡은 작업. 활동: {phrase}에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아닙니다.
-      </p>
-      <p>프로젝트: 맡은 작업이 있거나 {phrase}에 활동한 Jira 스페이스와 Smartsheet 시트.</p>
-    </Card>
+    <p className="text-sm text-ink-3">
+      용어 뜻은{" "}
+      <Link to="/criteria" className={cx("underline", focusRing)}>
+        판단 기준
+      </Link>{" "}
+      탭에 있습니다.
+    </p>
   );
 }
 
@@ -173,7 +170,7 @@ export function PeopleWorkPage() {
               </Table>
             </TableRoot>
           </Card>
-          <Basis phrase={phrase} />
+          <CriteriaPointer />
         </>
       )}
     </section>

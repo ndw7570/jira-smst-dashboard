@@ -154,7 +154,6 @@ describe("people work page [f8-5 f8-8]", () => {
     await loaded();
     expect(screen.getByRole("region", { name: "일한 사람" })).toHaveTextContent("최근 30일에 활동이 1건 이상");
     expect(screen.getByRole("columnheader", { name: "최근 30일 활동" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "기준" })).toHaveTextContent("활동: 최근 30일에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아닙니다.");
   });
 
   it("has the table columns of the mockup and the stage legend", async () => {
@@ -340,13 +339,12 @@ describe("people work page [f8-5 f8-8]", () => {
     expect(first).toHaveAttribute("aria-label", "주마다 활동");
   });
 
-  it("puts the 기준 box under the table with the chosen period", async () => {
+  it("points to the 판단 기준 tab instead of a 기준 box [f8-10]", async () => {
     open();
     await loaded();
-    const basis = screen.getByRole("region", { name: "기준" });
-    expect(basis).toHaveTextContent("맡은 작업: 담당자가 이 사람인 Jira 티켓(하위 작업 제외)과 Smartsheet 행.");
-    expect(basis).toHaveTextContent("활동: 12.01 - 12.10에 만들거나 고친 티켓과 행 수(같은 것을 여러 번 고쳐도 1건). 실제로 일한 시간이 아닙니다.");
-    expect(basis).toHaveTextContent("프로젝트: 맡은 작업이 있거나 12.01 - 12.10에 활동한 Jira 스페이스와 Smartsheet 시트.");
+    expect(screen.queryByRole("region", { name: "기준" })).not.toBeInTheDocument();
+    expect(screen.getByText(/용어 뜻은/)).toHaveTextContent("용어 뜻은 판단 기준 탭에 있습니다.");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "판단 기준" })).toHaveAttribute("href", "/criteria");
     const main = screen.getByRole("main").textContent ?? "";
     expect(main).not.toContain("·");
     expect(main).not.toContain("좌석");
