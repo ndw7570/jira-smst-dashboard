@@ -249,21 +249,21 @@ describe("refresh and stale band", () => {
     await waitFor(() => expect(screen.queryByText(/데이터 멈춤/)).not.toBeInTheDocument());
   });
 
-  it("counts 갱신 n초 후 down every second and starts at 60 again after the next answer [f8-14]", async () => {
+  it("shows 갱신 HH:MM (n초 후), counting down every second and starting at 60 with the new time after the next answer [f8-14]", async () => {
     serveTv();
     openTv();
     await toBoardOne();
     const refresh = screen.getByTestId("tv-refresh");
-    expect(refresh).toHaveTextContent(/^갱신 60초 후$/);
+    expect(refresh).toHaveTextContent(/^갱신 10:00 \(60초 후\)$/);
     expect(parseFloat(getComputedStyle(refresh).fontSize)).toBeGreaterThanOrEqual(28);
     await advance(1_000);
-    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 59초 후$/);
+    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:00 \(59초 후\)$/);
     await advance(9_000);
-    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 50초 후$/);
+    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:00 \(50초 후\)$/);
     await advance(50_000);
-    await waitFor(() => expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 60초 후$/));
+    await waitFor(() => expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:01 \(60초 후\)$/));
     await advance(1_000);
-    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 59초 후$/);
+    expect(screen.getByTestId("tv-refresh")).toHaveTextContent(/^갱신 10:01 \(59초 후\)$/);
   });
 });
 
@@ -1601,15 +1601,15 @@ describe("v0.0.6.4 v3 structure and words [f7-42]", () => {
     arrows.forEach((arrow) => expect([cssColor(C.okInk), cssColor(C.badInk)]).toContain(arrow.style.color));
   });
 
-  it("has no time of day in the header on the combined view and any board [f8-14]", async () => {
+  it("has no clock in the header on the combined view and any board, only the update time [f8-14]", async () => {
     serveTv();
     openTv();
     await screen.findByTestId("tv-all");
-    expect(screen.getByRole("banner")).not.toHaveTextContent(/\d\d:\d\d/);
+    expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toEqual(["10:00"]);
     expect(screen.queryByTestId("tv-clock")).toBeNull();
     expect(screen.getByTestId("tv-refresh")).toBeInTheDocument();
     press("ArrowRight");
-    expect(screen.getByRole("banner")).not.toHaveTextContent(/\d\d:\d\d/);
+    expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toEqual(["10:00"]);
     expect(screen.queryByTestId("tv-clock")).toBeNull();
   });
 });
@@ -2473,14 +2473,14 @@ describe("v0.0.6.7 사람별 업무, v0.0.7 부터 보드 4 이용자별 프로�
     expect(stepShown()).toBe("5");
   });
 
-  it("shows no time of day on any of the seven boards [f8-14]", async () => {
+  it("shows no clock on any of the seven boards, only the update time [f8-14]", async () => {
     serveTv(withPeople());
     openTv();
     await toBoardOne();
     for (let n = 1; n <= 7; n += 1) {
       expect(boardNumber()).toBe(String(n));
       expect(screen.queryByTestId("tv-clock")).toBeNull();
-      expect(screen.getByRole("banner")).not.toHaveTextContent(/\d\d:\d\d/);
+      expect(screen.getByRole("banner").textContent?.match(/\d\d:\d\d/g)).toEqual(["10:00"]);
       press("ArrowRight");
     }
   });
