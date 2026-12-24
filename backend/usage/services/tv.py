@@ -38,6 +38,7 @@ NO_NAME = "이름 없음"
 NOTE_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 WORK_PEOPLE = 10
 WORK_UNITS = 5
+ACTIVE_RANK = 5
 WORK_PERSON_FIELDS = (
     "activity", "activity_jira", "activity_smartsheet", "active_days", "unit_count", "task_total", "rate", "overdue",
 )
@@ -457,10 +458,23 @@ def work_person_view(found: dict) -> dict:
     }
 
 
+def active_ranks(busy: list[dict]) -> dict:
+    ranked = sorted(
+        ({"name": mask(found["name"]), "activity": found["activity"]} for found in busy),
+        key=lambda row: (-row["activity"], row["name"]),
+    )
+    rest = sorted(ranked[ACTIVE_RANK:], key=lambda row: (row["activity"], row["name"]))
+    return {"top_active": ranked[:ACTIVE_RANK], "least_active": rest[:ACTIVE_RANK]}
+
+
 def people_work_view(p: Period) -> dict:
     busy = [found for found in people_work.build(p)["people"] if found["activity"] > 0]
     busy.sort(key=lambda found: (-found["activity"], found["name"], found["key"]))
-    return {"days": p.days, "people": [work_person_view(found) for found in busy[:WORK_PEOPLE]]}
+    return {
+        "days": p.days,
+        "people": [work_person_view(found) for found in busy[:WORK_PEOPLE]],
+        **active_ranks(busy),
+    }
 
 
 def build(now: datetime, p: Period | None = None) -> dict:

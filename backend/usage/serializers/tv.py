@@ -65,8 +65,11 @@ TvResponse = inline_serializer("UsageTv", {
         required=False,
         help_text="PEOPLE_WORK_ENABLED 와 PEOPLE_WORK_TV_ENABLED 가 모두 켜졌을 때만. {days, people:[{name(가림), activity, "
                   "activity_jira, activity_smartsheet, active_days, unit_count, task_total, rate, overdue, "
-                  "units:[{tool, name, todo, doing, done, rate, activity}], units_more}]}. task_total, rate, overdue 는 "
-                  "Jira 만(Jira 몫이 없는 사람은 null), Smartsheet 단위의 todo, doing, done, rate 는 null",
+                  "units:[{tool, name, todo, doing, done, rate, activity}], units_more}], top_active:[{name(가림), "
+                  "activity}], least_active:[{name(가림), activity}]}. task_total, rate, overdue 는 "
+                  "Jira 만(Jira 몫이 없는 사람은 null), Smartsheet 단위의 todo, doing, done, rate 는 null. "
+                  "top_active 는 활동 1건 이상인 사람 가운데 활동 많은 순 5명(같으면 가린 이름 가나다순), least_active 는 "
+                  "top_active 에 든 사람을 뺀 나머지에서 활동 적은 순 5명(같으면 가린 이름 가나다순, 부족하면 줄어듦)",
     ),
     "login": inline_serializer("UsageTvLogin", {
         "last": inline_serializer("UsageTvLoginLast", {

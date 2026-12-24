@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Max, Q
 
 from usage.models import Activity, JiraIssue, JiraProject, JiraUser, SsSheet, SsUser
+from usage.services.api_time import kst_day
 from usage.services.judge import person_key
 from usage.services.period import Period
 from usage.services.tool_summary import period_accounts
@@ -16,8 +17,12 @@ TOOLS = ("jira", "smartsheet")
 TOOL_CHOICES = ("all", *TOOLS)
 UNIT_PREFIX = {"jira": "j", "smartsheet": "s"}
 JIRA_STAGES = {"new": "todo", "indeterminate": "doing", "done": "done"}
+OTHER_STAGE = "doing"
+STAGES = ("todo", "doing", "done")
 APP_ACCOUNT = "app"
+NO_USER = ("", "", "")
 TASK_FIELDS = ("task_total", "todo", "doing", "done", "rate", "overdue")
+DATE_FIELDS = ("start_date", "start_is_created", "end_date")
 
 
 class InvalidTool(ValueError):
@@ -28,6 +33,27 @@ def rate(done: int, total: int | None) -> int | None:
     if not total:
         return None
     return int((Decimal(done) * 100 / Decimal(total)).quantize(Decimal("1"), ROUND_HALF_UP))
+
+
+def stage_of(category: str) -> str:
+    return JIRA_STAGES.get(category, OTHER_STAGE)
+
+
+def ticket_start(start: date | None, created: datetime) -> tuple[date, bool]:
+    return (start, True) if start is not None else (kst_day(created), False)
+
+
+def dates_view(units: list) -> dict:
+    starts = [unit.start for unit in units if unit.start is not None]
+    if not starts:
+        return dict.fromkeys(DATE_FIELDS)
+    first = min(starts)
+    ends = [unit.end for unit in units if unit.end is not None]
+    return {
+        "start_date": first.isoformat(),
+        "start_is_created": not any(unit.start_real for unit in units if unit.start == first),
+        "end_date": max(ends).isoformat() if ends else None,
+    }
 
 
 @dataclass
@@ -41,10 +67,21 @@ class UnitWork:
     overdue: int = 0
     activity: int = 0
     sheet_rate: int | None = None
+    start: date | None = None
+    start_real: bool = False
+    end: date | None = None
 
     @property
     def task_total(self) -> int:
         return self.todo + self.doing + self.done
+
+    def add_dates(self, start: date, real: bool, due: date | None) -> None:
+        if self.start is None or start < self.start:
+            self.start, self.start_real = start, real
+        elif start == self.start:
+            self.start_real = self.start_real or real
+        if due is not None and (self.end is None or due > self.end):
+            self.end = due
 
     def view(self) -> dict:
         view = {"tool": self.tool, "id": f"{UNIT_PREFIX[self.tool]}:{self.unit_id}", "name": self.name}
@@ -57,9 +94,13 @@ class UnitWork:
                 "done": self.done,
                 "rate": rate(self.done, self.task_total),
                 "overdue": self.overdue,
+                **dates_view([self]),
                 "activity": self.activity,
             }
-        return {**view, **dict.fromkeys(TASK_FIELDS), "sheet_rate": self.sheet_rate, "activity": self.activity}
+        return {
+            **view, **dict.fromkeys(TASK_FIELDS), **dict.fromkeys(DATE_FIELDS), "sheet_rate": self.sheet_rate,
+            "activity": self.activity,
+        }
 
 
 @dataclass
@@ -81,6 +122,28 @@ class PersonWork:
         return any(tool == "jira" for tool, _ in self.user_keys)
 
 
+def group_key(user_key: str, name: str, email: str) -> str:
+    return person_key(email, name) or f"u:{user_key}"
+
+
+def jira_user_facts(account_ids) -> dict[str, tuple[str, str, str]]:
+    return {
+        account_id: (name, (email or "").lower(), account_type)
+        for account_id, name, email, account_type in JiraUser.objects.filter(account_id__in=account_ids)
+        .values_list("account_id", "display_name", "email", "account_type")
+    }
+
+
+def person_jira_accounts(key: str, account_ids: list[str]) -> list[str]:
+    facts = jira_user_facts(account_ids)
+    found = []
+    for account_id in account_ids:
+        name, email, account_type = facts.get(account_id, NO_USER)
+        if account_type != APP_ACCOUNT and group_key(account_id, name, email) == key:
+            found.append(account_id)
+    return found
+
+
 class People:
     def __init__(self):
         self.by_user: dict[tuple[str, str], PersonWork | None] = {}
@@ -89,13 +152,9 @@ class People:
     def load(self, keys: dict[str, set[str]], listed: dict[str, frozenset[str]]) -> None:
         jira_keys = keys.get("jira", set())
         jira_listed = listed.get("jira", frozenset())
-        jira_users = {
-            account_id: (name, (email or "").lower(), account_type)
-            for account_id, name, email, account_type in JiraUser.objects.filter(account_id__in=jira_keys)
-            .values_list("account_id", "display_name", "email", "account_type")
-        }
+        jira_users = jira_user_facts(jira_keys)
         for account_id in sorted(jira_keys):
-            name, email, account_type = jira_users.get(account_id, ("", "", ""))
+            name, email, account_type = jira_users.get(account_id, NO_USER)
             if account_type == APP_ACCOUNT:
                 self.by_user[("jira", account_id)] = None
                 continue
@@ -107,8 +166,8 @@ class People:
             self.join("smartsheet", email, ss_names.get(email) or "", email.lower(), email in ss_listed)
 
     def join(self, tool: str, user_key: str, name: str, email: str, listed: bool) -> None:
-        group_key = person_key(email, name) or f"u:{user_key}"
-        found = self.people.setdefault(group_key, PersonWork(group_key))
+        key = group_key(user_key, name, email)
+        found = self.people.setdefault(key, PersonWork(key))
         found.user_keys.add((tool, user_key))
         if listed:
             found.account_tools.add(tool)
@@ -147,16 +206,21 @@ def period_rows(p: Period, tools: tuple[str, ...]) -> list[tuple]:
     )
 
 
-def jira_tasks(p: Period) -> list[tuple]:
+def task_range(p: Period):
     done_in_period = Q(
         status_category="done",
         status_changed_at__gte=kst_start(p.start),
         status_changed_at__lt=kst_start(p.end + timedelta(days=1)),
     )
-    return list(
+    return (
         JiraIssue.objects.filter(is_deleted=False, is_subtask=False, assignee__isnull=False)
         .filter(~Q(status_category="done") | done_in_period)
-        .values_list("assignee_id", "project_id", "status_category", "due_date")
+    )
+
+
+def jira_tasks(p: Period) -> list[tuple]:
+    return list(
+        task_range(p).values_list("assignee_id", "project_id", "status_category", "due_date", "start_date", "created_at")
     )
 
 
@@ -170,15 +234,16 @@ def unit_of(person: PersonWork, tool: str, unit_id: int, names: dict) -> UnitWor
 
 
 def add_jira_tasks(people: People, tasks: list[tuple], names: dict, today: date) -> None:
-    for account_id, project_id, category, due in tasks:
+    for account_id, project_id, category, due, start, created in tasks:
         person = people.of("jira", account_id)
         if person is None or ("jira", project_id) not in names:
             continue
         unit = unit_of(person, "jira", project_id, names)
-        stage = JIRA_STAGES.get(category, "doing")
+        stage = stage_of(category)
         setattr(unit, stage, getattr(unit, stage) + 1)
         if stage != "done" and due is not None and due < today:
             unit.overdue += 1
+        unit.add_dates(*ticket_start(start, created), due)
         person.tools.add("jira")
 
 
@@ -215,7 +280,7 @@ def last_days(people: People) -> dict[tuple[str, str], date]:
 
 def jira_task_view(person: PersonWork) -> dict:
     if not person.has_jira_key():
-        return dict.fromkeys(TASK_FIELDS)
+        return {**dict.fromkeys(TASK_FIELDS), **dict.fromkeys(DATE_FIELDS)}
     units = [unit for unit in person.units.values() if unit.tool == "jira"]
     done = sum(unit.done for unit in units)
     task_total = sum(unit.task_total for unit in units)
@@ -226,6 +291,7 @@ def jira_task_view(person: PersonWork) -> dict:
         "done": done,
         "rate": rate(done, task_total),
         "overdue": sum(unit.overdue for unit in units),
+        **dates_view(units),
     }
 
 
