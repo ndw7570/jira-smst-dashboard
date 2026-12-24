@@ -1,4 +1,5 @@
 import base64
+from itertools import islice
 
 from django.conf import settings
 
@@ -16,6 +17,7 @@ SEARCH_FIELDS = [
     "duedate",
     "priority",
     "issuetype",
+    "parent",
 ]
 ID_FIELDS = ["id"]
 SEARCH_PAGE_SIZE = 100
@@ -28,8 +30,12 @@ def flagged_field():
     return settings.JIRA_FLAGGED_FIELD
 
 
+def start_field():
+    return settings.JIRA_START_FIELD
+
+
 def search_fields():
-    return [*SEARCH_FIELDS, flagged_field()]
+    return [*SEARCH_FIELDS, flagged_field(), *filter(None, [start_field()])]
 
 
 def jira_http(config):
@@ -51,8 +57,11 @@ class JiraApi:
     def search_ids(self, jql):
         yield from self.search_pages(jql, ID_FIELDS)
 
-    def search_pages(self, jql, fields):
-        body = {"jql": jql, "fields": fields, "maxResults": SEARCH_PAGE_SIZE}
+    def sample(self, jql, fields, limit):
+        return list(islice(self.search_pages(jql, fields, min(limit, SEARCH_PAGE_SIZE)), limit))
+
+    def search_pages(self, jql, fields, page_size=SEARCH_PAGE_SIZE):
+        body = {"jql": jql, "fields": fields, "maxResults": page_size}
         while True:
             page = self.http.post("/rest/api/3/search/jql", body)
             yield from page.get("issues", [])
@@ -101,6 +110,9 @@ class JiraApi:
             "/rest/api/3/user/assignable/search",
             {"project": project_key, "maxResults": ASSIGNABLE_MAX},
         )
+
+    def fields(self):
+        return self.http.get("/rest/api/3/field", {})
 
     def myself(self):
         return self.http.get("/rest/api/3/myself", {})

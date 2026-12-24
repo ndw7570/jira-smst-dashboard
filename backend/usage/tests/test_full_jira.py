@@ -214,7 +214,7 @@ class ThirtyDayTests(PostgresTestCase):
         self.assertLess(count_at, urls.index("/rest/api/3/search/jql"))
         self.assertEqual(remote.requests[count_at][3], {"jql": THIRTY_DAYS_JQL})
         self.assertEqual(remote.jql_requests()[0]["jql"], THIRTY_DAYS_JQL)
-        self.assertEqual(len(remote.jql_requests()[0]["fields"]), 12)
+        self.assertEqual(len(remote.jql_requests()[0]["fields"]), 13)
         self.assertEqual(JiraIssue.objects.get(id=901).assignee_id, "acc-hong")
 
     def test_issue_missing_from_thirty_days_is_deleted_and_restored(self):

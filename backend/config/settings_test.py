@@ -12,6 +12,8 @@ DATABASES = {"default": {**env.db("TEST_DATABASE_URL", default="sqlite:///:memor
 
 SILENCED_SYSTEM_CHECKS = ["fields.W163"]
 
+JIRA_START_FIELD = ""
+
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 INSTALLED_APPS = [*(a for a in INSTALLED_APPS if a != "sample"), "sample", "core.tests.fixture_app"]

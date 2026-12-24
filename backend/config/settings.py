@@ -92,6 +92,7 @@ JIRA_EMAIL = env("JIRA_EMAIL", default="")
 JIRA_API_TOKEN = env("JIRA_API_TOKEN", default="")
 JIRA_SITE_LABEL = env("JIRA_SITE_LABEL", default="")
 JIRA_FLAGGED_FIELD = env("JIRA_FLAGGED_FIELD", default="").strip() or "customfield_10021"
+JIRA_START_FIELD = env("JIRA_START_FIELD", default="").strip()
 SMARTSHEET_TOKEN = env("SMARTSHEET_TOKEN", default="")
 SMARTSHEET_PLAN_ID = env("SMARTSHEET_PLAN_ID", default="")
 SMARTSHEET_PLAN_LABEL = env("SMARTSHEET_PLAN_LABEL", default="")

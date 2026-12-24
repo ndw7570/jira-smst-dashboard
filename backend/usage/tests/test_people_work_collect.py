@@ -1,5 +1,5 @@
 import os
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest import mock
 
 from django.conf import settings
@@ -8,7 +8,7 @@ from django.test import SimpleTestCase, override_settings
 
 from config.settings import true_only_env
 from usage.models import CollectRun, JiraIssue, SsSheet
-from usage.services import full_jira, runner
+from usage.services import fill_jira, full_jira, incremental, runner, upsert_jira
 from usage.services.http import Http
 from usage.services.jira_api import JiraApi
 from usage.services.upsert_jira import save_issue
@@ -99,6 +99,96 @@ class IssueTypeTests(PostgresTestCase):
         first, second = http.requests
         self.assertEqual((first[2]["jql"], first[2]["fields"]), ("x", ["id"]))
         self.assertEqual(second[2]["nextPageToken"], "N")
+
+
+START_FIELD = "customfield_10015"
+start_field_on = override_settings(JIRA_START_FIELD=START_FIELD)
+
+
+def with_parent(raw, key="P01-1", summary="합성 상위 작업"):
+    raw["fields"]["parent"] = {"id": "1", "key": key, "fields": {"summary": summary}}
+    return raw
+
+
+def with_start(raw, value):
+    raw["fields"][START_FIELD] = value
+    return raw
+
+
+class StartAndParentTests(PostgresTestCase):
+    def test_search_asks_for_parent_and_no_start_field_when_setting_is_empty(self):
+        http = FakeHttp({"issues": []})
+        list(JiraApi(http).search_jql("updated >= -2m"))
+        fields = http.requests[0][2]["fields"]
+        self.assertIn("parent", fields)
+        self.assertNotIn(START_FIELD, fields)
+        self.assertNotIn("", fields)
+
+    @start_field_on
+    def test_search_asks_for_the_configured_start_field(self):
+        http = FakeHttp({"issues": []})
+        list(JiraApi(http).search_jql("updated >= -2m"))
+        self.assertIn(START_FIELD, http.requests[0][2]["fields"])
+
+    def test_save_issue_fills_parent_and_cuts_summary(self):
+        save_issue(with_parent(raw_issue(711, NOW), summary="가" * 300))
+        issue = JiraIssue.objects.get(id=711)
+        self.assertEqual((issue.parent_key, issue.parent_summary), ("P01-1", "가" * 255))
+        save_issue(raw_issue(711, NOW))
+        issue.refresh_from_db()
+        self.assertEqual((issue.parent_key, issue.parent_summary), (None, None))
+
+    def test_parent_without_summary_keeps_key(self):
+        raw = raw_issue(712, NOW)
+        raw["fields"]["parent"] = {"id": "1", "key": "P01-2"}
+        save_issue(raw)
+        issue = JiraIssue.objects.get(id=712)
+        self.assertEqual((issue.parent_key, issue.parent_summary), ("P01-2", None))
+
+    @start_field_on
+    def test_start_date_takes_the_day_from_a_date_or_a_time(self):
+        for value, expected in (
+            ("2026-12-03", date(2026, 12, 3)),
+            ("2026-12-04T09:00:00.000+0900", date(2026, 12, 4)),
+            (None, None),
+            ("", None),
+        ):
+            with self.subTest(value=value):
+                save_issue(with_start(raw_issue(713, NOW), value))
+                self.assertEqual(JiraIssue.objects.get(id=713).start_date, expected)
+
+    @start_field_on
+    def test_start_date_of_a_wrong_shape_raises(self):
+        for value in ("12/03/2026", "2026-13-40", {"value": "2026-12-03"}, 20261203):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                save_issue(with_start(raw_issue(714, NOW), value))
+        self.assertFalse(JiraIssue.objects.filter(id=714).exists())
+
+    def test_empty_setting_keeps_start_date_null_even_with_a_value(self):
+        save_issue(with_start(raw_issue(715, NOW), "2026-12-03"))
+        self.assertIsNone(JiraIssue.objects.get(id=715).start_date)
+
+    def test_incremental_full_and_fill_share_one_save_issue(self):
+        for module in (incremental, full_jira, fill_jira):
+            with self.subTest(module=module.__name__):
+                self.assertIs(module.save_issue, upsert_jira.save_issue)
+
+    @collect_settings
+    @people_work_on
+    @start_field_on
+    def test_assigned_fill_saves_start_and_parent(self):
+        remote = FillRemote()
+        raw = typed(raw_issue(840, NOW - timedelta(days=50), assignee=person("acc-a")), False)
+        remote.assigned = [with_start(with_parent(raw, key="P01-9"), "2026-11-02")]
+        self.assertIsNone(run_jira(remote))
+        issue = JiraIssue.objects.get(id=840)
+        self.assertEqual((issue.start_date, issue.parent_key), (date(2026, 11, 2), "P01-9"))
+        self.assertIn(START_FIELD, remote.fill_bodies()[0]["fields"])
+
+    def test_new_columns_exist(self):
+        with connection.cursor() as cursor:
+            names = {found.name for found in connection.introspection.get_table_description(cursor, "jira_issue")}
+        self.assertTrue({"start_date", "parent_key", "parent_summary"} <= names)
 
 
 @collect_settings
